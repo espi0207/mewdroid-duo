@@ -1988,6 +1988,26 @@ impl<'a, 'b> Lowerer<'a, 'b> {
         }
     }
 
+    fn unsupported(&mut self, ins: &Instruction) -> Result<bool, String> {
+        let pc = ins.ip();
+        let m = ins.mnemonic();
+        // Fail-closed runtime stop with exact PC & mnemonic ID (no silent miscompilation).
+        if std::env::var_os("NINAH_JIT_VERBOSE").is_some() {
+            let mut fmt = IntelFormatter::new();
+            let mut text = String::new();
+            fmt.format(ins, &mut text);
+            eprintln!("se64_jit_unlowered pc=0x{pc:x} ins=\"{text}\"");
+        }
+        self.flush_state_to_cpu();
+        let fn_addr = self.helper_ptr(HelperId::Unsupported);
+        let pc_v = self.b.ins().iconst(types::I64, pc as i64);
+        let mid = self.b.ins().iconst(types::I32, m as u32 as i64);
+        let call = self.b.ins().call_indirect(self.sig_unsupported, fn_addr, &[self.cpu, pc_v, mid]);
+        let rc = self.b.inst_results(call)[0];
+        self.b.ins().return_(&[rc]);
+        Ok(true)
+    }
+
     /// Lower a single instruction. Returns `true` if this instruction terminated the Cranelift block.
     fn lower_insn(&mut self, ins: &Instruction, stop_pc: u64) -> Result<bool, String> {
         let pc = ins.ip();
@@ -2002,6 +2022,13 @@ impl<'a, 'b> Lowerer<'a, 'b> {
             self.cstore(mf_trusted(), err_v, 440);
             self.b.ins().return_(&[err_v]);
             return Ok(true);
+        }
+
+        // MMX and SSE share mnemonics (e.g. PINSRW). Speculative decoding during
+        // pretranslation can reach MMX forms even when the game never executes them.
+        // SeCpu has no MMX registers. Stop only if control actually reaches one.
+        if ins.op0_register().is_mm() || ins.op1_register().is_mm() {
+            return self.unsupported(ins);
         }
 
         let m = ins.mnemonic();
@@ -3692,21 +3719,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                 if let Some(ended) = self.lower_ext_insn(ins)? {
                     return Ok(ended);
                 }
-                // Fail-closed runtime stop with exact PC & mnemonic ID (no silent miscompilation).
-                if std::env::var_os("NINAH_JIT_VERBOSE").is_some() {
-                    let mut fmt = IntelFormatter::new();
-                    let mut text = String::new();
-                    fmt.format(ins, &mut text);
-                    eprintln!("se64_jit_unlowered pc=0x{pc:x} ins=\"{text}\"");
-                }
-                self.flush_state_to_cpu();
-                let fn_addr = self.helper_ptr(HelperId::Unsupported);
-                let pc_v = self.b.ins().iconst(types::I64, pc as i64);
-                let mid = self.b.ins().iconst(types::I32, m as u32 as i64);
-                let call = self.b.ins().call_indirect(self.sig_unsupported, fn_addr, &[self.cpu, pc_v, mid]);
-                let rc = self.b.inst_results(call)[0];
-                self.b.ins().return_(&[rc]);
-                return Ok(true);
+                self.unsupported(ins)
             }
         }
     }

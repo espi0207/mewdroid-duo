@@ -72,6 +72,7 @@ fn native(buf: *mut u8, body: &[u8], regs: &[u64; 16], xmm: &[[u8; 16]; 16]) -> 
         gpr(&mut c, 0x8b, r, CODE + 0x8000 + r * 8);
     }
     c.extend_from_slice(body);
+    c.push(0xfc); // CLD: even a snippet ending with STD must return with the ABI direction flag clear.
     for r in (0..16).filter(|&r| r != 4) {
         gpr(&mut c, 0x89, r, CODE + 0x9000 + r * 8);
     }
@@ -111,6 +112,25 @@ fn run_jit(arena: &crate::arena::WxArena, d: &DecodedFunction, regs: &[u64; 16],
     let mut r = c.r;
     r[4] = regs[4];
     Ok((r, c.xmm))
+}
+
+#[test]
+fn mmx_forms_stop_without_breaking_pretranslation() {
+    for (bytes, mmx) in [
+        (&[0x0f, 0xc4, 0xc0, 1, 0xc3][..], true),        // pinsrw mm0, eax, 1
+        (&[0x0f, 0xc5, 0xc0, 1, 0xc3][..], true),        // pextrw eax, mm0, 1
+        (&[0x66, 0x0f, 0xc4, 0xc0, 1, 0xc3][..], false), // pinsrw xmm0, eax, 1
+    ] {
+        let lo = CODE as u64;
+        let hi = lo + bytes.len() as u64;
+        let mut dec = Decoder::with_ip(64, bytes, lo, DecoderOptions::NONE);
+        let d = DecodedFunction {
+            entry: lo, bound_lo: lo, bound_hi: hi, instructions: dec.iter().map(|i| (i.ip(), i)).collect(),
+            block_starts: BTreeSet::from([lo]), switches: HashMap::new(), code_lo: lo, code_hi: hi,
+        };
+        let code = lower::compile_function_for_isa(&d, 0, true, lower::aarch64_android_isa()).unwrap();
+        assert_eq!(code.relocs.iter().any(|&(_, id)| id == crate::memory::HelperId::Unsupported as u16), mmx);
+    }
 }
 
 #[test]
