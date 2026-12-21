@@ -29,6 +29,9 @@ McMillen und Tyler Glaiel; dieses Projekt steht in keiner Verbindung zu ihnen.
 
 *English version: [README.md](README.md)*
 
+Der Lazy-JIT-Modus unterstützt auch die **Butch-Jobs-Beta 1.2.21765** (Steam-Build 27561992). Verwende die EXE
+und das Ressourcenpaket aus derselben Installation. Der [zweite Bildschirm](docs/second-screen.md) erkennt diese Beta.
+
 Weitere Screenshots: [README.md](README.md#screenshots).
 
 ## Stand

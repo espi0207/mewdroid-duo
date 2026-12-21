@@ -11,8 +11,9 @@ the game in Korean, Japanese or Chinese it is in English. Abilities, items, enem
 translation; the panel's own labels use the same terms. Russian is drawn with the game's Cyrillic font.
 
 ## Requirements
-- `Mewgenics.exe` 1.1.21239 (Steam). The panel reads the game's memory through hooks at fixed addresses, so it stays off with
-  any other version; the game itself still runs.
+- Steam 1.1.21239 or, with the Lazy JIT APK, the Butch Jobs beta 1.2.21765 (Steam build 27561992).
+  Import both `Mewgenics.exe` and `resources.gpak` from the same installation. The panel uses fixed addresses and
+  stays off for unrecognized executables, including newer beta builds until their layouts are checked.
 - A second display that Android reports as such. The layout is drawn at 1240 × 1080 and is scaled and centred on others.
 - Nothing else: the app makes the panel's drawings and texts on the device, from your own `resources.gpak`, the first time you
   play (about 8 seconds on the Thor, 66 MB). They contain game art and text, so they are not in this repository and not in the APK.
@@ -29,6 +30,7 @@ The panel gives "End turn" the F5 key in the game's `settings.txt` if it has no 
 ## How it works
 | Part | What it does |
 |---|---|
+| `runtime/src/mew_build.c` | Per-build hook addresses, component types, virtual tables and offsets. Keep the PE checks in sync with `GameImporter.knownBuild` |
 | `runtime/src/w64_jit.c` | Hooks of the Lazy JIT build: the game functions below call ours on entry |
 | `tools/mew_*_patch.py` | The same hooks for the AOT build, written into the lifted C (`tools/regen.sh` runs them after the lift) |
 | `android/native/android_main.c` | Hooks; reads the active character and all units from game memory; moves cats in and out of the adventure box on the game's own thread |
@@ -38,6 +40,13 @@ The panel gives "End turn" the F5 key in the game's `settings.txt` if it has no 
 | `MewSave.java` | Reads a **copy** of the save the game has open, read-only, whenever it changes (cats, rooms, family, adventure team) |
 | `panel-web/` | The page itself. Its own texts are written in Spanish in the code and translated in `textos-<language>.js`; `tools/check_panel_texts.py` (needs Node.js) checks that none is missing |
 | `panelkit/` | Rust crate, also a command-line tool: reads `resources.gpak`, its SWF drawings and its data files, and writes icons, portraits, cat parts and poses, paper and signs, the fonts and the tables in seven languages. It does the same as the Python and JPEXS FFDec tools it replaces; the texts and the cat art came out identical |
+
+### Butch Jobs beta
+
+The beta moves the selected ability and prepared state to `PlayerBrain+0x3e0` and `+0x400`, and the victory and
+defeat flags to `Level+0x1b8` and `+0x1ba`. Component IDs also changed. The drawings without symbol names in
+`ui.swf` have different IDs, so panelkit selects them using the archive's `TitleScreen` and `StatusIcon` symbols.
+The JIT cache version changed because hooks are compiled into each translated function.
 
 ### Game structures (build 1.1.21239)
 `glaiel::Character`, vtable `0x140f12b58`, one every `0xEE0` bytes:

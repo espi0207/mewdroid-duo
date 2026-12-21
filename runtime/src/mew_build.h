@@ -1,0 +1,21 @@
+/* Only a matching executable may use these addresses. See GameImporter.knownBuild. */
+#pragma once
+#include <stdint.h>
+
+enum mew_hook {
+    MEW_LOG, MEW_TURN, MEW_HOUSECAT, MEW_BOX, MEW_EVENT, MEW_TITLE, MEW_PAUSE, MEW_QUIT,
+    MEW_MAKE_SOUND, MEW_PLAY_SOUND, MEW_HOOK_COUNT
+};
+
+typedef struct {
+    uint64_t hooks[MEW_HOOK_COUNT];
+    uint64_t place_cat, stats, max_hp, kitten, effects, comfort;
+    uint64_t character_vt, brain_vt, corpse_vt, menu_vt, level_vt, turn_vt, house_vt, grid_vt;
+    uint64_t friends, statuses, campaign;
+    unsigned menu, level, turn, house, grid, housecat;
+    unsigned selection, prepared, result;
+    uint64_t dxt5, tinfl;
+} MewBuild;
+
+extern const MewBuild mew_stable, *mew_build;
+const MewBuild *mew_identify(uint64_t base, uint32_t size, uint32_t entry_rva, uint32_t timestamp);
