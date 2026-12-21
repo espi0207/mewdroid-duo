@@ -14,9 +14,9 @@ pub mod sha256;
 
 #[cfg(all(test, target_arch = "x86_64"))]
 mod difftest;
-#[cfg(all(test, target_arch = "x86_64"))]
+#[cfg(test)]
 mod functest;
-#[cfg(all(test, target_arch = "x86_64"))]
+#[cfg(test)]
 mod linktest;
 
 use crate::arena::{CodeTable, WxArena};

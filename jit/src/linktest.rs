@@ -4,6 +4,7 @@
 use crate::cache::{cache_path, FullWriter};
 use crate::cpu::*;
 use crate::decoder::{decode_function, MappedPe};
+use crate::functest::MAP_FIXED_NOREPLACE;
 use crate::{link, lower};
 use core::ffi::c_void;
 use std::ffi::CString;
@@ -246,7 +247,7 @@ fn callee_that_jumps_away_still_returns() {
         let t = Toy::new(&[(Kind::Normal, caller()), (Kind::Normal, f1)], &[]);
         // the program reads its memory at its own address
         unsafe {
-            let p = libc::mmap(BASE as *mut _, SIZE, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_FIXED_NOREPLACE, -1, 0);
+            let p = libc::mmap(BASE as *mut _, SIZE, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
             assert_eq!(p as u64, BASE);
             core::ptr::copy_nonoverlapping(t.img.as_ptr(), p as *mut u8, SIZE);
         }

@@ -103,19 +103,14 @@ static void jit_log_cb(const char *msg)
 
 extern void dispatch(CPU *c, uint64_t target);
 
-/* ---- register sync between w64 CPU and Cranelift SeCpu ---- */
+/* ---- register sync between w64 CPU and Cranelift SeCpu ----
+ * Twice for every call to the host, some 20,000 a frame in a fight. The flags stay out: no function gets or returns
+ * anything in them (Win64), and nothing in the host reads them. */
 static inline void sync_w64_to_se(SeCpu *sc, const CPU *c)
 {
     memcpy(sc->r, &c->rax, 16 * sizeof(uint64_t));
     sc->rip = c->rip;
-    uint64_t fl = 2;
-    if (c->cf) fl |= 1;
-    if (c->pf) fl |= 4;
-    if (c->af) fl |= 16;
-    if (c->zf) fl |= 64;
-    if (c->sf) fl |= 128;
-    if (c->of) fl |= 2048;
-    sc->flags = fl;
+    sc->flags = 2;
     sc->defined_flags = 0x8D5;
     memcpy(sc->xmm, c->xmm, 16 * 16);
     sc->mxcsr = c->mxcsr ? c->mxcsr : 0x1F80u;
@@ -125,13 +120,6 @@ static inline void sync_se_to_w64(CPU *c, const SeCpu *sc)
 {
     memcpy(&c->rax, sc->r, 16 * sizeof(uint64_t));
     c->rip = sc->rip;
-    uint64_t fl = sc->flags;
-    c->cf = (fl & 1) != 0;
-    c->pf = (fl & 4) != 0;
-    c->af = (fl & 16) != 0;
-    c->zf = (fl & 64) != 0;
-    c->sf = (fl & 128) != 0;
-    c->of = (fl & 2048) != 0;
     memcpy(c->xmm, sc->xmm, 16 * 16);
     c->mxcsr = sc->mxcsr;
 }

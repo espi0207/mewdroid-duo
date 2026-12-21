@@ -1,7 +1,9 @@
 //! Differential test of whole functions: thousands of functions of the real program, with everything they call, run
 //! natively and through the JIT from the same registers and memory, and must leave the same registers and memory. The
 //! translated side goes the way of the app: the whole program translated to a cache file, which `w64_jit_init` loads.
-//! Needs an x86-64 host and `MEW_EXE=/path/to/Mewgenics.exe`; without it the test does nothing.
+//! With `MEW_GOLD=file` an x86-64 run also writes what the processor left, and an ARM64 run (under qemu-user) compares
+//! with that instead.
+//! Needs an x86-64 host (or that file) and `MEW_EXE=/path/to/Mewgenics.exe`; without it the test does nothing.
 //! Run it with `--test-threads=1`: every run is a forked child, because most functions of a game that is not running
 //! end in a crash. Those are skipped; what the processor completes, the JIT must complete too, with the same result.
 
@@ -10,8 +12,12 @@ use crate::decoder::MappedPe;
 use std::ffi::CString;
 
 const BASE: u64 = 0x1_4000_0000;
+/// Not in the `libc` crate for Android.
+pub const MAP_FIXED_NOREPLACE: i32 = 0x10_0000;
 /// Shared page with the registers in and out, below 4 GB so that the machine code can name it.
 const CTX: usize = 0x3100_0000;
+/// Return address of the function under test: `jmp [0x31000708]`, to `mew_test_back`.
+const BACK: u64 = 0x3100_0780;
 const OUT: usize = CTX + 0x800;
 const ARGS: usize = 0x3200_0000;
 const ARGS_LEN: usize = 0x20000;
@@ -29,6 +35,7 @@ impl Rng {
     }
 }
 
+#[cfg(target_arch = "x86_64")]
 core::arch::global_asm!(
     ".globl mew_test_native",
     "mew_test_native:", // rdi = function; the registers come from CTX and go to OUT; never returns
@@ -40,7 +47,8 @@ core::arch::global_asm!(
     "movups xmm12, [0x310001c0]", "movups xmm13, [0x310001d0]", "movups xmm14, [0x310001e0]", "movups xmm15, [0x310001f0]",
     "mov rsp, [0x31000020]",
     "lea rax, [rip + mew_test_back]",
-    "mov [rsp], rax",
+    "mov [0x31000708], rax",
+    "mov qword ptr [rsp], 0x31000780",
     "mov rax, [0x31000000]", "mov rcx, [0x31000008]", "mov rdx, [0x31000010]", "mov rbx, [0x31000018]",
     "mov rbp, [0x31000028]", "mov rsi, [0x31000030]", "mov rdi, [0x31000038]",
     "mov r8, [0x31000040]", "mov r9, [0x31000048]", "mov r10, [0x31000050]", "mov r11, [0x31000058]",
@@ -60,9 +68,13 @@ core::arch::global_asm!(
     "call {done}",
     done = sym native_done,
 );
+#[cfg(target_arch = "x86_64")]
 extern "C" {
     fn mew_test_native(f: u64) -> !;
-    fn mew_test_back();
+}
+#[cfg(not(target_arch = "x86_64"))]
+unsafe fn mew_test_native(_: u64) -> ! {
+    libc::_exit(8)
 }
 
 /// What a run leaves: 16 GPR, 16 XMM and a hash of the memory it could reach.
@@ -75,6 +87,9 @@ struct Left {
     mem: u64,
     ok: u64,
 }
+
+/// One record of the `MEW_GOLD` file: function, round and what it left.
+const GOLD_LEN: usize = 16 + core::mem::size_of::<Left>();
 
 static mut DATA: (usize, usize) = (0, 0);
 
@@ -91,6 +106,7 @@ unsafe fn finish() -> ! {
     o.ok = 1;
     libc::_exit(0)
 }
+#[cfg(target_arch = "x86_64")]
 extern "C" fn native_done() -> ! {
     unsafe { finish() }
 }
@@ -107,14 +123,14 @@ unsafe fn translated(f: u64) -> ! {
         c.r[i] = *regs.add(i);
         c.xmm[i] = *((CTX + 0x100 + i * 16) as *const [u8; 16]);
     }
-    *(c.r[4] as *mut u64) = mew_test_back as *const () as u64;
+    *(c.r[4] as *mut u64) = BACK;
     c.mxcsr = 0x1f80;
     c.flags = 2;
     c.call_limit = 16384;
     c.dispatch = Some(no_host);
     c.call_table = crate::w64_jit_call_table();
     let rc = crate::w64_jit_call(&mut *c, f);
-    if rc != SE_OK || c.rip != mew_test_back as *const () as u64 {
+    if rc != SE_OK || c.rip != BACK {
         libc::_exit(7);
     }
     let o = &mut *(OUT as *mut Left);
@@ -143,7 +159,7 @@ unsafe fn run(f: u64, native: bool) -> Option<Left> {
             libc::sigaction(sig, &sa, core::ptr::null_mut());
         }
         let t = libc::itimerval { it_interval: core::mem::zeroed(), it_value: libc::timeval { tv_sec: if native { 0 } else { 5 }, tv_usec: 20_000 } };
-        libc::setitimer(libc::ITIMER_VIRTUAL, &t, core::ptr::null_mut());
+        libc::setitimer(1 /* ITIMER_VIRTUAL */, &t, core::ptr::null_mut());
         if native { mew_test_native(f) } else { translated(f) }
     }
     let mut st = 0;
@@ -166,8 +182,8 @@ fn same_xmm(a: &[u8; 16], b: &[u8; 16]) -> bool {
 }
 
 unsafe fn map(at: usize, len: usize, shared: bool) {
-    let p = libc::mmap(at as *mut _, len, libc::PROT_READ | libc::PROT_WRITE | if at as u64 == BASE { libc::PROT_EXEC } else { 0 },
-        libc::MAP_ANONYMOUS | libc::MAP_FIXED_NOREPLACE | if shared { libc::MAP_SHARED } else { libc::MAP_PRIVATE }, -1, 0);
+    let p = libc::mmap(at as *mut _, len, libc::PROT_READ | libc::PROT_WRITE | if at as u64 == BASE || at == CTX { libc::PROT_EXEC } else { 0 },
+        libc::MAP_ANONYMOUS | MAP_FIXED_NOREPLACE | if shared { libc::MAP_SHARED } else { libc::MAP_PRIVATE }, -1, 0);
     assert_eq!(p as usize, at);
 }
 
@@ -210,10 +226,14 @@ fn whole_functions() {
         let pe = MappedPe::from_memory(BASE, BASE as *const u8, img.len());
         DATA = ((pe.code_hi as usize + 0xfff) & !0xfff, (img.len() - (pe.code_hi - BASE) as usize - 0x1000) & !7);
 
-        let dir = std::env::temp_dir().join("mewjit-functest");
-        let _ = std::fs::remove_dir_all(&dir);
+        // MEW_CACHE=dir: the cache is already there
+        let ready = std::env::var("MEW_CACHE").ok();
+        let dir = ready.as_ref().map_or(std::env::temp_dir().join("mewjit-functest"), |d| d.into());
         let t0 = std::time::Instant::now();
-        crate::pretranslate::run(&pe, &crate::code_sha16(&pe), &dir, threads, crate::lower::host_isa(), &|_, _| true).unwrap();
+        if ready.is_none() {
+            let _ = std::fs::remove_dir_all(&dir);
+            crate::pretranslate::run(&pe, &crate::code_sha16(&pe), &dir, threads, crate::lower::host_isa(), &|_, _| true).unwrap();
+        }
         let cdir = CString::new(dir.to_str().unwrap()).unwrap();
         assert_eq!(crate::w64_jit_init(BASE, BASE as *const u8, img.len(), cdir.as_ptr()), 0);
         let (mut comp, mut cached) = (0, 0);
@@ -225,6 +245,16 @@ fn whole_functions() {
         // MEW_STEP=n: only one of every n functions
         let step: usize = std::env::var("MEW_STEP").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
         let vas: Vec<u64> = vas.into_iter().step_by(step).collect();
+        let gold_path = std::env::var("MEW_GOLD").ok();
+        let mut gold = std::collections::HashMap::new();
+        if cfg!(target_arch = "x86_64") {
+            if let Some(p) = &gold_path { let _ = std::fs::remove_file(p); }
+        } else {
+            for r in std::fs::read(gold_path.as_ref().expect("MEW_GOLD")).unwrap().chunks_exact(GOLD_LEN) {
+                let w = |o: usize| u64::from_le_bytes(r[o..o + 8].try_into().unwrap());
+                gold.insert((w(0), w(8)), core::ptr::read_unaligned(r[16..].as_ptr() as *const Left));
+            }
+        }
         let rounds: u64 = std::env::var("MEW_ROUNDS").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
         // tried, compared, different: shared with the workers, which are processes because each one forks its own children
         let count = libc::mmap(core::ptr::null_mut(), 4096, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED | libc::MAP_ANONYMOUS, -1, 0) as *const std::sync::atomic::AtomicU64;
@@ -238,6 +268,7 @@ fn whole_functions() {
                 continue;
             }
             map(CTX, 0x9000, true);
+            core::ptr::copy_nonoverlapping([0xffu8, 0x24, 0x25, 0x08, 0x07, 0, 0x31].as_ptr(), BACK as *mut u8, 7);
             map(ARGS, ARGS_LEN, false);
             map(STACK, STACK_LEN, false);
             for (k, &va) in vas.iter().enumerate().skip(w).step_by(threads) {
@@ -246,7 +277,15 @@ fn whole_functions() {
                     rng.next();
                     fill(&mut rng);
                     add(0);
-                    let Some(a) = run(va, true) else { continue };
+                    let key = (va, round);
+                    let a = if cfg!(target_arch = "x86_64") { run(va, true) } else { gold.get(&key).copied() };
+                    let Some(a) = a else { continue };
+                    if let (Some(p), true) = (&gold_path, cfg!(target_arch = "x86_64")) {
+                        use std::io::Write;
+                        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(p).unwrap();
+                        let b = core::slice::from_raw_parts(&a as *const Left as *const u8, GOLD_LEN - 16);
+                        f.write_all(&[&va.to_le_bytes()[..], &round.to_le_bytes()[..], b].concat()).unwrap();
+                    }
                     add(1);
                     let what = match run(va, false) {
                         None => "the JIT did not finish".to_string(),
@@ -272,7 +311,9 @@ fn whole_functions() {
         }
         let n = |i: usize| count[i].load(std::sync::atomic::Ordering::Relaxed);
         eprintln!("{} runs, {} completed by the processor, {} different, {:.0} s", n(0), n(1), n(2), t0.elapsed().as_secs_f32());
-        let _ = std::fs::remove_dir_all(dir);
+        if ready.is_none() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
         assert!(n(1) * 10 > n(0), "too few functions to mean anything");
         assert_eq!(n(2), 0);
     }

@@ -252,17 +252,21 @@ fn game_code_matches_the_processor() {
     assert_eq!(bad, 0);
 }
 
-/// Every function of the game goes through the ARM64 backend. Prints time and size.
+/// Every function of the game goes through the ARM64 backend. Prints time and size. `MEW_CACHE=dir` keeps the cache file
+/// there, for `functest.rs` under an emulator.
 #[test]
 fn whole_game_translates() {
     let Ok(path) = std::env::var("MEW_EXE") else { return };
     let (base, img) = crate::pretranslate::map_file(&std::fs::read(path).unwrap()).unwrap();
     let pe = unsafe { MappedPe::from_memory(base, img.as_ptr(), img.len()) };
-    let dir = std::env::temp_dir().join("mewjit-test");
+    let keep = std::env::var("MEW_CACHE").ok();
+    let dir = keep.as_ref().map_or(std::env::temp_dir().join("mewjit-test"), |d| d.into());
     let threads = std::env::var("MEW_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(8);
     let t0 = std::time::Instant::now();
-    let o = crate::pretranslate::run(&pe, "test", &dir, threads, lower::aarch64_android_isa(), &|_, _| true).unwrap();
+    let o = crate::pretranslate::run(&pe, &crate::code_sha16(&pe), &dir, threads, lower::aarch64_android_isa(), &|_, _| true).unwrap();
     eprintln!("{} functions, {} failed, {} MB of code, {:.1} s with {threads} threads", o.functions, o.failed, o.code_bytes >> 20, t0.elapsed().as_secs_f32());
-    let _ = std::fs::remove_dir_all(dir);
+    if keep.is_none() {
+        let _ = std::fs::remove_dir_all(dir);
+    }
     assert!(o.failed * 1000 < o.functions);
 }
