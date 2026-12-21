@@ -521,9 +521,14 @@ pub unsafe extern "C" fn se_jit_call_finish(c: *mut SeCpu, rc: u64, resume: u64)
     rc
 }
 
+/// "Register" of `se_jit_check_nv` for the return address.
+pub const CHECK_RIP: u32 = 32;
+
 /// Debug aid (`MEW_JIT_CHECK=1`): a callee must give back the non-volatile registers as it got them.
 pub unsafe extern "C" fn se_jit_check_nv(c: *mut SeCpu, val: u64, pc: u64, idx: u32) -> u64 {
-    let now = if idx < 16 {
+    let now = if idx == CHECK_RIP {
+        (*c).rip
+    } else if idx < 16 {
         (*c).r[idx as usize]
     } else {
         u64::from_le_bytes((&(*c).xmm[(idx - 16) as usize])[..8].try_into().unwrap())

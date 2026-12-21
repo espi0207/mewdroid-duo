@@ -9,7 +9,7 @@ use cranelift_codegen::binemit::Reloc;
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::types;
 use cranelift_codegen::ir::{
-    AbiParam, Block, ExternalName, GlobalValue, GlobalValueData, InstBuilder, MachMemFlags,
+    AbiParam, Block, ExtFuncData, ExternalName, GlobalValue, GlobalValueData, InstBuilder, MachMemFlags,
     Signature, UserExternalName, UserFuncName, Value,
 };
 use cranelift_codegen::isa::CallConv;
@@ -20,7 +20,7 @@ use iced_x86::{
     FlowControl, Formatter, Instruction, InstructionInfoFactory, IntelFormatter, Mnemonic, OpAccess,
     OpKind, Register, RflagsBits,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 const ALL_ARITH_FLAGS: u32 =
@@ -313,6 +313,11 @@ fn compute_function_usage(
     }
 }
 
+/// `jmp [mem]`: a tail call through a pointer (a virtual method, an import). A switch jumps through a register.
+fn is_memory_tail(ins: &Instruction) -> bool {
+    ins.flow_control() == FlowControl::IndirectBranch && ins.op0_kind() == OpKind::Memory
+}
+
 /// Match Expert AOT `engine/native_tier64.h:26-42`: ordinary scalar loads/stores use plain
 /// `LDR`/`STR` (`__ATOMIC_RELAXED`), with full `SeqCst` barriers on `LOCK`/XCHG/fences.
 /// Set `SE64_JIT_STRICT_TSO=1` to opt into strict per-access `LDAR`/`STLR` A/B profiling.
@@ -330,7 +335,7 @@ fn strict_arm_tso_enabled() -> bool {
 /// helper-flushing op, indirect jump, and `stop_pc` forces `ALL_ARITH_FLAGS` live so the
 /// cold-prefix snapshot remains 100% bit-exact.
 /// In NT mode (`identity_mem == true`), Win64 ABI marks arithmetic flags volatile across
-/// `CALL` and `RET`, eliminating dead flag computations in function epilogues (`add rsp, N; ret`)
+/// `CALL`, `RET` and tail calls (a jump to where another function starts, or through memory), eliminating dead flag computations in function epilogues (`add rsp, N; ret`)
 /// and before calls (`sub rsp, N; call`) while keeping `TAIL`/indirect/barriers conservative.
 fn compute_live_flags(
     decoded: &DecodedFunction,
@@ -346,6 +351,8 @@ fn compute_live_flags(
         matches!(ins.flow_control(), FlowControl::Call | FlowControl::IndirectCall)
     };
 
+    let leaves = |t: u64| identity_mem && decoded.tails.contains(&t);
+
     let is_barrier = |pc: u64, ins: &Instruction| -> bool {
         if stop_pc != 0 && pc == stop_pc {
             return true;
@@ -356,6 +363,7 @@ fn compute_live_flags(
         match ins.flow_control() {
             FlowControl::Call | FlowControl::IndirectCall => return !identity_mem,
             FlowControl::Return => return !identity_mem,
+            FlowControl::IndirectBranch if is_memory_tail(ins) => return !identity_mem,
             FlowControl::IndirectBranch | FlowControl::Exception | FlowControl::Interrupt
             | FlowControl::XbeginXabortXend => return true,
             _ => {}
@@ -403,17 +411,23 @@ fn compute_live_flags(
                     if blk_map.contains_key(&t) {
                         succ[0] = Some(t);
                         exits_conservatively = false;
+                    } else if leaves(t) {
+                        exits_conservatively = false;
                     }
                     break;
                 }
                 FlowControl::ConditionalBranch => {
                     let t = ins.near_branch_target();
                     let f = ins.next_ip();
-                    if blk_map.contains_key(&t) && blk_map.contains_key(&f) {
-                        succ[0] = Some(t);
+                    if (blk_map.contains_key(&t) || leaves(t)) && blk_map.contains_key(&f) {
+                        succ[0] = blk_map.contains_key(&t).then_some(t);
                         succ[1] = Some(f);
                         exits_conservatively = false;
                     }
+                    break;
+                }
+                FlowControl::IndirectBranch if is_memory_tail(ins) => {
+                    exits_conservatively = !identity_mem;
                     break;
                 }
                 FlowControl::Return => {
@@ -511,6 +525,8 @@ fn compute_live_flags(
 pub struct CompiledCode {
     pub bytes: Vec<u8>,
     pub relocs: Vec<(u32, u16)>,
+    /// Direct calls: where the instruction (its distance, on x86-64) is, and the guest function it calls.
+    pub calls: Vec<(u32, u64)>,
 }
 
 /// Patch all 8-byte helper slots in `bytes` with current-process helper addresses.
@@ -724,7 +740,9 @@ pub(crate) enum XmmLazy {
 }
 
 /// Byte offset of `SeCpu.call_table`.
-const CALL_TABLE_OFF: i32 = 6688;
+pub(crate) const CALL_TABLE_OFF: i32 = 6688;
+/// Namespace of guest functions in Cranelift's names (0 is the helpers).
+const CALL_NAMESPACE: u32 = 1;
 /// Win64 volatile registers: RAX, RCX, RDX, R8-R11 and XMM0-XMM5.
 const VOLATILE_GPR: u16 = 0x0f07;
 const VOLATILE_XMM: u16 = 0x003f;
@@ -742,6 +760,8 @@ pub(crate) struct Lowerer<'a, 'b> {
     bounds: (u64, u64),
     code: (u64, u64),
     switches: HashMap<u64, Vec<u64>>,
+    tails: HashSet<u64>,
+    link: bool,
     cur_pc: u64,
     pub(crate) cf: Variable,
     pub(crate) zf: Variable,
@@ -1577,16 +1597,24 @@ impl<'a, 'b> Lowerer<'a, 'b> {
     pub(crate) fn emit_tail_const(&mut self, target: u64) {
         let tv = self.b.ins().iconst(types::I64, target as i64);
         if !self.identity_mem || (target >= self.bounds.0 && target < self.bounds.1) || self.table_offset(target).is_none() {
-            self.emit_tail(tv);
+            self.emit_tail(tv, self.tails.contains(&target));
             return;
         }
-        self.flush_state_to_cpu();
-        self.flush_xmms();
+        self.flush_for_tail(self.tails.contains(&target));
         let off = self.table_offset(target).unwrap();
         let fp = self.load_table_entry(off);
         let call = self.b.ins().call_indirect(self.sig_tail_guest, fp, &[self.cpu, tv]);
         let rc = self.b.inst_results(call)[0];
         self.b.ins().return_(&[rc]);
+    }
+
+    fn flush_for_tail(&mut self, other: bool) {
+        if other {
+            self.flush_state_for_call_or_ret();
+        } else {
+            self.flush_state_to_cpu();
+            self.flush_xmms();
+        }
     }
 
     /// Byte offset of a guest function in the call table (`lib.rs`), if it can have an entry there.
@@ -1601,9 +1629,9 @@ impl<'a, 'b> Lowerer<'a, 'b> {
         self.b.ins().load(types::I64, mf_trusted(), a, 0)
     }
 
-    pub(crate) fn emit_tail(&mut self, target: Value) {
-        self.flush_state_to_cpu();
-        self.flush_xmms();
+    /// `other`: another function starts there, so the flags do not cross.
+    pub(crate) fn emit_tail(&mut self, target: Value, other: bool) {
+        self.flush_for_tail(other);
         if self.identity_mem {
             // Fast inline tail return: c->rip = target; return SE_TAIL_PENDING (0 helper call, 0 reloc!).
             self.cstore(mf_trusted(), target, 128);
@@ -1627,7 +1655,9 @@ impl<'a, 'b> Lowerer<'a, 'b> {
         let err_blk = self.b.create_block();
         self.b.append_block_param(err_blk, types::I32);
 
+        let direct = known.filter(|&t| self.link && self.table_offset(t).is_some());
         let fp = match known {
+            _ if direct.is_some() => Some(target),
             Some(t) => self.table_offset(t).map(|off| self.load_table_entry(off)),
             None => {
                 // Guest code lands in the table; host functions (sentinels) and odd addresses take the helper.
@@ -1656,15 +1686,33 @@ impl<'a, 'b> Lowerer<'a, 'b> {
             let nrsp = self.b.ins().iadd_imm(rsp, -8);
             self.b.ins().store(MachMemFlags::new(), res, nrsp, 0);
             self.b.ins().store(mf_trusted(), nrsp, self.cpu, 32);
-            let call = self.b.ins().call_indirect(self.sig_tail_guest, fp, &[self.cpu, target]);
+            let call = if let Some(t) = direct {
+                let name = UserExternalName::new(CALL_NAMESPACE, (t - self.code.0) as u32);
+                let name = ExternalName::user(self.b.func.declare_imported_user_function(name));
+                let f = self.b.func.import_function(ExtFuncData { name, signature: self.sig_cpu_i32, colocated: true, patchable: false });
+                self.b.ins().call(f, &[self.cpu])
+            } else {
+                self.b.ins().call_indirect(self.sig_tail_guest, fp, &[self.cpu, target])
+            };
             let rc = self.b.inst_results(call)[0];
-            // Done if it returned OK to the right address.
-            let rip = self.b.ins().load(types::I64, mf_trusted(), self.cpu, 128);
-            let d = self.b.ins().bxor(rip, res);
+            // OK means that it returned, and a function returns to its caller: `MEW_JIT_CHECK=1` watches that it does.
             let rc64 = self.b.ins().uextend(types::I64, rc);
-            let d = self.b.ins().bor(d, rc64);
+            if check_nonvolatile() {
+                let pcv = self.b.ins().iconst(types::I64, pc as i64);
+                let iv = self.b.ins().iconst(types::I32, CHECK_RIP as i64);
+                let ok = self.b.create_block();
+                let not_ok = self.b.create_block();
+                self.b.ins().brif(rc, ok, &[], not_ok, &[]);
+                self.b.switch_to_block(not_ok);
+                self.b.seal_block(not_ok);
+                let fn_addr = self.helper_ptr(HelperId::CheckNv);
+                self.b.ins().call_indirect(self.sig_xadd, fn_addr, &[self.cpu, res, pcv, iv]);
+                self.b.ins().jump(ok, &[]);
+                self.b.switch_to_block(ok);
+                self.b.seal_block(ok);
+            }
             let fin_blk = self.b.create_block();
-            self.b.ins().brif(d, fin_blk, &[], done_blk, &[]);
+            self.b.ins().brif(rc, fin_blk, &[], done_blk, &[]);
             self.b.switch_to_block(fin_blk);
             self.b.seal_block(fin_blk);
             self.b.set_cold_block(fin_blk);
@@ -1817,7 +1865,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                 let tv = self.b.ins().iconst(types::I64, target as i64);
                 let fv = self.b.ins().iconst(types::I64, next_pc as i64);
                 let dest = self.b.ins().select(taken, tv, fv);
-                self.emit_tail(dest);
+                self.emit_tail(dest, false);
             }
         }
     }
@@ -1838,7 +1886,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
             }
             self.b.switch_to_block(tail_blk);
             self.b.seal_block(tail_blk);
-            self.emit_tail(tv);
+            self.emit_tail(tv, false);
             return;
         }
         let (lo, hi) = targets.split_at(targets.len() / 2);
@@ -2717,7 +2765,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                         let targets: Vec<u64> = targets.into_iter().filter(|t| self.blocks.contains_key(t)).collect();
                         self.emit_switch(tv, &targets);
                     } else {
-                        self.emit_tail(tv);
+                        self.emit_tail(tv, is_memory_tail(ins));
                     }
                 }
                 return Ok(true);
@@ -3718,16 +3766,19 @@ pub fn compile_function(
     stop_pc: u64,
     identity_mem: bool,
 ) -> Result<CompiledCode, String> {
-    compile_function_for_isa(decoded, stop_pc, identity_mem, host_isa())
+    compile_function_for_isa(decoded, stop_pc, identity_mem, host_isa(), false)
 }
 
+/// `link`: leave the calls to known functions as direct ones, listed in `CompiledCode::calls` for `link.rs`.
 /// Compile a decoded x86-64 function for an explicit Cranelift `TargetIsa` (e.g. `aarch64-linux-android`).
 pub fn compile_function_for_isa(
     decoded: &DecodedFunction,
     stop_pc: u64,
     identity_mem: bool,
     isa: &dyn cranelift_codegen::isa::TargetIsa,
+    link: bool,
 ) -> Result<CompiledCode, String> {
+
     let arm_tso = matches!(isa.triple().architecture, target_lexicon::Architecture::Aarch64(_))
         && strict_arm_tso_enabled();
     let live_flags = compute_live_flags(decoded, stop_pc, identity_mem);
@@ -3809,6 +3860,8 @@ pub fn compile_function_for_isa(
             bounds: (decoded.bound_lo, decoded.bound_hi),
             code: (decoded.code_lo, decoded.code_hi),
             switches: decoded.switches.clone(),
+            tails: decoded.tails.clone(),
+            link: link && !check_nonvolatile(),
             cur_pc: decoded.entry,
             cf,
             zf,
@@ -3925,7 +3978,8 @@ pub fn compile_function_for_isa(
 
         let mut raw_relocs = Vec::with_capacity(compiled.buffer.relocs().len());
         for r in compiled.buffer.relocs() {
-            if r.kind != Reloc::Abs8 || r.addend != 0 {
+            let direct = matches!((r.kind, r.addend), (Reloc::Arm64Call, 0) | (Reloc::X86CallPCRel4, -4));
+            if !direct && (r.kind != Reloc::Abs8 || r.addend != 0) {
                 return Err(format!(
                     "unsupported reloc kind {:?} addend={} in 0x{:x}",
                     r.kind, r.addend, decoded.entry
@@ -3946,10 +4000,15 @@ pub fn compile_function_for_isa(
         (compiled.code_buffer().to_vec(), raw_relocs)
     };
 
-    let relocs: Vec<(u32, u16)> = raw_relocs
-        .into_iter()
-        .map(|(off, uref)| (off, ctx.func.params.user_named_funcs()[uref].index as u16))
-        .collect();
+    let (mut relocs, mut calls) = (Vec::new(), Vec::new());
+    for (off, uref) in raw_relocs {
+        let name = &ctx.func.params.user_named_funcs()[uref];
+        if name.namespace == CALL_NAMESPACE {
+            calls.push((off, decoded.code_lo + name.index as u64));
+        } else {
+            relocs.push((off, name.index as u16));
+        }
+    }
 
-    Ok(CompiledCode { bytes, relocs })
+    Ok(CompiledCode { bytes, relocs, calls })
 }

@@ -85,6 +85,7 @@ extern void w64_jit_skip_va(uint64_t va);
 extern void w64_jit_set_entry_hook(void *entry_hook_fn);
 extern void w64_jit_hook_va(uint64_t va);
 extern const void *w64_jit_call_table(void);
+extern void w64_jit_no_direct(uint64_t va);
 extern const void *w64_jit_native(uint64_t va, SeNtFn64 f);
 extern int32_t w64_jit_in_same_func(uint64_t func_va, uint64_t target);
 extern int32_t w64_jit_step_raw(SeCpu *c, uint64_t target);
@@ -341,17 +342,27 @@ static int32_t nat_strmap_find(SeCpu *sc)
                                                     (const uint8_t *)(uintptr_t)sc->r[8], sc->r[9]);
     return nat_ret(sc);
 }
+static const struct { uint64_t va; SeNtFn64 fn; } k_natives[] = {
+    { 0x140d4cb40ull, nat_malloc },     /* jmp malloc */
+    { 0x140d6d140ull, nat_free },
+    { 0x140d4cb24ull, nat_free },       /* jmp free */
+    { 0x140124df0ull, nat_strmap_find },
+    { 0x140dabee0ull, nat_memcmp },
+};
+#define NAT_MALLOC 0x140d6d1f8ull
+/* before w64_jit_init: translated code calls these through the table, where install_natives puts the replacement */
+static void announce_natives(void)
+{
+    w64_jit_no_direct(NAT_MALLOC);
+    for (size_t i = 0; i < sizeof k_natives / sizeof *k_natives; i++) w64_jit_no_direct(k_natives[i].va);
+}
 static void install_natives(uint64_t base, uint64_t size, uint64_t entry)
 {
     if (base != 0x140000000ull || size != 22495232u || entry != 0x140d3e8acull) return;
     if (getenv("W64_ALLOCLOG") || getenv("W64_NO_OVERRIDES")) return;       /* the allocation log hangs from HeapAlloc */
-    g_guest_malloc = (SeNtFn64)(uintptr_t)w64_jit_native(0x140d6d1f8ull, nat_malloc);
+    g_guest_malloc = (SeNtFn64)(uintptr_t)w64_jit_native(NAT_MALLOC, nat_malloc);
     if (!g_guest_malloc) return;
-    w64_jit_native(0x140d4cb40ull, nat_malloc);     /* jmp malloc */
-    w64_jit_native(0x140d6d140ull, nat_free);
-    w64_jit_native(0x140d4cb24ull, nat_free);       /* jmp free */
-    w64_jit_native(0x140124df0ull, nat_strmap_find);
-    w64_jit_native(0x140dabee0ull, nat_memcmp);
+    for (size_t i = 0; i < sizeof k_natives / sizeof *k_natives; i++) w64_jit_native(k_natives[i].va, k_natives[i].fn);
     w64_log("[jit] malloc, free, memcmp and the string-map find run on the host");
 }
 
@@ -384,6 +395,7 @@ int w64_jit_setup(const char *userdir)
     w64_jit_set_eh_hook((void *)(uintptr_t)w64_jit_eh_call);
     w64_for_each_override(skip_override_cb);
     install_hooks(w64_image_base, w64_image_size, w64_entry);
+    announce_natives();
 #ifdef __ANDROID__
     char chk[92] = "";
     __system_property_get("debug.mew.jitcheck", chk);

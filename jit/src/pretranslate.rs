@@ -119,7 +119,7 @@ pub fn run(
                             if d.instructions.len() >= MAX_PIECE {
                                 mine.extend(d.instructions.values().filter(|i| i.flow_control() == FlowControl::Next).map(|i| i.next_ip()).filter(|&t| cut(t)));
                             }
-                            lower::compile_function_for_isa(&d, 0, true, isa)
+                            lower::compile_function_for_isa(&d, 0, true, isa, true)
                         });
                         match code {
                             Ok(c) => {

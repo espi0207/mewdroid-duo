@@ -3,6 +3,7 @@
 
 pub mod arena;
 pub mod cache;
+mod link;
 mod pretranslate;
 pub mod cpu;
 pub mod decoder;
@@ -13,6 +14,10 @@ pub mod sha256;
 
 #[cfg(all(test, target_arch = "x86_64"))]
 mod difftest;
+#[cfg(all(test, target_arch = "x86_64"))]
+mod functest;
+#[cfg(all(test, target_arch = "x86_64"))]
+mod linktest;
 
 use crate::arena::{CodeTable, WxArena};
 use crate::cache::{DiskCache, FLAG_EH};
@@ -39,6 +44,7 @@ pub(crate) fn jit_log(msg: &str) {
 struct JitEngine {
     images: RwLock<Vec<MappedPe>>,
     skip_vas: RwLock<Vec<u64>>,
+    no_direct: RwLock<Vec<u64>>,
     nt_table: CodeTable,
     arena: WxArena,
     compile_lock: Mutex<()>,
@@ -52,6 +58,7 @@ impl JitEngine {
         Self {
             images: RwLock::new(Vec::new()),
             skip_vas: RwLock::new(Vec::new()),
+            no_direct: RwLock::new(Vec::new()),
             nt_table: CodeTable::new(),
             arena: WxArena::new(),
             compile_lock: Mutex::new(()),
@@ -172,14 +179,30 @@ pub(crate) fn call_table_set(target: u64, func: SeNtFn64, has_eh: bool) {
 
 /// Run the host function `f` instead of the guest function at `va`, called like translated code (it reads its arguments
 /// from the register file, pops the return address and sets `rip`). Returns the translated function, for the cases `f`
-/// leaves to it, or null if it could not be translated. Call it after `w64_jit_init`, before the game starts.
+/// leaves to it, or null if it could not be translated or was not announced with `w64_jit_no_direct`. Call it after
+/// `w64_jit_init`, before the game starts.
 #[no_mangle]
 pub unsafe extern "C" fn w64_jit_native(va: u64, f: SeNtFn64) -> *const c_void {
     let eng = engine();
+    if !eng.no_direct.read().is_ok_and(|v| v.contains(&va)) {
+        jit_log(&format!("[jit] 0x{va:x} was not announced: not replaced"));
+        return core::ptr::null();
+    }
     let Some((orig, _)) = eng.nt_fast_lookup(va) else { return core::ptr::null() };
     eng.nt_table.insert_tagged(va, f, false);
     call_table_set(va, f, false);
     orig as *const c_void
+}
+
+/// The host will replace the function at `va` (`w64_jit_native`): translated code must not call it directly. Call it
+/// before `w64_jit_init`, which decides where every call goes.
+#[no_mangle]
+pub unsafe extern "C" fn w64_jit_no_direct(va: u64) {
+    if let Ok(mut v) = engine().no_direct.write() {
+        if !v.contains(&va) {
+            v.push(va);
+        }
+    }
 }
 
 /// For the profiler: the guest function whose translated code holds the host address `pc`, or 0. Sorts the whole table
@@ -391,6 +414,8 @@ pub unsafe extern "C" fn w64_jit_init(
         &eng.arena,
         &eng.nt_table,
         &skips,
+        &eng.no_direct.read().unwrap(),
+        (pe.code_lo, pe.code_hi),
     );
     drop(skips);
     eng.cache_loaded_count.store(loaded as u64, Ordering::Relaxed);
@@ -407,6 +432,8 @@ pub unsafe extern "C" fn w64_jit_init(
         loaded,
         pe_sha16
     ));
+    let (direct, stubs) = link::counts();
+    jit_log(&format!("[jit] {direct} direct calls, {stubs} functions called through the table"));
     let mut imgs = eng.images.write().unwrap();
     imgs.clear();
     imgs.push(pe);

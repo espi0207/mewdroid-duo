@@ -182,7 +182,7 @@ fn game_code_matches_the_processor() {
             let ins: BTreeMap<u64, Instruction> = dec.iter().map(|i| (i.ip(), i)).collect();
             let d = DecodedFunction {
                 entry: lo, bound_lo: lo, bound_hi: lo + full.len() as u64, instructions: ins, block_starts: BTreeSet::from([lo]),
-                switches: HashMap::new(), code_lo: pe.code_lo, code_hi: pe.code_hi,
+                switches: HashMap::new(), tails: Default::default(), code_lo: pe.code_lo, code_hi: pe.code_hi,
             };
             let a = native(buf, body, &regs, &xmm);
             let b = run_jit(&arena, &d, &regs, &xmm)?;
