@@ -290,12 +290,13 @@ static void install_hooks(uint64_t base, uint64_t size, uint64_t entry)
     for (size_t i = 0; i < sizeof k_hooks / sizeof *k_hooks; i++) w64_jit_hook_va(k_hooks[i]);
 }
 
-/* ---- malloc and free of the game's CRT, called straight from translated code ----
- * They only wrap HeapAlloc and HeapFree. Going there takes two or three guest calls, a full register copy each way and
+/* ---- malloc, free and realloc of the game's CRT, called straight from translated code ----
+ * They only wrap HeapAlloc, HeapFree and HeapReAlloc. Going there takes two or three guest calls, a full register copy each way and
  * the import dispatch. Same heap, so blocks mix freely with HeapAlloc's. */
 extern void *w64_heap_alloc(size_t n);
 extern void  w64_heap_free(void *p);
-static SeNtFn64 g_guest_malloc;
+extern void *w64_heap_realloc(void *p, size_t n);
+static SeNtFn64 g_guest_malloc, g_guest_realloc;
 
 static inline int32_t nat_ret(SeCpu *sc)
 {
@@ -316,6 +317,14 @@ static int32_t nat_malloc(SeCpu *sc)
     sc->r[0] = (uint64_t)(uintptr_t)p;
     return nat_ret(sc);
 }
+static int32_t nat_realloc(SeCpu *sc)
+{
+    uint64_t p = sc->r[1], n = sc->r[2];
+    void *q = p && n && n <= 0xFFFFFFFFFFFFFFE0ull ? w64_heap_realloc((void *)(uintptr_t)p, n) : NULL;
+    if (!q) return g_guest_realloc(sc);     /* malloc, free or an error: the CRT's own way */
+    sc->r[0] = (uint64_t)(uintptr_t)q;
+    return nat_ret(sc);
+}
 /* runtime/src/mew_natives.c: the game's find in its string-keyed hash maps, and its memcmp */
 extern uint32_t mew_memcmp(const void *a, const void *b, size_t n);
 static int32_t nat_memcmp(SeCpu *sc)
@@ -330,18 +339,28 @@ static int32_t nat_strmap_find(SeCpu *sc)
                                                     (const uint8_t *)(uintptr_t)sc->r[8], sc->r[9]);
     return nat_ret(sc);
 }
+/* memcpy and memmove, one function in the game */
+static int32_t nat_memmove(SeCpu *sc)
+{
+    sc->r[0] = sc->r[1];
+    memmove((void *)(uintptr_t)sc->r[1], (const void *)(uintptr_t)sc->r[2], (size_t)sc->r[8]);
+    return nat_ret(sc);
+}
 static const struct { uint64_t va; SeNtFn64 fn; } k_natives[] = {
     { 0x140d4cb40ull, nat_malloc },     /* jmp malloc */
     { 0x140d6d140ull, nat_free },
     { 0x140d4cb24ull, nat_free },       /* jmp free */
     { 0x140124df0ull, nat_strmap_find },
     { 0x140dabee0ull, nat_memcmp },
+    { 0x140dab860ull, nat_memmove },
 };
-#define NAT_MALLOC 0x140d6d1f8ull
+#define NAT_MALLOC  0x140d6d1f8ull
+#define NAT_REALLOC 0x140d6d17cull
 /* before w64_jit_init: translated code calls these through the table, where install_natives puts the replacement */
 static void announce_natives(void)
 {
     w64_jit_no_direct(NAT_MALLOC);
+    w64_jit_no_direct(NAT_REALLOC);
     for (size_t i = 0; i < sizeof k_natives / sizeof *k_natives; i++) w64_jit_no_direct(k_natives[i].va);
 }
 static void install_natives(uint64_t base, uint64_t size, uint64_t entry)
@@ -350,8 +369,9 @@ static void install_natives(uint64_t base, uint64_t size, uint64_t entry)
     if (getenv("W64_ALLOCLOG") || getenv("W64_NO_OVERRIDES")) return;       /* the allocation log hangs from HeapAlloc */
     g_guest_malloc = (SeNtFn64)(uintptr_t)w64_jit_native(NAT_MALLOC, nat_malloc);
     if (!g_guest_malloc) return;
+    g_guest_realloc = (SeNtFn64)(uintptr_t)w64_jit_native(NAT_REALLOC, nat_realloc);
     for (size_t i = 0; i < sizeof k_natives / sizeof *k_natives; i++) w64_jit_native(k_natives[i].va, k_natives[i].fn);
-    w64_log("[jit] malloc, free, memcmp and the string-map find run on the host");
+    w64_log("[jit] malloc, free, realloc, memcmp, memcpy and the string-map find run on the host");
 }
 
 /* Translate a whole Mewgenics.exe into <cache_dir>, before the first start (menu of the app). */

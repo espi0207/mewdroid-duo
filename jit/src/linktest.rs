@@ -284,3 +284,70 @@ fn arm64_encodings() {
     assert_eq!(link::arm64_stub(0x1_4012_5678, 0x9_2b38),
         [0xd28a_cf01, 0xf2a8_0241, 0xf2c0_0021, 0xf94d_1010, 0xd285_6711, 0xf2a0_0131, 0xf871_6a10, 0xd61f_0200]);
 }
+
+/// Every condition after `cmp`, `sub`, `test` and `ucomiss` of every width, as `setcc` and as a jump.
+#[test]
+fn conditions_after_a_comparison() {
+    let sizes: [(u32, &[u8], bool); 4] = [(1, &[], true), (2, &[0x66], false), (4, &[], false), (8, &[0x48], false)];
+    let mut ops: Vec<(char, u32, Vec<u8>)> = vec![('f', 4, vec![0x0f, 0x2e, 0xc1])];
+    for (w, prefix, byte) in sizes {
+        for (name, op) in [('-', 0x39u8), ('-', 0x29), ('&', 0x85)] {
+            ops.push((name, w, [prefix, &[op - byte as u8, 0xd1]].concat()));
+        }
+    }
+    let ints = [0u64, 1, 4, 5, 0x7f, 0x80, 0xff, 0x7fff, 0x8000, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff, 1 << 63, u64::MAX >> 1, u64::MAX, 0x1_0000_0004];
+    let floats = [0f32, -0.0, 1.0, -1.0, f32::INFINITY, f32::NEG_INFINITY, f32::NAN].map(|f| f.to_bits() as u64);
+    for (name, w, op) in ops {
+        in_child(|| {
+            // xor r8d,r8d; op; setcc al; jcc over; mov r8b,1; ret
+            let f = |cc: u8| (Kind::Normal, code(&[&[0x45, 0x31, 0xc0], &op, &[0x0f, 0x90 | cc, 0xc0, 0x70 | cc, 3, 0x41, 0xb0, 1, 0xc3]]));
+            Toy::new(&(0..16).map(f).collect::<Vec<_>>(), &[]).load();
+            let vals: &[u64] = if name == 'f' { &floats } else { &ints };
+            for (&a, &b) in vals.iter().flat_map(|a| vals.iter().map(move |b| (a, b))) {
+                let bits = w * 8;
+                let mask = u64::MAX >> (64 - bits);
+                let sx = |v: u64| ((v << (64 - bits)) as i64) >> (64 - bits);
+                let (cf, zf, sf, of, pf);
+                if name == 'f' {
+                    let (x, y) = (f32::from_bits(a as u32), f32::from_bits(b as u32));
+                    pf = x.is_nan() || y.is_nan();
+                    (cf, zf, sf, of) = (pf || x < y, pf || x == y, false, false);
+                } else {
+                    let r = if name == '-' { a.wrapping_sub(b) } else { a & b } & mask;
+                    (zf, sf, pf) = (r == 0, sx(r) < 0, (r as u8).count_ones() % 2 == 0);
+                    cf = name == '-' && a & mask < b & mask;
+                    of = name == '-' && (sx(a) as i128 - sx(b) as i128) != sx(r) as i128;
+                }
+                for cc in 0..16usize {
+                    let on = [of, cf, zf, cf || zf, sf, pf, sf != of, sf != of || zf][cc / 2] != (cc % 2 == 1);
+                    let c = run(cc, |c| {
+                        (c.r[1], c.r[2]) = (a, b);
+                        for (i, v) in [a, b].iter().enumerate() {
+                            c.xmm[i][..8].copy_from_slice(&v.to_le_bytes());
+                        }
+                    });
+                    assert_eq!((c.r[0] & 0xff, c.r[8]), (on as u64, !on as u64), "{name}{w} cc {cc} {a:x} {b:x}");
+                }
+            }
+        });
+    }
+}
+
+/// `cmp` and its jump are a compare and a conditional branch on ARM64 too.
+#[test]
+fn comparison_and_jump_are_short() {
+    let len = |ops: &[u8]| {
+        let img: &'static [u8] = Box::leak(toy(&[(Kind::Normal, ops.to_vec())]).into_boxed_slice());
+        let pe = unsafe { MappedPe::from_memory(BASE, img.as_ptr(), img.len()) };
+        let d = decode_function(&pe, va(0), 0).unwrap();
+        lower::compile_function_for_isa(&d, 0, true, lower::aarch64_android_isa(), true).unwrap().bytes.len() / 4
+    };
+    // op; jcc over; mov r8b,1; ret
+    let f = |op: &[u8], cc: u8| len(&code(&[op, &[0x70 | cc, 3, 0x41, 0xb0, 1, 0xc3]]));
+    let (cmp, test, ucomiss) = (&[0x39u8, 0xd1][..], &[0x85u8, 0xd1][..], &[0x0fu8, 0x2e, 0xc1][..]);
+    let eq = f(cmp, 4);
+    let all: Vec<_> = [2u8, 3, 6, 7, 12, 13, 14, 15].iter().map(|&cc| (cc, f(cmp, cc), f(test, cc))).collect();
+    let fp: Vec<_> = [2u8, 3, 6, 7].iter().map(|&cc| (cc, f(ucomiss, cc))).collect();
+    println!("je: {eq}; cmp and test: {all:?}; ucomiss: {fp:?}");
+    assert!(all.iter().all(|&(_, c, t)| c <= eq + 1 && t <= eq + 1) && fp.iter().all(|&(_, n)| n <= eq + 1));
+}

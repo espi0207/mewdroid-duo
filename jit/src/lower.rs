@@ -9,7 +9,7 @@ use cranelift_codegen::binemit::Reloc;
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::types;
 use cranelift_codegen::ir::{
-    AbiParam, Block, ExtFuncData, ExternalName, GlobalValue, GlobalValueData, InstBuilder, MachMemFlags,
+    AbiParam, Block, ExtFuncData, ExternalName, Inst, GlobalValue, GlobalValueData, InstBuilder, MachMemFlags,
     Signature, UserExternalName, UserFuncName, Value,
 };
 use cranelift_codegen::isa::CallConv;
@@ -747,6 +747,14 @@ const CALL_NAMESPACE: u32 = 1;
 const VOLATILE_GPR: u16 = 0x0f07;
 const VOLATILE_XMM: u16 = 0x003f;
 
+/// What the last instruction to set the flags compared: `cmp`, `sub`, `test` (with 0) and `ucomiss`.
+#[derive(Clone, Copy)]
+enum Compared {
+    /// Two registers' worth and the width in bytes; what is above the width does not count.
+    Int(Value, Value, u32),
+    Float(Value, Value),
+}
+
 pub(crate) struct Lowerer<'a, 'b> {
     pub(crate) b: &'a mut FunctionBuilder<'b>,
     pub(crate) cpu: Value,
@@ -762,6 +770,7 @@ pub(crate) struct Lowerer<'a, 'b> {
     switches: HashMap<u64, Vec<u64>>,
     tails: HashSet<u64>,
     link: bool,
+    compared: Option<Compared>,
     cur_pc: u64,
     pub(crate) cf: Variable,
     pub(crate) zf: Variable,
@@ -1546,8 +1555,46 @@ impl<'a, 'b> Lowerer<'a, 'b> {
         }
     }
 
+    /// The condition as one comparison of what the last instruction compared, where the flags say no more than that.
+    fn compared_cc(&mut self, cc: u8) -> Option<Value> {
+        match self.compared? {
+            Compared::Int(a, b, width) => {
+                let cond = match cc {
+                    2 => IntCC::UnsignedLessThan,
+                    3 => IntCC::UnsignedGreaterThanOrEqual,
+                    4 => IntCC::Equal,
+                    5 => IntCC::NotEqual,
+                    6 => IntCC::UnsignedLessThanOrEqual,
+                    7 => IntCC::UnsignedGreaterThan,
+                    12 => IntCC::SignedLessThan,
+                    13 => IntCC::SignedGreaterThanOrEqual,
+                    14 => IntCC::SignedLessThanOrEqual,
+                    15 => IntCC::SignedGreaterThan,
+                    _ => return None,
+                };
+                let ty = types::Type::int(width as u16 * 8).unwrap();
+                let (a, b) = if width == 8 { (a, b) } else { (self.b.ins().ireduce(ty, a), self.b.ins().ireduce(ty, b)) };
+                Some(self.b.ins().icmp(cond, a, b))
+            }
+            Compared::Float(a, b) => {
+                // unordered sets CF and ZF
+                let cond = match cc {
+                    2 => FloatCC::UnorderedOrLessThan,
+                    3 => FloatCC::GreaterThanOrEqual,
+                    6 => FloatCC::UnorderedOrLessThanOrEqual,
+                    7 => FloatCC::GreaterThan,
+                    _ => return None,
+                };
+                Some(self.b.ins().fcmp(cond, a, b))
+            }
+        }
+    }
+
     /// Evaluate an x86 condition code (0..15) returning I8 (0 or 1).
     fn eval_cc(&mut self, cc: u8) -> Value {
+        if let Some(v) = self.compared_cc(cc) {
+            return v;
+        }
         let one = self.b.ins().iconst(types::I8, 1);
         match cc {
             0 => self.b.use_var(self.of),                                            // O
@@ -1601,11 +1648,23 @@ impl<'a, 'b> Lowerer<'a, 'b> {
             return;
         }
         self.flush_for_tail(self.tails.contains(&target));
-        let off = self.table_offset(target).unwrap();
-        let fp = self.load_table_entry(off);
-        let call = self.b.ins().call_indirect(self.sig_tail_guest, fp, &[self.cpu, tv]);
+        let call = if self.link {
+            self.call_direct(target)
+        } else {
+            let off = self.table_offset(target).unwrap();
+            let fp = self.load_table_entry(off);
+            self.b.ins().call_indirect(self.sig_tail_guest, fp, &[self.cpu, tv])
+        };
         let rc = self.b.inst_results(call)[0];
         self.b.ins().return_(&[rc]);
+    }
+
+    /// A call that `link.rs` completes when the cache is loaded.
+    fn call_direct(&mut self, target: u64) -> Inst {
+        let name = UserExternalName::new(CALL_NAMESPACE, (target - self.code.0) as u32);
+        let name = ExternalName::user(self.b.func.declare_imported_user_function(name));
+        let f = self.b.func.import_function(ExtFuncData { name, signature: self.sig_cpu_i32, colocated: true, patchable: false });
+        self.b.ins().call(f, &[self.cpu])
     }
 
     fn flush_for_tail(&mut self, other: bool) {
@@ -1687,10 +1746,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
             self.b.ins().store(MachMemFlags::new(), res, nrsp, 0);
             self.b.ins().store(mf_trusted(), nrsp, self.cpu, 32);
             let call = if let Some(t) = direct {
-                let name = UserExternalName::new(CALL_NAMESPACE, (t - self.code.0) as u32);
-                let name = ExternalName::user(self.b.func.declare_imported_user_function(name));
-                let f = self.b.func.import_function(ExtFuncData { name, signature: self.sig_cpu_i32, colocated: true, patchable: false });
-                self.b.ins().call(f, &[self.cpu])
+                self.call_direct(t)
             } else {
                 self.b.ins().call_indirect(self.sig_tail_guest, fp, &[self.cpu, target])
             };
@@ -2038,6 +2094,16 @@ impl<'a, 'b> Lowerer<'a, 'b> {
 
     /// Lower a single instruction. Returns `true` if this instruction terminated the Cranelift block.
     fn lower_insn(&mut self, ins: &Instruction, stop_pc: u64) -> Result<bool, String> {
+        // `compared` lasts until the next instruction that touches the flags, in the same block.
+        if ins.rflags_modified() != RflagsBits::NONE || ins.flow_control() != FlowControl::Next {
+            if !ins.is_jcc_short_or_near() {
+                self.compared = None;
+            }
+        }
+        self.lower_one(ins, stop_pc)
+    }
+
+    fn lower_one(&mut self, ins: &Instruction, stop_pc: u64) -> Result<bool, String> {
         let pc = ins.ip();
         let next_pc = ins.next_ip();
 
@@ -2271,6 +2337,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                 let r = self.b.ins().isub(a, b);
                 self.write_op(ins, 0, r, w);
                 self.set_sub_flags(a, b, r, w, true);
+                self.compared = Some(Compared::Int(a, b, w));
                 return Ok(false);
             }
             Mnemonic::Sbb => {
@@ -2299,6 +2366,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                 let b = self.read_op(ins, 1, w);
                 let r = self.b.ins().isub(a, b);
                 self.set_sub_flags(a, b, r, w, true);
+                self.compared = Some(Compared::Int(a, b, w));
                 return Ok(false);
             }
             Mnemonic::Inc => {
@@ -2398,6 +2466,8 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                 let b = self.read_op(ins, 1, w);
                 let r = self.b.ins().band(a, b);
                 self.set_logic_flags(r, w);
+                let zero = self.b.ins().iconst(types::I64, 0);
+                self.compared = Some(Compared::Int(r, zero, w));
                 return Ok(false);
             }
 
@@ -3073,6 +3143,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                     let addr = self.effective_addr(ins);
                     self.mem_load_f(addr, is_f64)
                 };
+                self.compared = Some(Compared::Float(a, b_val));
                 let live = self.cur_live_flags;
                 if live != 0 {
                     let unord = self.b.ins().fcmp(FloatCC::Unordered, a, b_val);
@@ -3862,6 +3933,7 @@ pub fn compile_function_for_isa(
             switches: decoded.switches.clone(),
             tails: decoded.tails.clone(),
             link: link && !check_nonvolatile(),
+            compared: None,
             cur_pc: decoded.entry,
             cf,
             zf,
@@ -3924,6 +3996,7 @@ pub fn compile_function_for_isa(
             lower.b.switch_to_block(blk);
             lower.xlazy = [XmmLazy::None; 16];
             lower.xlane0 = [None; 16];
+            lower.compared = None;
 
             let mut pc = start_pc;
             let mut terminated = false;

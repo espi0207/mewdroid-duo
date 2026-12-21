@@ -303,6 +303,11 @@ static void *heap_realloc(void *q, size_t n, int zero)
 {
     if (!q) return heap_alloc(n, zero);
     size_t old = heap_size(q);
+    if (old <= QUAR_MAX_BLOCK && n <= QUAR_MAX_BLOCK && HCLS(n) == HCLS(old)) {      /* the block has the room already */
+        memcpy((uint8_t *)q - HHDR, &n, sizeof n);
+        if (zero && n > old) memset((uint8_t *)q + old, 0, n - old);
+        return q;
+    }
     if (in_arena(q) || (n >= BIG_MIN && arena_on()) || (old <= QUAR_MAX_BLOCK && n > old)) {
         uint8_t *nq = heap_alloc(n, zero);
         if (!nq) return NULL;
@@ -322,6 +327,7 @@ static void *heap_realloc(void *q, size_t n, int zero)
 }
 void *w64_heap_alloc(size_t n) { return heap_alloc(n, 0); }
 void  w64_heap_free(void *p) { heap_free(p); }
+void *w64_heap_realloc(void *p, size_t n) { return heap_realloc(p, n, 0); }
 
 #define PROCESS_HEAP 0x0000000000150000ull
 static void GetProcessHeap_(CPU *c) { RET(PROCESS_HEAP); }
