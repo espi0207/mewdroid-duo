@@ -89,7 +89,7 @@ struct Left {
 }
 
 /// Functions that do not end like on the processor, for reasons older than this test: 0.4.3 leaves exactly the same as
-/// today's translator on the same data, on x86-64 and ARM64. Many ask `cpuid`, which the port answers its own way; on
+/// today's translator on the same data, on x86-64 and ARM64. Some ask `cpuid`, which the port answers its own way; on
 /// ARM64 some differ in the sign of a NaN. Printed, but not a failure.
 const KNOWN: [u64; 30] = [
     0x14079d990, 0x1409b1600, 0x1409b1630, 0x1409b1750, 0x1409b4d70, 0x140a07c70, 0x140a787e0, 0x140a82c40,

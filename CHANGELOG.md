@@ -7,7 +7,7 @@
   - Flags are no longer stored when leaving for another function: nothing reads them there.
 - The game's `realloc` and `memcpy` run on the host, like `malloc`, `free` and `memcmp` already did, and a call from the game to the system copies less back and forth.
 - The app tells Android that it is a game, so the phone's own game mode can find it.
-- How it was checked: 20,000 pieces of the game's code against a PC processor, and 9,600 whole game functions on random data, registers and memory compared, both as x86 code and as the ARM code phones run. The only differences (30 functions, most of them asking which processor there is) are exactly the ones 0.4.3 has.
+- How it was checked: 20,000 pieces of the game's code against a PC processor, and 9,600 whole game functions on random data, registers and memory compared, both as x86 code and as the ARM code phones run. The only differences (30 functions; some ask which processor there is) are exactly the ones 0.4.3 has.
 
 ## MewDroid Duo 0.4.3
 - **Fix: long-press the icon → Options did nothing** (issue #2). The shortcut was declared in a resource file where Android does not fill in the app id, so it pointed at an app that does not exist, with any launcher. The app now creates the shortcut itself when it starts; it opens the start menu even with "Open the game directly" on, and with the game still open.
