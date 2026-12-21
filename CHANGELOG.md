@@ -1,5 +1,14 @@
 # Changelog
 
+## MewDroid Duo 0.5.0
+- **Less CPU everywhere: better translated code.** Nothing the game computes changes; it gets there in fewer ARM instructions. The first start after updating translates the game again, like a first install.
+  - Calls between the game's functions (190,000 places) are now direct jumps, filled in when the translation is loaded, instead of a lookup in a table each time.
+  - A comparison and the `if` that follows are one compare and one branch. The x86 flags were worked out one by one and put together again: up to 16 instructions for a "greater than".
+  - Flags are no longer stored when leaving for another function: nothing reads them there.
+- The game's `realloc` and `memcpy` run on the host, like `malloc`, `free` and `memcmp` already did, and a call from the game to the system copies less back and forth.
+- The app tells Android that it is a game, so the phone's own game mode can find it.
+- How it was checked: 20,000 pieces of the game's code against a PC processor, and whole game functions on random data with every register and all the memory they touch compared, both as x86 code and as the ARM code phones run. No difference.
+
 ## MewDroid Duo 0.4.3
 - **Fix: long-press the icon → Options did nothing** (issue #2). The shortcut was declared in a resource file where Android does not fill in the app id, so it pointed at an app that does not exist, with any launcher. The app now creates the shortcut itself when it starts; it opens the start menu even with "Open the game directly" on, and with the game still open.
 - **Performance hints (Android 13 and newer).** Every frame the game thread tells Android how much CPU it used against the time a frame may take (1 s / frame cap), through the system's hint API for games. Phones keep the clock low unless something asks: in a report from a POCO M3 Pro the game thread was 92-99 % busy with its fast cores at 1788 of 2200 MHz, sometimes 985, and no heat. Where the phone supports hints it can now raise the clock while a fight is behind. Not measurable on an AYN Thor, whose CPU profile caps the clock; the `[hint]` line in the log says whether it is on. `W64_NO_HINT=1` turns it off.

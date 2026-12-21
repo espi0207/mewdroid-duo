@@ -1,8 +1,9 @@
 //! Translated code on disk (`<userdir>/jit_cache/mewjit-v<N>-<arch>-<sha16>.bin`), for one game build.
 //!
 //! Format: a 32-byte header (magic, version, helper count, image size, flags) and records, one per function, with the
-//! machine code, its `(offset, helper id)` slots still empty and its `(offset, function)` direct calls (link.rs). `patch_relocs` fills them with the addresses of the
-//! running process, so the file survives ASLR. A record cut short at the end is ignored.
+//! machine code, its `(offset, helper id)` slots still empty and its `(offset, function)` direct calls. `patch_relocs`
+//! fills the slots with the addresses of the running process and `link.rs` the calls, so the file survives ASLR. A
+//! record cut short at the end is ignored.
 //! `pretranslate.rs` writes a complete file in one go; what is found later, while playing, is appended.
 
 use crate::arena::{CodeTable, WxArena};

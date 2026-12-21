@@ -147,7 +147,7 @@ impl MappedPe {
 
     /// Whether another function starts at `va`, and not a fragment of one: nothing but the calling convention joins it to
     /// the code that jumps there. Functions without unwind data are leaves, aligned like the rest.
-    fn starts_function(&self, va: u64) -> bool {
+    pub(crate) fn starts_function(&self, va: u64) -> bool {
         match self.pdata_index(va) {
             Some(i) => self.pdata[i].0 == va && self.roots[i] == va,
             None => self.contains_code(va) && va % 16 == 0,

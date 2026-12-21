@@ -270,3 +270,50 @@ fn whole_game_translates() {
     }
     assert!(o.failed * 1000 < o.functions);
 }
+
+/// No function of the game reads a flag before setting it: what lets a jump to another function drop them.
+#[test]
+fn no_function_expects_flags() {
+    let Ok(path) = std::env::var("MEW_EXE") else { return };
+    let (base, img) = crate::pretranslate::map_file(&std::fs::read(path).unwrap()).unwrap();
+    let pe = unsafe { MappedPe::from_memory(base, img.as_ptr(), img.len()) };
+    let seeds = crate::pretranslate::seeds(&pe);
+    let mut starts: BTreeSet<u64> = seeds.iter().copied().collect();
+    let mut tails = 0;
+    for &va in &seeds {
+        let Ok(d) = crate::decoder::decode_function(&pe, va, 0) else { continue };
+        tails += d.tails.len();
+        starts.extend(&d.tails);
+    }
+    let mut readers = Vec::new();
+    for &va in &starts {
+        // a fragment of a function is not a function
+        if pe.pdata_range_for(va).is_some() && !pe.starts_function(va) {
+            continue;
+        }
+        let (mut pc, mut set) = (va, 0u32);
+        for _ in 0..200 {
+            let at = (pc - base) as usize;
+            let i = Decoder::with_ip(64, &img[at..(at + 15).min(img.len())], pc, DecoderOptions::NONE).decode();
+            if i.is_invalid() || i.mnemonic() == Mnemonic::Int3 {
+                break;
+            }
+            // DF always crosses
+            if i.rflags_read() & !iced_x86::RflagsBits::DF & !set != 0 {
+                readers.push((va, i.to_string()));
+                break;
+            }
+            set |= i.rflags_modified();
+            pc = match i.flow_control() {
+                FlowControl::Next => i.next_ip(),
+                FlowControl::UnconditionalBranch if i.op0_kind() == OpKind::NearBranch64 => i.near_branch_target(),
+                _ => break,
+            };
+        }
+    }
+    eprintln!("{} functions, {tails} jumps to another one", starts.len());
+    for (va, i) in readers.iter().take(20) {
+        eprintln!("{va:x} {i}");
+    }
+    assert!(tails > 1000 && readers.is_empty());
+}

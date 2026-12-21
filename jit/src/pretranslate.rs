@@ -38,7 +38,7 @@ pub fn map_file(file: &[u8]) -> Option<(u64, Vec<u8>)> {
 
 /// First addresses to translate: every function of the unwind table, and the aligned code addresses found in data
 /// (virtual tables, callbacks) that are outside it.
-fn seeds(pe: &MappedPe) -> Vec<u64> {
+pub(crate) fn seeds(pe: &MappedPe) -> Vec<u64> {
     let mut set: HashSet<u64> = HashSet::with_capacity(pe.pdata.len() * 2);
     for &(lo, _) in &pe.pdata {
         if pe.pdata_range_for(lo).is_some_and(|r| r.0 == lo) {
