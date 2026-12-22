@@ -159,14 +159,19 @@ final class GameImporter {
         }
     }
 
-    /** The build the second screen knows (1.1.21239), told by two fields of its PE header: no need to hash 22 MB each time. */
+    /** Keep in sync with mew_identify in runtime/src/mew_build.c. */
     static boolean knownBuild(File dir) {
         try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(new File(dir, "Mewgenics.exe"), "r")) {
             byte[] h = new byte[4096];
             f.readFully(h);
             java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(h).order(java.nio.ByteOrder.LITTLE_ENDIAN);
             int pe = b.getInt(0x3c);
-            return pe > 0 && pe < 3900 && b.getInt(pe + 24 + 16) == 0xd3e8ac && b.getInt(pe + 24 + 56) == 22495232;
+            int opt = pe + 24;
+            if (pe <= 0 || pe > h.length - 84 || b.getInt(pe) != 0x4550 || b.getShort(opt) != 0x20b
+                    || b.getLong(opt + 24) != 0x140000000L) return false;
+            int entry = b.getInt(opt + 16), size = b.getInt(opt + 56);
+            if (entry == 0xd3e8ac && size == 22495232) return true;
+            return BuildConfig.LAZY_JIT && entry == 0xd6abbc && size == 22749184 && b.getInt(pe + 8) == 0x6b28a4d1;
         } catch (IOException e) { return false; }
     }
 

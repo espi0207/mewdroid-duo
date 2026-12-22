@@ -42,7 +42,7 @@
     <string name="hdr_touch">Controles táctiles</string>
     <string name="touch_help">• Toca R y el siguiente toque será un clic derecho (examinar, girar). Mantén R para dejarlo fijo.\n• Toca M para el clic central (vista táctica). También vale tocar con 2 dedos (derecho) o con 3 (central).\n• Arrastra el asa para mover la barra o toca › para plegarla.</string>
     <string name="panel_push">Antes, copia sus dibujos desde el PC: tools/panel_push.sh.</string>
-    <string name="panel_missing">La segunda pantalla solo funciona con la versión 1.1.21239 del juego.</string>
+    <string name="panel_missing">La segunda pantalla no es compatible con esta versión del juego.</string>
     <string name="help_footer">Hacen falta Mewgenics.exe y resources.gpak (unos 5,1 GB) de tu propia copia de Steam. Carpeta de importación: %1$s. OBB de Plum Hub: %2$s.\n\nLas partidas del PC están en %%APPDATA%%\\Glaiel Games\\Mewgenics\\&lt;SteamID&gt;\\saves\\steamcampaign01.sav.</string>
     <string name="status_data_found">Archivos del juego encontrados (resources.gpak, %1$.2f GB, %2$s).</string>
     <string name="source_imported">importados</string>

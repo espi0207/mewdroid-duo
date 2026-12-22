@@ -3,6 +3,7 @@
  */
 #define _GNU_SOURCE
 #include "w64.h"
+#include "mew_build.h"
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -308,10 +309,9 @@ static void ht_build(void)
     }
 #endif
     int off = getenv("W64_NO_OVERRIDES") != NULL;
-#ifdef W64_LAZY_JIT
-    /* Address-pinned hot overrides (stb_dxt, miniz) only apply to the matching Steam build. */
-    if (w64_image_base != 0x140000000ull || w64_image_size != 22495232u || w64_entry != 0x140d3e8acull) off = 1;
-#endif
+    extern void hle_libs_init(void);
+    if (!mew_build) off = 1;
+    if (!off) hle_libs_init();
     g_ovr_active = !off;
     for (int k = 0; k < g_novr && !off; k++) {
         uint32_t h = ht_hash(g_ovr[k].va);
@@ -635,6 +635,7 @@ int w64_load(const char *exe_path)
     w64_image_base = base;
     w64_image_size = soi;
     w64_entry = base + entry;
+    mew_build = mew_identify(base, soi, entry, u32at(f + pe + 8));
     es3_eh_image_base = base;
     g_image_delta = 0;
 

@@ -50,6 +50,9 @@ Glaiel; this project is not affiliated with or endorsed by them.
 
 *Deutsche Version: [README.de.md](README.de.md)*
 
+The Lazy JIT build also supports the **Butch Jobs beta 1.2.21765** (Steam build 27561992). Use the executable and
+resource pack from the same branch. The [second screen](docs/second-screen.md) recognizes this specific beta build.
+
 ## Screenshots
 
 Taken on an AYN Thor. The save was edited to show four high-level cats.

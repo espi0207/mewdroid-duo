@@ -266,6 +266,14 @@ pub unsafe extern "C" fn w64_jit_set_entry_hook(entry_hook_fn: *mut c_void) {
     memory::ENTRY_HOOK.store(entry_hook_fn, Ordering::Release);
 }
 
+// The launcher can prepare more than one executable in the same process.
+#[no_mangle]
+pub extern "C" fn w64_jit_clear_hooks() {
+    if let Ok(mut h) = HOOK_VAS.write() {
+        h.clear();
+    }
+}
+
 /// Call the entry hook whenever the guest function at `va` starts. Call it before `w64_jit_init`.
 #[no_mangle]
 pub unsafe extern "C" fn w64_jit_hook_va(va: u64) {

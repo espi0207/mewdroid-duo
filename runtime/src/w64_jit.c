@@ -7,6 +7,7 @@
 #ifdef W64_LAZY_JIT
 #define _GNU_SOURCE
 #include "w64.h"
+#include "mew_build.h"
 #include "eh64.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -83,6 +84,7 @@ extern void w64_jit_set_eh_hook(void *eh_call_fn);
 extern void w64_jit_set_log_hook(void *log_fn);
 extern void w64_jit_skip_va(uint64_t va);
 extern void w64_jit_set_entry_hook(void *entry_hook_fn);
+extern void w64_jit_clear_hooks(void);
 extern void w64_jit_hook_va(uint64_t va);
 extern const void *w64_jit_call_table(void);
 extern void w64_jit_no_direct(uint64_t va);
@@ -222,7 +224,7 @@ static void skip_override_cb(uint64_t va)
     w64_jit_skip_va(va);
 }
 
-/* ---- Entry hooks (Steam build 1.1.21239) ----
+/* ---- Entry hooks ----
  * The same ones that tools/mew_*_patch.py write into the lifted code of the AOT build: the second-screen panel and the two
  * null guards. The functions live in android/native/android_main.c; weak, so host builds link without them. */
 #define WEAK __attribute__((weak))
@@ -237,11 +239,6 @@ extern int  mew_box_take2(uint64_t box, uint64_t *cat, uint64_t *dest) WEAK;
 extern void mew_box_done(uint64_t dest, uint64_t cat, int ok) WEAK;
 extern void mew_nulo(uint64_t fn, uint64_t rsp) WEAK;
 
-static const uint64_t k_hooks[] = {
-    0x140952760ull, 0x14010A9B0ull, 0x1401FACC0ull, 0x1400AE7C0ull, 0x140913A90ull,
-    0x1401B8A90ull, 0x140289D90ull, 0x14029F2C0ull, 0x14004EEC0ull, 0x14095B770ull,
-};
-
 /* Put a cat in (or out of) the adventure box from the game's own thread; see tools/mew_box_patch.py. */
 static void box_serve(SeCpu *sc)
 {
@@ -254,25 +251,27 @@ static void box_serve(SeCpu *sc)
     c2.rcx = dest;
     c2.rdx = cat;
     c2.rsp = ((c2.rsp - 0x800ull) & ~0xFull) - 8ull;    /* as after a call: rsp % 16 == 8 */
-    wr64(c2.rsp, 0x1400AE7C0ull);
-    dispatch(&c2, 0x1402E88D0ull);
+    wr64(c2.rsp, mew_build->hooks[MEW_BOX]);
+    dispatch(&c2, mew_build->place_cat);
     mew_box_done(dest, cat, rd64((cat & 0x00FFFFFFFFFFFFFFull) + 0xe8ull) == dest);
 }
 
 static int32_t jit_entry_hook(SeCpu *sc, uint64_t va)
 {
     uint64_t rcx = sc->r[1];
-    switch (va) {
-    case 0x140952760ull: mew_log_hook((const void *)(uintptr_t)sc->r[2]); break;
-    case 0x14010A9B0ull: mew_turn_hook(rcx); break;
-    case 0x1401FACC0ull: mew_housecat_hook(rcx); break;
-    case 0x1400AE7C0ull: box_serve(sc); break;
-    case 0x140913A90ull: mew_event_hook(rcx); break;
-    case 0x1401B8A90ull: mew_titulo_hook(); break;
-    case 0x140289D90ull: mew_pausa_hook(); break;
-    case 0x14029F2C0ull: mew_salir_hook(); break;
-    case 0x14004EEC0ull:
-    case 0x14095B770ull:
+    int hook = 0;
+    while (hook < MEW_HOOK_COUNT && mew_build->hooks[hook] != va) hook++;
+    switch (hook) {
+    case MEW_LOG: mew_log_hook((const void *)(uintptr_t)sc->r[2]); break;
+    case MEW_TURN: mew_turn_hook(rcx); break;
+    case MEW_HOUSECAT: mew_housecat_hook(rcx); break;
+    case MEW_BOX: box_serve(sc); break;
+    case MEW_EVENT: mew_event_hook(rcx); break;
+    case MEW_TITLE: mew_titulo_hook(); break;
+    case MEW_PAUSE: mew_pausa_hook(); break;
+    case MEW_QUIT: mew_salir_hook(); break;
+    case MEW_MAKE_SOUND:
+    case MEW_PLAY_SOUND:
         if (rcx) break;
         mew_nulo(va, sc->r[4]);                         /* no object: return 0 instead of crashing */
         sc->r[0] = 0;
@@ -283,11 +282,12 @@ static int32_t jit_entry_hook(SeCpu *sc, uint64_t va)
     return 0;
 }
 
-static void install_hooks(uint64_t base, uint64_t size, uint64_t entry)
+static void install_hooks(const MewBuild *build)
 {
-    if (base != 0x140000000ull || size != 22495232u || entry != 0x140d3e8acull || !mew_log_hook) return;
+    w64_jit_clear_hooks();
+    if (!build || !mew_log_hook) return;
     w64_jit_set_entry_hook((void *)(uintptr_t)jit_entry_hook);
-    for (size_t i = 0; i < sizeof k_hooks / sizeof *k_hooks; i++) w64_jit_hook_va(k_hooks[i]);
+    for (int i = 0; i < MEW_HOOK_COUNT; i++) w64_jit_hook_va(build->hooks[i]);
 }
 
 /* ---- malloc, free and realloc of the game's CRT, called straight from translated code ----
@@ -359,13 +359,14 @@ static const struct { uint64_t va; SeNtFn64 fn; } k_natives[] = {
 /* before w64_jit_init: translated code calls these through the table, where install_natives puts the replacement */
 static void announce_natives(void)
 {
+    if (mew_build != &mew_stable) return;
     w64_jit_no_direct(NAT_MALLOC);
     w64_jit_no_direct(NAT_REALLOC);
     for (size_t i = 0; i < sizeof k_natives / sizeof *k_natives; i++) w64_jit_no_direct(k_natives[i].va);
 }
-static void install_natives(uint64_t base, uint64_t size, uint64_t entry)
+static void install_natives(void)
 {
-    if (base != 0x140000000ull || size != 22495232u || entry != 0x140d3e8acull) return;
+    if (mew_build != &mew_stable) return;
     if (getenv("W64_ALLOCLOG") || getenv("W64_NO_OVERRIDES")) return;       /* the allocation log hangs from HeapAlloc */
     g_guest_malloc = (SeNtFn64)(uintptr_t)w64_jit_native(NAT_MALLOC, nat_malloc);
     if (!g_guest_malloc) return;
@@ -387,7 +388,9 @@ int mew_pretranslate(const uint8_t *exe, size_t len, const char *cache_dir, int 
     memcpy(&entry, exe + pe + 24 + 16, 4);
     memcpy(&base, exe + pe + 24 + 24, 8);
     memcpy(&size, exe + pe + 24 + 56, 4);
-    install_hooks(base, size, base + entry);
+    uint32_t timestamp;
+    memcpy(&timestamp, exe + pe + 8, 4);
+    install_hooks(mew_identify(base, size, entry, timestamp));
     return w64_jit_pretranslate(exe, len, cache_dir, threads, progress, ctx);
 }
 
@@ -402,7 +405,7 @@ int w64_jit_setup(const char *userdir)
     w64_jit_set_log_hook((void *)(uintptr_t)jit_log_cb);
     w64_jit_set_eh_hook((void *)(uintptr_t)w64_jit_eh_call);
     w64_for_each_override(skip_override_cb);
-    install_hooks(w64_image_base, w64_image_size, w64_entry);
+    install_hooks(mew_build);
     announce_natives();
 #ifdef __ANDROID__
     char chk[92] = "";
@@ -414,7 +417,7 @@ int w64_jit_setup(const char *userdir)
         w64_log("[jit] w64_jit_init failed");
         return -1;
     }
-    install_natives(w64_image_base, w64_image_size, w64_entry);
+    install_natives();
     uint64_t comp = 0, cached = 0;
     w64_jit_stats(&comp, &cached);
     w64_log("[jit] Lazy JIT ready (base %#llx size %#llx, %llu cached functions from %s)",
