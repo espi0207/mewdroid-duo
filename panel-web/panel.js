@@ -83,10 +83,16 @@ const postura = m => m.caido || m.muerto ? "dead" : m.gatito ? "sittingIdle" : m
 
 function enemigoDe(clave) { return ENE[clave] || null; }
 
+// huecos que rellena el juego y aquí no se saben ({buddyname}, {str_aux_item_desc}…): se quita la frase, nunca se ven las llaves
+function sinHuecos(s) {
+  s = s.replace(/\{v\d+\}/g, "X").replace(/^\{he\} (.)/, (_, c) => c.toUpperCase());
+  if (!s.includes("{")) return s;
+  return s.replace(/\s*\(\{\w+\}\)/g, "").split(/(?<=[.!?。！？…])\s+|\r?\n/).filter(f => !/[{}]/.test(f)).join(" ").trim();
+}
 function textoJuego(s) {
   const esc = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  return esc(s || "").replace(/\[image:/g, "[img:").replace(/\[s:[^\]]*\]\((.*?)\)\.?\[\/s\]/g, "<small>($1).</small>").replace(/\[\/?[a-z]:?[^\]]*\]/g, m => m.startsWith("[img:") ? m : "")
-    .replace(/\[img:(\w+)\]/g, (_, k) => `<span class="pill">${STATS[k] || k}</span>`).replace(/\n/g, " ").replace(/\{v\d+\}/g, "X");
+  return esc(sinHuecos(s || "")).replace(/\[image:/g, "[img:").replace(/\[s:[^\]]*\]\((.*?)\)\.?\[\/s\]/g, "<small>($1).</small>").replace(/\[\/?[a-z]:?[^\]]*\]/g, m => m.startsWith("[img:") ? m : "")
+    .replace(/\[img:(\w+)\]/g, (_, k) => `<span class="pill">${STATS[k] || k}</span>`).replace(/\n/g, " ");
 }
 const limpiar = s => s.replace(/\[img:[^\]]*\]/g, "").replace(/\s*\([A-Za-z]+\)\s*$/, "").trim();
 const inicial = n => (n.trim()[0] || "?").toUpperCase();
@@ -196,7 +202,7 @@ function nuevoTurnoDe(u) {
 function refrescar() {
   const a = vivo.ahora;
   if (a.clave === "PLAYER_CAT_NAME" && manaAntes !== a.mana[0]) { if (manaAntes >= 0 && a.mana[0] < manaAntes) elegida = armada = -1; manaAntes = a.mana[0]; pintar(); return; }
-  if (panel.classList.contains("enemigo")) { barra("#vidaR", a.vida); if (ficha) ponerEstados($("#estadosR"), { ...ficha, es: a.es }); pintarOrden(); refrescarTropa(); } else if (!panel.classList.contains("leyendo")) pintar();
+  if (panel.classList.contains("enemigo")) { barra("#vidaR", a.vida); if (ficha) { ponerEstados($("#estadosR"), { ...ficha, es: a.es }); encajarRival($("#enemigoF .datos-r")); } pintarOrden(); refrescarTropa(); } else if (!panel.classList.contains("leyendo")) pintar();
 }
 
 // ----- pintar -----
@@ -604,6 +610,13 @@ function pintarEnemigo(e) {
   ajustarLetra($("#enemigoF .nombre"), 60, 34);
   barra("#vidaR", e.vida); ponerEstados($("#estadosR"), e); vestirGatos($("#enemigoF"));
   $("#enemigoF").querySelectorAll(".golpe span").forEach(s => recortar(s, 62));
+  encajarRival($("#enemigoF .datos-r"));
+}
+// lo que se cuenta del enemigo no puede bajar hasta tu equipo: letra más pequeña, luego los ataques solo con su nombre
+function encajarRival(d, alto = 512) {
+  const cabe = () => d.offsetHeight <= alto, que = d.querySelector(".que");
+  for (const c of ["prieto", "nombres"]) { if (cabe()) return; d.classList.add(c); }
+  if (!cabe()) recortar(que, que.offsetHeight - (d.offsetHeight - alto));
 }
 
 // tu equipo, mirando cómo juega el enemigo
