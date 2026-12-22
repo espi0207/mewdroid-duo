@@ -1,5 +1,5 @@
 /* The game's own functions (run as x86-64 code on the PC) against runtime/src/mew_natives.c, on random inputs:
- *   gcc -O1 -fsanitize=undefined -o /tmp/natives tools/mew_natives_test.c runtime/src/mew_natives.c
+ *   gcc -O1 -fsanitize=undefined -DW64_LAZY_JIT -Iruntime/src -o /tmp/natives tools/mew_natives_test.c runtime/src/mew_natives.c runtime/src/mew_build.c
  *   /tmp/natives ref/Mewgenics.exe
  * Maps the executable's sections at their addresses (base 0x140000000), so x86-64 Linux only. */
 #define _GNU_SOURCE
@@ -8,10 +8,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include "mew_build.h"
 
 uint64_t *mew_strmap_find(const uint8_t *map, uint64_t *ret, const uint8_t *key, uint64_t hash);
 uint32_t mew_memcmp(const void *a, const void *b, size_t n);
 typedef uint64_t (__attribute__((ms_abi)) *guest_memcmp)(const void *, const void *, size_t);
+typedef uint64_t (__attribute__((ms_abi)) *guest_memmove)(void *, const void *, size_t);
 typedef uint64_t *(__attribute__((ms_abi)) *guest_find)(const uint8_t *, uint64_t *, const uint8_t *, uint64_t);
 
 static int map_exe(const char *path)
@@ -27,7 +29,9 @@ static int map_exe(const char *path)
     uint32_t pe; memcpy(&pe, d + 0x3c, 4);
     uint16_t ns, opt; memcpy(&ns, d + pe + 6, 2); memcpy(&opt, d + pe + 20, 2);
     uint32_t size; memcpy(&size, d + pe + 24 + 56, 4);
-    if (size != 22495232u) { fprintf(stderr, "not the Steam build this replaces\n"); return -1; }
+    uint32_t entry, stamp; memcpy(&entry, d + pe + 24 + 16, 4); memcpy(&stamp, d + pe + 8, 4);
+    mew_build = mew_identify(0x140000000ull, size, entry, stamp);
+    if (!mew_build) { fprintf(stderr, "not a build this knows\n"); return -1; }
     uint8_t *base = mmap((void *)0x140000000ull, size, PROT_READ | PROT_WRITE | PROT_EXEC,
                          MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
     if (base != (void *)0x140000000ull) return -1;
@@ -58,7 +62,7 @@ static void make_str(uint8_t *s, size_t len, const char *alphabet)
 int main(int argc, char **argv)
 {
     if (argc < 2 || map_exe(argv[1]) != 0) { fprintf(stderr, "usage: %s Mewgenics.exe\n", argv[0]); return 2; }
-    guest_find game = (guest_find)(uintptr_t)0x140124df0ull;
+    guest_find game = (guest_find)(uintptr_t)mew_build->strmap_find;
     long tests = 0, bad = 0, found = 0;
     for (int t = 0; t < 4000; t++) {
         uint64_t mask = (16ull << (rnd() % 6)) - 1;               /* 16 .. 512 slots */
@@ -94,7 +98,7 @@ int main(int argc, char **argv)
     }
     printf("find: %ld searches (%ld found), %ld different\n", tests, found, bad);
     /* memcmp: every length up to 80 and offset, equal buffers and one differing byte anywhere, either way */
-    guest_memcmp gmem = (guest_memcmp)(uintptr_t)0x140dabee0ull;
+    guest_memcmp gmem = (guest_memcmp)(uintptr_t)mew_build->memcmp;
     long mt = 0, mbad = 0;
     static uint8_t x[160], y[160];
     for (int t = 0; t < 400000; t++) {
@@ -106,5 +110,19 @@ int main(int argc, char **argv)
         if (g != h && mbad++ < 5) fprintf(stderr, "memcmp differs: n %zu game %#llx host %#llx\n", n, (unsigned long long)g, (unsigned long long)h);
     }
     printf("memcmp: %ld comparisons, %ld different\n", mt, mbad);
-    return bad != 0 || mbad != 0;
+    /* memmove: overlapping both ways, with the bytes around it */
+    guest_memmove gmov = (guest_memmove)(uintptr_t)mew_build->memmove;
+    long vt = 0, vbad = 0;
+    static uint8_t p[4096], q[4096];
+    for (int t = 0; t < 200000; t++) {
+        size_t n = rnd() % 4 ? rnd() % 300 : rnd() % 1800, from = rnd() % 2000, to = rnd() % 2 ? from + rnd() % 64 : rnd() % 2000;
+        for (size_t i = 0; i < 32; i++) p[rnd() % sizeof p] = (uint8_t)rnd();
+        memcpy(q, p, sizeof p);
+        uint64_t g = gmov(p + to, p + from, n);
+        memmove(q + to, q + from, n);
+        vt++;
+        if ((g != (uint64_t)(uintptr_t)(p + to) || memcmp(p, q, sizeof p)) && vbad++ < 5) fprintf(stderr, "memmove differs: n %zu from %zu to %zu\n", n, from, to);
+    }
+    printf("memmove: %ld moves, %ld different\n", vt, vbad);
+    return bad != 0 || mbad != 0 || vbad != 0;
 }

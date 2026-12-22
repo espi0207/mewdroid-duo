@@ -1,4 +1,4 @@
-/* Hot functions of Mewgenics (Steam build, 22495232 bytes) on the host; w64_jit.c (install_natives) calls them straight
+/* Hot functions of Mewgenics (addresses of 1.1.21239; mew_build.c has those of each build) on the host; w64_jit.c (install_natives) calls them straight
  * from translated code. tools/mew_natives_test.c runs the game's own bytes on x86-64 against each of them.
  *
  * 0x140dabee0, memcmp (6077 call sites, ~1.5 % of the game thread): the CRT's returns exactly -1, 0 or 1, compares

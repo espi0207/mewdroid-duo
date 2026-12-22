@@ -346,32 +346,34 @@ static int32_t nat_memmove(SeCpu *sc)
     memmove((void *)(uintptr_t)sc->r[1], (const void *)(uintptr_t)sc->r[2], (size_t)sc->r[8]);
     return nat_ret(sc);
 }
-static const struct { uint64_t va; SeNtFn64 fn; } k_natives[] = {
-    { 0x140d4cb40ull, nat_malloc },     /* jmp malloc */
-    { 0x140d6d140ull, nat_free },
-    { 0x140d4cb24ull, nat_free },       /* jmp free */
-    { 0x140124df0ull, nat_strmap_find },
-    { 0x140dabee0ull, nat_memcmp },
-    { 0x140dab860ull, nat_memmove },
+enum { NAT_MALLOC, NAT_REALLOC, NAT_COUNT = 8 };
+static const struct { size_t va; SeNtFn64 fn; } k_natives[NAT_COUNT] = {
+    [NAT_MALLOC] = { offsetof(MewBuild, malloc), nat_malloc },
+    [NAT_REALLOC] = { offsetof(MewBuild, realloc), nat_realloc },
+    { offsetof(MewBuild, jmp_malloc), nat_malloc },
+    { offsetof(MewBuild, free), nat_free },
+    { offsetof(MewBuild, jmp_free), nat_free },
+    { offsetof(MewBuild, strmap_find), nat_strmap_find },
+    { offsetof(MewBuild, memcmp), nat_memcmp },
+    { offsetof(MewBuild, memmove), nat_memmove },
 };
-#define NAT_MALLOC  0x140d6d1f8ull
-#define NAT_REALLOC 0x140d6d17cull
+static uint64_t native_va(int i) { return *(const uint64_t *)((const char *)mew_build + k_natives[i].va); }
 /* before w64_jit_init: translated code calls these through the table, where install_natives puts the replacement */
 static void announce_natives(void)
 {
-    if (mew_build != &mew_stable) return;
-    w64_jit_no_direct(NAT_MALLOC);
-    w64_jit_no_direct(NAT_REALLOC);
-    for (size_t i = 0; i < sizeof k_natives / sizeof *k_natives; i++) w64_jit_no_direct(k_natives[i].va);
+    if (!mew_build) return;
+    for (int i = 0; i < NAT_COUNT; i++) w64_jit_no_direct(native_va(i));
 }
 static void install_natives(void)
 {
-    if (mew_build != &mew_stable) return;
+    if (!mew_build) return;
     if (getenv("W64_ALLOCLOG") || getenv("W64_NO_OVERRIDES")) return;       /* the allocation log hangs from HeapAlloc */
-    g_guest_malloc = (SeNtFn64)(uintptr_t)w64_jit_native(NAT_MALLOC, nat_malloc);
+    g_guest_malloc = (SeNtFn64)(uintptr_t)w64_jit_native(native_va(NAT_MALLOC), nat_malloc);
     if (!g_guest_malloc) return;
-    g_guest_realloc = (SeNtFn64)(uintptr_t)w64_jit_native(NAT_REALLOC, nat_realloc);
-    for (size_t i = 0; i < sizeof k_natives / sizeof *k_natives; i++) w64_jit_native(k_natives[i].va, k_natives[i].fn);
+    for (int i = NAT_REALLOC; i < NAT_COUNT; i++) {
+        SeNtFn64 game = (SeNtFn64)(uintptr_t)w64_jit_native(native_va(i), k_natives[i].fn);
+        if (i == NAT_REALLOC) g_guest_realloc = game;
+    }
     w64_log("[jit] malloc, free, realloc, memcmp, memcpy and the string-map find run on the host");
 }
 

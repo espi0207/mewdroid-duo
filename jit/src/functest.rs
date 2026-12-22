@@ -90,12 +90,20 @@ struct Left {
 
 /// Functions that do not end like on the processor, for reasons older than this test: 0.4.3 leaves exactly the same as
 /// today's translator on the same data, on x86-64 and ARM64. Some ask `cpuid`, which the port answers its own way; on
-/// ARM64 some differ in the sign of a NaN. Printed, but not a failure.
-const KNOWN: [u64; 30] = [
+/// ARM64 some differ in the sign of a NaN. The last two only show it because they call one of the others. Printed, but
+/// not a failure.
+const KNOWN: [u64; 32] = [
     0x14079d990, 0x1409b1600, 0x1409b1630, 0x1409b1750, 0x1409b4d70, 0x140a07c70, 0x140a787e0, 0x140a82c40,
     0x140bfa670, 0x140bfaa50, 0x140bfad90, 0x140c3d3d0, 0x140c403e0, 0x140c40560, 0x140cef430, 0x140d3e920,
     0x140d5e190, 0x140d740b0, 0x140d7414c, 0x140d7416c, 0x140d74990, 0x140d74f40, 0x140d7ce8c, 0x140d7ced0,
-    0x140d7cf58, 0x140d7d0a0, 0x140d7fbdc, 0x140d7fc48, 0x140d801ac, 0x140dab7a0,
+    0x140d7cf58, 0x140d7d0a0, 0x140d7fbdc, 0x140d7fc48, 0x140d801ac, 0x140dab7a0, 0x140a78940, 0x140d6d4f8,
+];
+/// The same functions in the Butch Jobs beta 1.2.21765, in the same order (equal but for the addresses inside).
+const KNOWN_BETA: [u64; 32] = [
+    0x1407b8be0, 0x1409d5fe0, 0x1409d6010, 0x1409d6130, 0x1409d7370, 0x140a28d10, 0x140a99660, 0x140aa3ac0,
+    0x140c26980, 0x140c26d60, 0x140c270a0, 0x140c696e0, 0x140c6c6f0, 0x140c6c870, 0x140d1b740, 0x140d6ac30,
+    0x140d8a4a0, 0x140da03c0, 0x140da045c, 0x140da047c, 0x140da0ca0, 0x140da1250, 0x140da919c, 0x140da91e0,
+    0x140da9268, 0x140da93b0, 0x140dabeec, 0x140dabf58, 0x140dac4bc, 0x140dd7ab0, 0x140a997c0, 0x140d99808,
 ];
 
 /// One record of the `MEW_GOLD` file: function, round and what it left.
@@ -313,7 +321,8 @@ fn whole_functions() {
                         }
                     };
                     if !what.is_empty() {
-                        let new = !KNOWN.contains(&va);
+                        let known = if img.len() == 22749184 { &KNOWN_BETA } else { &KNOWN };
+                        let new = !known.contains(&va);
                         if new {
                             add(3);
                         }

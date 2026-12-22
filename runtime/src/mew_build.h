@@ -15,6 +15,7 @@ typedef struct {
     unsigned menu, level, turn, house, grid, housecat;
     unsigned selection, prepared, result;
     uint64_t dxt5, tinfl;
+    uint64_t malloc, jmp_malloc, realloc, free, jmp_free, strmap_find, memcmp, memmove;    /* w64_jit.c, install_natives */
 } MewBuild;
 
 extern const MewBuild mew_stable, *mew_build;

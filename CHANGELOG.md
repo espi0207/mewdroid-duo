@@ -6,6 +6,7 @@
   - A comparison and the `if` that follows are one compare and one branch. The x86 flags were worked out one by one and put together again: up to 16 instructions for a "greater than".
   - Flags are no longer stored when leaving for another function: nothing reads them there.
 - The game's `realloc` and `memcpy` run on the host, like `malloc`, `free` and `memcmp` already did, and a call from the game to the system copies less back and forth.
+- **The Butch Jobs beta (1.2.21765, Steam build 27561992) works too**, second screen included, with the same APK: the app sees which `Mewgenics.exe` it was given. Import the executable and `resources.gpak` of the same version. By TeeFynster (#3, #4), who found the addresses of the beta and the MMX instruction that stopped its translation. Other versions still start without the second screen.
 - The app tells Android that it is a game, so the phone's own game mode can find it.
 - How it was checked: 20,000 pieces of the game's code against a PC processor, and 9,600 whole game functions on random data, registers and memory compared, both as x86 code and as the ARM code phones run. The only differences (30 functions; some ask which processor there is) are exactly the ones 0.4.3 has.
 
