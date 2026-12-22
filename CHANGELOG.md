@@ -1,7 +1,7 @@
 # Changelog
 
 ## MewDroid Duo 0.5.0
-- **Less CPU everywhere: better translated code.** Nothing the game computes changes; it gets there in fewer ARM instructions. The first start after updating translates the game again, like a first install.
+- **Less CPU everywhere: better translated code.** Nothing the game computes changes; it gets there in fewer ARM instructions. In the same fight on an AYN Thor the game thread needs 6 % fewer CPU cycles per frame (38.0 to 35.6 million, three runs each). The first start after updating translates the game again, like a first install.
   - Calls between the game's functions (190,000 places) are now direct jumps, filled in when the translation is loaded, instead of a lookup in a table each time.
   - A comparison and the `if` that follows are one compare and one branch. The x86 flags were worked out one by one and put together again: up to 16 instructions for a "greater than".
   - Flags are no longer stored when leaving for another function: nothing reads them there.
