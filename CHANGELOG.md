@@ -1,5 +1,10 @@
 # Changelog
 
+## MewDroid Duo 0.5.1
+- **Every version of the game gets the fast functions, not only the two the app knows** (issue #5). The game's `malloc`, `free`, `realloc`, `memcmp`, `memcpy`, string-map find, texture compressor and unpacker run on the host at fixed addresses, listed for 1.1.21239 and for the beta 1.2.21765. With any other `Mewgenics.exe`, an older or newer beta for example, all of them were silently off. The app now finds each one by its code: the whole function has to be the same, leaving out the addresses that move between builds, and be there exactly once; otherwise the game's own is used. Tested with both known builds (`tools/mew_find_test.c`), and on an AYN Thor with an executable made to look unknown: 7 % fewer CPU cycles per frame in the same fight (37.7 to 35.1 million, two and three runs), and the textures of a fight finish loading in the background after 65-69 s instead of 92. The second screen still needs a build the app knows. The log says `not a build this knows` and how many of the 10 it found.
+- **A file that does not exist no longer costs a read of its folder.** The game's save is a SQLite database, which looks for two files that are normally missing whenever it is read, and the app searched the whole folder for them in case only upper and lower case were different. Android's shared storage ignores case by itself, so the app now checks that once per folder. On an AYN Thor, through Android's storage service: 3.1 ms to 0.4 ms per missing file.
+- The log also names the game's own errors in the beta.
+
 ## MewDroid Duo 0.5.0
 - **Less CPU everywhere: better translated code.** Nothing the game computes changes; it gets there in fewer ARM instructions. In the same fight on an AYN Thor the game thread needs 6 % fewer CPU cycles per frame (38.0 to 35.6 million, three runs each). The first start after updating translates the game again, like a first install.
   - Calls between the game's functions (190,000 places) are now direct jumps, filled in when the translation is loaded, instead of a lookup in a table each time.

@@ -31,6 +31,7 @@ McMillen und Tyler Glaiel; dieses Projekt steht in keiner Verbindung zu ihnen.
 
 Der Lazy-JIT-Modus unterstützt auch die **Butch-Jobs-Beta 1.2.21765** (Steam-Build 27561992). Verwende die EXE
 und das Ressourcenpaket aus derselben Installation. Der [zweite Bildschirm](docs/second-screen.md) erkennt diese Beta.
+Andere Versionen starten auch, ohne den zweiten Bildschirm.
 
 Weitere Screenshots: [README.md](README.md#screenshots).
 

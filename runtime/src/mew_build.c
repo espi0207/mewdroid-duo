@@ -1,7 +1,7 @@
 #include "mew_build.h"
 #include <stddef.h>
 
-const MewBuild *mew_build;
+const MewBuild *mew_build, *mew_fast;
 
 const MewBuild mew_stable = {
     .hooks = { 0x140952760, 0x14010a9b0, 0x1401facc0, 0x1400ae7c0, 0x140913a90,

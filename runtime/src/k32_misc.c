@@ -567,7 +567,7 @@ static void RaiseException_(CPU *c)
     if (code == 0xE06D7363u && nargs >= 3) {
         uint64_t obj = rd64(args + 8), ti = rd64(args + 16);
         static int n_lanza;
-        if (ti == 0x1412d94e8ull && obj && n_lanza++ < 50) {  /* std::string lanzado por el juego: escribirlo aunque se capture */
+        if ((ti == 0x1412d94e8ull || ti == 0x141312a78ull) && obj && n_lanza++ < 50) {  /* std::string lanzado por el juego: escribirlo aunque se capture */
             uint64_t len = rd64(obj + 16), capa = rd64(obj + 24);
             if (len > 0 && len < 4096 && capa >= len) {
                 const char *txt = capa > 15 ? (const char *)(uintptr_t)rd64(obj) : (const char *)(uintptr_t)obj;

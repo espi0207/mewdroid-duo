@@ -310,7 +310,7 @@ static void ht_build(void)
 #endif
     int off = getenv("W64_NO_OVERRIDES") != NULL;
     extern void hle_libs_init(void);
-    if (!mew_build) off = 1;
+    if (!mew_fast) off = 1;
     if (!off) hle_libs_init();
     g_ovr_active = !off;
     for (int k = 0; k < g_novr && !off; k++) {
@@ -635,7 +635,15 @@ int w64_load(const char *exe_path)
     w64_image_base = base;
     w64_image_size = soi;
     w64_entry = base + entry;
-    mew_build = mew_identify(base, soi, entry, u32at(f + pe + 8));
+    mew_fast = mew_build = mew_identify(base, soi, entry, u32at(f + pe + 8));
+    if (!mew_build && nsec > 0) {
+        static MewBuild found;
+        const uint8_t *s0 = opt + optsz;                                    /* .text */
+        uint32_t vsz = u32at(s0 + 8), va = u32at(s0 + 12), rsz = u32at(s0 + 16);
+        int n = mew_find_natives((const uint8_t *)img + va, rsz < vsz || !vsz ? rsz : vsz, base + va, &found);
+        if (n) mew_fast = &found;
+        w64_log("[load] not a build this knows (time stamp %#x): no second screen; %d of 10 fast functions found by their code", u32at(f + pe + 8), n);
+    }
     es3_eh_image_base = base;
     g_image_delta = 0;
 

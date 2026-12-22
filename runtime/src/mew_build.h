@@ -1,5 +1,6 @@
 /* Only a matching executable may use these addresses. See GameImporter.knownBuild. */
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 
 enum mew_hook {
@@ -19,4 +20,8 @@ typedef struct {
 } MewBuild;
 
 extern const MewBuild mew_stable, *mew_build;
+/* where the functions that run on the host are: mew_build, or what mew_find_natives found in any other build */
+extern const MewBuild *mew_fast;
 const MewBuild *mew_identify(uint64_t base, uint32_t size, uint32_t entry_rva, uint32_t timestamp);
+/* Only the ten native functions, found by their bytes in a build nobody has listed; 0 where not sure. Returns how many. */
+int mew_find_natives(const uint8_t *text, size_t len, uint64_t va, MewBuild *out);

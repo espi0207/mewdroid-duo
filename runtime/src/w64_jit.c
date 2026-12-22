@@ -357,24 +357,28 @@ static const struct { size_t va; SeNtFn64 fn; } k_natives[NAT_COUNT] = {
     { offsetof(MewBuild, memcmp), nat_memcmp },
     { offsetof(MewBuild, memmove), nat_memmove },
 };
-static uint64_t native_va(int i) { return *(const uint64_t *)((const char *)mew_build + k_natives[i].va); }
+static uint64_t native_va(int i) { return *(const uint64_t *)((const char *)mew_fast + k_natives[i].va); }   /* 0: not in this build */
 /* before w64_jit_init: translated code calls these through the table, where install_natives puts the replacement */
 static void announce_natives(void)
 {
-    if (!mew_build) return;
-    for (int i = 0; i < NAT_COUNT; i++) w64_jit_no_direct(native_va(i));
+    if (!mew_fast) return;
+    for (int i = 0; i < NAT_COUNT; i++) if (native_va(i)) w64_jit_no_direct(native_va(i));
 }
 static void install_natives(void)
 {
-    if (!mew_build) return;
+    if (!mew_fast) return;
     if (getenv("W64_ALLOCLOG") || getenv("W64_NO_OVERRIDES")) return;       /* the allocation log hangs from HeapAlloc */
-    g_guest_malloc = (SeNtFn64)(uintptr_t)w64_jit_native(native_va(NAT_MALLOC), nat_malloc);
-    if (!g_guest_malloc) return;
-    for (int i = NAT_REALLOC; i < NAT_COUNT; i++) {
-        SeNtFn64 game = (SeNtFn64)(uintptr_t)w64_jit_native(native_va(i), k_natives[i].fn);
+    int n = 0;
+    for (int i = 0; i < NAT_COUNT; i++) {
+        uint64_t va = native_va(i);
+        if (!va || (k_natives[i].fn == nat_malloc && i != NAT_MALLOC && !g_guest_malloc)) continue;
+        SeNtFn64 game = (SeNtFn64)(uintptr_t)w64_jit_native(va, k_natives[i].fn);
+        if (i == NAT_MALLOC) g_guest_malloc = game;
         if (i == NAT_REALLOC) g_guest_realloc = game;
+        if (game) n++;
     }
-    w64_log("[jit] malloc, free, realloc, memcmp, memcpy and the string-map find run on the host");
+    if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy and the string-map find run on the host");
+    else w64_log("[jit] %d of %d fast functions run on the host", n, NAT_COUNT);
 }
 
 /* Translate a whole Mewgenics.exe into <cache_dir>, before the first start (menu of the app). */
