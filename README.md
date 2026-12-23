@@ -198,7 +198,9 @@ device workflow are described in [`AGENTS.md`](AGENTS.md).
 
 ## License
 
-The code in this repository is MIT licensed (see [`LICENSE`](LICENSE)): © zwaetschge for the original port, © espi0207 for the
-changes in MewDroid Duo. Third-party components and
-their licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The game, its code and its data
+From 0.5.2 on, MewDroid Duo is free software under the [GNU GPL, version 3 or later](LICENSE). You can make your own version: publish
+its source code under the same license, keep the credits, and give it its own name, icon and app id. The original port by
+zwaetschge and everything up to 0.5.1 stay under the [MIT license](LICENSE-MIT.txt). Details: [`NOTICE.md`](NOTICE.md).
+
+Third-party components and their licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The game, its code and its data
 are not covered and remain the property of their owners.

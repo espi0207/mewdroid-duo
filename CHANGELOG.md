@@ -8,6 +8,7 @@
 - The game's `settings.txt` is never replaced if it cannot be read, and its other lines come back byte for byte.
 - The log says why there is no performance hint session (issue #6).
 - The first start after updating translates the game again.
+- **New license: GNU GPL, version 3 or later** (it was MIT). Your own versions are still welcome, with their source code, the credits and their own name. The original port and everything up to 0.5.1 stay under MIT. See `NOTICE.md`.
 
 ## MewDroid Duo 0.5.1
 - **Every version of the game gets the fast functions, not only the two the app knows** (issue #5). The game's `malloc`, `free`, `realloc`, `memcmp`, `memcpy`, string-map find, texture compressor and unpacker run on the host at fixed addresses, listed for 1.1.21239 and for the beta 1.2.21765. With any other `Mewgenics.exe`, an older or newer beta for example, all of them were silently off. The app now finds each one by its code: the whole function has to be the same, leaving out the addresses that move between builds, and be there exactly once; otherwise the game's own is used. Tested with both known builds (`tools/mew_find_test.c`), and on an AYN Thor with an executable made to look unknown: 7 % fewer CPU cycles per frame in the same fight (37.7 to 35.1 million, two and three runs), and the textures of a fight finish loading in the background after 65-69 s instead of 92. The second screen still needs a build the app knows. The log says `not a build this knows` and how many of the 10 it found.

@@ -140,6 +140,10 @@ Ablauf auf Geräten stehen in [`AGENTS.md`](AGENTS.md).
 
 ## Lizenz
 
-Der Code in diesem Repository steht unter MIT (siehe [`LICENSE`](LICENSE)). Fremdkomponenten und
-ihre Lizenzen: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Das Spiel, sein Code und seine
+Ab 0.5.2 ist MewDroid Duo freie Software unter der [GNU GPL, Version 3 oder später](LICENSE). Eigene Versionen sind erlaubt: Quellcode
+unter derselben Lizenz veröffentlichen, die Namensnennung behalten und einen eigenen Namen, ein eigenes Symbol und eine eigene
+App-ID verwenden. Der ursprüngliche Port von zwaetschge und alles bis 0.5.1 bleiben unter der [MIT-Lizenz](LICENSE-MIT.txt).
+Einzelheiten: [`NOTICE.md`](NOTICE.md).
+
+Fremdkomponenten und ihre Lizenzen: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Das Spiel, sein Code und seine
 Daten sind davon nicht erfasst und gehören ihren Eigentümern.

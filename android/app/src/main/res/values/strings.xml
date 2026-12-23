@@ -19,7 +19,7 @@
     <string name="shortcut_options_long">MewDroid Duo options</string>
     <string name="hdr_game_data">Game files</string>
     <string name="hdr_about">About</string>
-    <string name="about">MewDroid Duo %1$s (%2$s). Based on mewgenics-android by zwaetschge, MIT license. Typeface: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics is © Glaiel Games / Edmund McMillen and Tyler Glaiel. This project is not affiliated with them and includes no game files: you need your own copy.</string>
+    <string name="about">MewDroid Duo %1$s (%2$s). Based on mewgenics-android by zwaetschge (MIT). © 2026 espi0207 and contributors, free software under the GNU GPL 3 or later, without any warranty: github.com/espi0207/mewdroid-duo. Typeface: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics is © Glaiel Games / Edmund McMillen and Tyler Glaiel. This project is not affiliated with them and includes no game files: you need your own copy.</string>
 
     <string name="hdr_render_res">Picture size</string>
     <string name="res_low">Lowest</string>
