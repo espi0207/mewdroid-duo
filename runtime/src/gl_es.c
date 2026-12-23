@@ -837,7 +837,14 @@ static void es_glBufferData(CPU *c)
  * something is drawn for the first time. Adreno's glBufferSubData copies the whole buffer if the GPU still uses it: 37 ms for
  * 160 bytes (OnePlus 12), a visible stutter every few seconds in the house. So large buffers are written through a small
  * staging buffer and a copy on the GPU, which keeps the order of GL commands and leaves the rest of the buffer alone.
- * W64_SUBCOPY=<bytes>: smallest buffer it is used for (default 1 MB, 0 = never). */
+ * Only on Adreno: not tried on other GPUs yet.
+ * W64_SUBCOPY=<bytes>: smallest buffer it is used for, on any GPU (default 1 MB on Adreno, 0 = never). */
+static int es_is_adreno(void)
+{
+    HOST(gs, "glGetString", const char *(*)(uint32_t));
+    const char *r = gs ? gs(0x1F01 /* GL_RENDERER */) : NULL;
+    return r && strstr(r, "Adreno") != NULL;
+}
 static void es_glBufferSubData(CPU *c)
 {
     if (!w64_gles) DESKTOP("glBufferSubData");
@@ -853,7 +860,7 @@ static void es_glBufferSubData(CPU *c)
     const void *src = AP(3);
     static int64_t min = -1;
     static uint32_t stage;
-    if (min < 0) { const char *e = getenv("W64_SUBCOPY"); min = e ? atoll(e) : 1000000; }
+    if (min < 0) { const char *e = getenv("W64_SUBCOPY"); min = e ? atoll(e) : es_is_adreno() ? 1000000 : 0; }
     int64_t total = 0;
     if (min > 0 && n > 0 && src && (tgt == 0x8892 /* GL_ARRAY_BUFFER */ || tgt == 0x8893 /* GL_ELEMENT_ARRAY_BUFFER */) &&
         size_of && gen && bind && data && copy && get)
