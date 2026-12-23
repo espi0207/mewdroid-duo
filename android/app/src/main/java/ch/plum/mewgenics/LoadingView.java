@@ -4,6 +4,7 @@ import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.util.TypedValue;
@@ -50,20 +51,23 @@ final class LoadingView extends LinearLayout {
         expected = Math.max(2000, prefs().getLong(PREF_LAST_START, FIRST_GUESS_MS));
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
-        setBackgroundColor(a.getColor(R.color.gatera_puerta));
+        Launcher.colours(a);
+        boolean plain = Launcher.plain(a);      // black, with the name of the game and the bar
+        setBackgroundColor(plain ? Color.BLACK : Launcher.DOOR);
 
         ImageView mark = new ImageView(a);
         mark.setImageResource(R.drawable.gatera_marca);
-        addView(mark, new LayoutParams(dp(90), dp(110)));
+        if (!plain) addView(mark, new LayoutParams(dp(90), dp(110)));
 
         TextView name = new TextView(a);
-        name.setText(R.string.app_name);
+        name.setText(plain ? "MEWGENICS" : a.getString(R.string.app_name));
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40);
-        name.setTextColor(Launcher.PAPER);
+        name.setTextColor(plain ? Launcher.BRASS : Launcher.PAPER);
         name.setIncludeFontPadding(false);
         Typeface t = new Typeface.Builder(a.getAssets(), "fonts/BricolageGrotesque.ttf")
                 .setFontVariationSettings("'wght' 800, 'wdth' 78, 'opsz' 72").setFallback("sans-serif").build();
-        if (t != null) name.setTypeface(t);
+        if (plain) name.setTypeface(Typeface.DEFAULT_BOLD);
+        else if (t != null) name.setTypeface(t);
         LayoutParams np = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.topMargin = dp(10);
         addView(name, np);
@@ -75,6 +79,15 @@ final class LoadingView extends LinearLayout {
         LayoutParams bp = new LayoutParams(dp(220), ViewGroup.LayoutParams.WRAP_CONTENT);
         bp.topMargin = dp(22);
         addView(bar, bp);
+
+        if (!plain) return;
+        TextView text = new TextView(a);
+        text.setText(R.string.status_loading);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        text.setTextColor(Launcher.SMOKE);
+        LayoutParams tp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tp.topMargin = dp(10);
+        addView(text, tp);
     }
 
     private SharedPreferences prefs() { return act.getSharedPreferences(Launcher.PREFS, Activity.MODE_PRIVATE); }

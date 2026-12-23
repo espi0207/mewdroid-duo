@@ -3,9 +3,11 @@ package ch.plum.mewgenics;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
@@ -19,6 +21,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -37,6 +40,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import java.io.File;
+import java.util.function.Consumer;
 
 /**
  * MewDroid Duo's start menu. On the left the mark and Play; on the right the few choices that matter before playing (game
@@ -58,12 +62,28 @@ public class Launcher extends Activity {
     static final String PREF_PERF = "performance_report";    // CPU / GPU / memory measurements in runtime.log
     /** Long-press shortcut "Options" (publishOptionsShortcut): always shows the menu. */
     static final String ACTION_OPTIONS = "ch.plum.mewgenics.OPCIONES";
+    /** The two icons in the manifest. */
+    private static final String ICON_DUO = "ch.plum.mewgenics.Launcher", ICON_PLAIN = "ch.plum.mewgenics.LauncherPlain";
     static final String PREF_PILL_X = "pill_x";
     static final String PREF_PILL_Y = "pill_y";
 
     // a painted door with its brass
-    static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
-            BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
+    static int DOOR, PANEL, LINE, BRASS, BRASS_DARK, SMOKE, PAPER, TRACK;
+    static final int ALERT = 0xFFF5B08F;
+
+    /** Those colours, or the original port's with the plain look. Each screen calls it before it draws. */
+    static void colours(Context a) {
+        boolean plain = plain(a);
+        DOOR = plain ? 0xFF18121E : 0xFF173F39;
+        PANEL = plain ? 0xFF221A2B : 0xFF0E2B27;
+        LINE = plain ? 0xFF3A3046 : 0xFF245049;
+        BRASS = plain ? 0xFFFFD678 : 0xFFE5AE4A;
+        BRASS_DARK = plain ? 0xFFC9A04F : 0xFFB98A33;
+        SMOKE = plain ? 0xFFB4AABE : 0xFF9CC2B8;
+        PAPER = plain ? 0xFFE6E6EB : 0xFFF2EBDD;
+        TRACK = plain ? 0xFF5E526C : 0xFF4F7A71;
+    }
+
     private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn;
@@ -107,6 +127,7 @@ public class Launcher extends Activity {
     @SuppressWarnings("deprecation")
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        colours(this);
         publishOptionsShortcut();
         if (b != null) pendingExportSlot = b.getInt("exportSlot");
         // Relaunched from the home screen while the game runs further up the same task: show the game.
@@ -154,7 +175,7 @@ public class Launcher extends Activity {
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
-        show(b == null ? PAGE_MAIN : b.getInt("page", PAGE_MAIN));
+        show(b == null ? getIntent().getIntExtra("page", PAGE_MAIN) : b.getInt("page", PAGE_MAIN));
         refresh();
         if (play.isEnabled()) play.requestFocus();
     }
@@ -184,17 +205,17 @@ public class Launcher extends Activity {
         col.setPadding(dp(40), dp(low ? 10 : 16), dp(36), dp(low ? 10 : 16));
 
         ImageView mark = new ImageView(this);
-        mark.setImageResource(R.drawable.gatera_marca_anim);
+        mark.setImageResource(plain(this) ? R.mipmap.ic_launcher_plain : R.drawable.gatera_marca_anim);
         mark.setScaleType(ImageView.ScaleType.FIT_START);
         col.addView(mark, new LinearLayout.LayoutParams(dp(low ? 64 : 90), dp(low ? 78 : 110)));
         // the flap swings once when the menu opens
         if (swing && ValueAnimator.areAnimatorsEnabled() && mark.getDrawable() instanceof Animatable)
             mark.postDelayed(((Animatable) mark.getDrawable())::start, 350);
 
-        TextView title = text(getString(R.string.app_name), low ? 46 : 58, display, PAPER);
+        TextView title = text(appName(this), low ? 46 : 58, display, PAPER);
         title.setIncludeFontPadding(false);
         col.addView(title, below(6));
-        col.addView(text(getString(R.string.tagline), 15, body, SMOKE), below(2));
+        col.addView(text(getString(plain(this) ? R.string.tagline_plain : R.string.tagline), 15, body, SMOKE), below(2));
 
         play = text(getString(R.string.btn_play), 24, display, PANEL);
         play.setGravity(Gravity.CENTER);
@@ -259,8 +280,8 @@ public class Launcher extends Activity {
         p.addView(line());
         p.addView(row(getString(R.string.row_fps), getString(R.string.row_fps_help), fpsPicker(), null));
         p.addView(line());
-        {
-            boolean second = MewPanel.findSecondDisplay(this) != null;
+        boolean second = MewPanel.findSecondDisplay(this) != null;
+        if (second || !plain(this)) {
             boolean game = GameImporter.installed(gameDir(this));
             int help = !second ? R.string.row_panel_none : game && !GameImporter.knownBuild(gameDir(this)) ? R.string.panel_missing
                     : !BuildConfig.LAZY_JIT && !MewPanel.installed(this) ? R.string.panel_push : R.string.row_panel_help;
@@ -363,6 +384,9 @@ public class Launcher extends Activity {
         p.addView(heading(R.string.hdr_touch));
         p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
 
+        p.addView(heading(R.string.hdr_look));
+        p.addView(toggleRow(R.string.plain_label, getString(R.string.plain_help), plain(this), true, this::setPlain));
+
         p.addView(heading(R.string.hdr_saves));
         saveStatus = note("");
         p.addView(saveStatus);
@@ -434,16 +458,20 @@ public class Launcher extends Activity {
     }
 
     private View toggleRow(int title, String help, boolean on, boolean enabled, String pref) {
+        return toggleRow(title, help, on, enabled, v -> getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(pref, v).apply());
+    }
+
+    private View toggleRow(int title, String help, boolean on, boolean enabled, Consumer<Boolean> changed) {
         Switch s = new Switch(this);
         int[][] st = { { android.R.attr.state_checked }, { } };
         s.setThumbTintList(new ColorStateList(st, new int[] { BRASS, SMOKE }));
-        s.setTrackTintList(new ColorStateList(st, new int[] { BRASS_DARK, 0xFF4F7A71 }));
+        s.setTrackTintList(new ColorStateList(st, new int[] { BRASS_DARK, TRACK }));
         s.setChecked(on);
         s.setClickable(false);
         s.setFocusable(false);
         LinearLayout r = row(getString(title), help, s, v -> {
             s.toggle();
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(pref, s.isChecked()).apply();
+            changed.accept(s.isChecked());
         });
         if (!enabled) {
             s.setEnabled(false);
@@ -751,17 +779,37 @@ public class Launcher extends Activity {
         try {
             android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
             if (sm == null) return;
-            Intent i = new Intent(ACTION_OPTIONS).setClass(this, Launcher.class)
+            Intent i = new Intent(ACTION_OPTIONS).setClass(this, Menu.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             android.content.pm.ShortcutInfo s = new android.content.pm.ShortcutInfo.Builder(this, "options")
                     .setShortLabel(getString(R.string.shortcut_options))
-                    .setLongLabel(getString(R.string.shortcut_options_long))
-                    .setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
+                    .setLongLabel(getString(plain(this) ? R.string.shortcut_options : R.string.shortcut_options_long))
+                    .setIcon(android.graphics.drawable.Icon.createWithResource(this, plain(this) ? R.mipmap.ic_launcher_plain : R.mipmap.ic_launcher))
                     .setIntent(i).build();
             sm.setDynamicShortcuts(java.util.Collections.singletonList(s));
         } catch (RuntimeException ignored) {
             // a launcher without shortcuts, or the rate limit: the menu is still one tap away with the switch off
         }
+    }
+
+    /** The plain look is on: icon, name, loading screen and menu of the original port. Android keeps it, with the icons. */
+    static boolean plain(Context a) {
+        return a.getPackageManager().getComponentEnabledSetting(new ComponentName(a, ICON_PLAIN)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    static String appName(Context a) { return a.getString(plain(a) ? R.string.app_name_plain : R.string.app_name); }
+
+    private void setPlain(boolean on) {
+        PackageManager pm = getPackageManager();
+        // the new icon first: never a moment without one
+        for (String icon : on ? new String[] { ICON_PLAIN, ICON_DUO } : new String[] { ICON_DUO, ICON_PLAIN })
+            pm.setComponentEnabledSetting(new ComponentName(this, icon), icon.equals(ICON_PLAIN) == on
+                    ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        // About 10 s after an icon is gone Android closes the task that was opened from it, with the game if it runs there.
+        // So the menu goes on in a new task that belongs to no icon (CLEAR_TASK would keep the old one).
+        startActivity(new Intent(ACTION_OPTIONS).setClass(this, Menu.class).putExtra("page", PAGE_MORE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+        finishAndRemoveTask();
     }
 
     private void startGame() {
@@ -771,6 +819,8 @@ public class Launcher extends Activity {
         i.putExtra(PREF_RENDER_MODE, getRenderMode(prefs));
         i.putExtra(PREF_TOUCH_PILL, prefs.getBoolean(PREF_TOUCH_PILL, true));
         gameLaunched = true;
+        // the colour of the window before the loading screen is there; the one in the manifest is Duo's
+        if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setSplashScreenTheme(plain(this) ? R.style.GamePlain : R.style.Game);
         startActivity(i);
     }
 

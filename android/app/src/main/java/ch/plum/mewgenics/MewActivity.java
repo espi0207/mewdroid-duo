@@ -72,6 +72,7 @@ public class MewActivity extends SDLActivity {
         if (MewPanel.displayFor(this) != null) GameSettings.endTurnKey(Launcher.userDir(this));
         boolean perf = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_PERF, false);
         perfEnv(perf);   // before SDL starts the game thread, which reads them once
+        if (Launcher.plain(this)) setTheme(R.style.GamePlain);
         super.onCreate(b);
         SharedPreferences prefs = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
         if (perf) {

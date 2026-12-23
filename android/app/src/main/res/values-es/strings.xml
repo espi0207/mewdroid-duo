@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MewDroid Duo</string>
+    <string name="app_name_plain">Mewgenics</string>
     <string name="tagline">Port no oficial de Mewgenics para Android, con segunda pantalla opcional.</string>
+    <string name="tagline_plain">Port no oficial de Mewgenics para Android.</string>
 
     <string name="row_language">Idioma</string>
     <string name="row_fps">Fotogramas por segundo</string>
@@ -38,6 +40,9 @@
     <string name="btn_import_save">Importar partida del PC</string>
     <string name="btn_export_save">Exportar partida</string>
     <string name="btn_cancel">Cancelar</string>
+    <string name="hdr_look">Aspecto</string>
+    <string name="plain_label">Aspecto sencillo</string>
+    <string name="plain_help">Nombre, icono, pantalla de carga y menú como en el port original, sin Duo. El icono puede cambiar de sitio en la pantalla de inicio.</string>
     <string name="hdr_saves">Partidas</string>
     <string name="hdr_touch">Controles táctiles</string>
     <string name="touch_help">• Toca R y el siguiente toque será un clic derecho (examinar, girar). Mantén R para dejarlo fijo.\n• Toca M para el clic central (vista táctica). También vale tocar con 2 dedos (derecho) o con 3 (central).\n• Arrastra el asa para mover la barra o toca › para plegarla.</string>

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MewDroid Duo</string>
+    <string name="app_name_plain">Mewgenics</string>
     <string name="tagline">An unofficial Mewgenics port for Android, with an optional second screen.</string>
+    <string name="tagline_plain">An unofficial Mewgenics port for Android.</string>
 
     <string name="row_language">Language</string>
     <string name="row_fps">Frames per second</string>
@@ -39,6 +41,9 @@
     <string name="btn_export_save">Export save</string>
     <string name="btn_cancel">Cancel</string>
 
+    <string name="hdr_look">Look</string>
+    <string name="plain_label">Plain look</string>
+    <string name="plain_help">The name, icon, loading screen and menu of the original port, without Duo. The icon can move to another place on the home screen.</string>
     <string name="hdr_saves">Saves</string>
     <string name="hdr_touch">Touch controls</string>
 
