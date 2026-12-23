@@ -23,5 +23,8 @@ extern const MewBuild mew_stable, *mew_build;
 /* where the functions that run on the host are: mew_build, or what mew_find_natives found in any other build */
 extern const MewBuild *mew_fast;
 const MewBuild *mew_identify(uint64_t base, uint32_t size, uint32_t entry_rva, uint32_t timestamp);
-/* Only the ten native functions, found by their bytes in a build nobody has listed; 0 where not sure. Returns how many. */
+/* Only the ten native functions and the two sound hooks (null guards), found by their bytes in a build nobody has listed; 0 where
+ * not sure. Returns how many of the ten. */
 int mew_find_natives(const uint8_t *text, size_t len, uint64_t va, MewBuild *out);
+/* The same for a whole Mewgenics.exe file: the listed build, or one with only what was found. NULL: not readable. */
+const MewBuild *mew_build_of(const uint8_t *exe, size_t len);

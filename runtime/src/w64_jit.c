@@ -256,11 +256,12 @@ static void box_serve(SeCpu *sc)
     mew_box_done(dest, cat, rd64((cat & 0x00FFFFFFFFFFFFFFull) + 0xe8ull) == dest);
 }
 
+static const MewBuild *g_hooks;         /* mew_build, or in a build nobody has listed only the null guards that were found */
 static int32_t jit_entry_hook(SeCpu *sc, uint64_t va)
 {
     uint64_t rcx = sc->r[1];
     int hook = 0;
-    while (hook < MEW_HOOK_COUNT && mew_build->hooks[hook] != va) hook++;
+    while (hook < MEW_HOOK_COUNT && g_hooks->hooks[hook] != va) hook++;
     switch (hook) {
     case MEW_LOG: mew_log_hook((const void *)(uintptr_t)sc->r[2]); break;
     case MEW_TURN: mew_turn_hook(rcx); break;
@@ -286,8 +287,9 @@ static void install_hooks(const MewBuild *build)
 {
     w64_jit_clear_hooks();
     if (!build || !mew_log_hook) return;
+    g_hooks = build;
     w64_jit_set_entry_hook((void *)(uintptr_t)jit_entry_hook);
-    for (int i = 0; i < MEW_HOOK_COUNT; i++) w64_jit_hook_va(build->hooks[i]);
+    for (int i = 0; i < MEW_HOOK_COUNT; i++) if (build->hooks[i]) w64_jit_hook_va(build->hooks[i]);
 }
 
 /* ---- malloc, free and realloc of the game's CRT, called straight from translated code ----
@@ -385,18 +387,9 @@ static void install_natives(void)
 int mew_pretranslate(const uint8_t *exe, size_t len, const char *cache_dir, int threads,
                      int32_t (*progress)(void *, int32_t, int32_t), void *ctx)
 {
-    uint32_t pe;
-    if (len < 4096) return -2;
-    memcpy(&pe, exe + 0x3c, 4);
-    if (pe > 3000) return -2;
-    uint32_t entry, size;
-    uint64_t base;
-    memcpy(&entry, exe + pe + 24 + 16, 4);
-    memcpy(&base, exe + pe + 24 + 24, 8);
-    memcpy(&size, exe + pe + 24 + 56, 4);
-    uint32_t timestamp;
-    memcpy(&timestamp, exe + pe + 8, 4);
-    install_hooks(mew_identify(base, size, entry, timestamp));
+    const MewBuild *build = mew_build_of(exe, len);
+    if (!build) return -2;
+    install_hooks(build);
     return w64_jit_pretranslate(exe, len, cache_dir, threads, progress, ctx);
 }
 
@@ -411,7 +404,7 @@ int w64_jit_setup(const char *userdir)
     w64_jit_set_log_hook((void *)(uintptr_t)jit_log_cb);
     w64_jit_set_eh_hook((void *)(uintptr_t)w64_jit_eh_call);
     w64_for_each_override(skip_override_cb);
-    install_hooks(mew_build);
+    install_hooks(mew_fast);
     announce_natives();
 #ifdef __ANDROID__
     char chk[92] = "";

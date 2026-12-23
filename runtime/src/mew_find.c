@@ -21,6 +21,11 @@ static const struct { size_t at; uint32_t len, first; uint64_t hash; int nskip; 
       787, 857, 967, 1033, 1079, 1106, 1111, 1144, 1798, 1805, 1812, 1993, 2169, 2186, 2194, 2202, 2870, 2918, 2929,
       2938, 2947, 2969, 3191, 3298, 3350, 3427, 3462, 3509, 3527, 3540, 3583, 3604, 3624, 3637, 3668, 3681, 3690,
       3720, 3791, 3799, 3878, 3898, 4612, 4620 } },
+    /* the two null guards (w64_jit.c), not counted in the result. Found by ysosrsss in 1.1.21239; elsewhere they may be missing */
+    { offsetof(MewBuild, hooks[MEW_MAKE_SOUND]), 590, 0x245c8948, 0x0e1b611b00ea1eadull, 16, { 43, 48, 81, 87, 96, 185, 217,
+      312, 355, 388, 467, 483, 495, 511, 538, 551 } },
+    { offsetof(MewBuild, hooks[MEW_PLAY_SOUND]), 984, 0x48c48b48, 0x2032a352f4a2a3d2ull, 25, { 67, 128, 149, 183, 219, 254,
+      267, 291, 296, 312, 323, 371, 406, 419, 443, 448, 495, 552, 632, 661, 678, 831, 914, 925, 980 } },
 };
 
 static uint64_t code_hash(const uint8_t *p, uint32_t len, const uint16_t *skip, int nskip)
@@ -58,7 +63,10 @@ int mew_find_natives(const uint8_t *text, size_t len, uint64_t va, MewBuild *out
             if (w == k_sig[k].first && k_sig[k].len <= len - i
                 && code_hash(text + i, k_sig[k].len, k_sig[k].skip, k_sig[k].nskip) == k_sig[k].hash) { at[k] = va + i; seen[k]++; }
     }
-    for (int k = 0; k < NSIG; k++) if (seen[k] == 1) { memcpy((char *)out + k_sig[k].at, &at[k], 8); n++; }
+    for (int k = 0; k < NSIG; k++) if (seen[k] == 1) {
+        memcpy((char *)out + k_sig[k].at, &at[k], 8);
+        if (k_sig[k].at >= sizeof out->hooks) n++;      /* hooks come first in MewBuild */
+    }
     for (size_t i = 12; i + 8 <= len; i++) {
         if (text[i] != 0xe9 || memcmp(text + i + 5, pad, 3)) continue;
         uint64_t to = jmp_target(text, i, va);
@@ -68,4 +76,33 @@ int mew_find_natives(const uint8_t *text, size_t len, uint64_t va, MewBuild *out
     if (njm == 1) { out->jmp_malloc = jm; n++; }
     if (njf == 1) { out->jmp_free = jf; n++; }
     return n;
+}
+
+const MewBuild *mew_build_of(const uint8_t *exe, size_t len)
+{
+    static MewBuild found;
+    uint32_t pe, entry, size, stamp, vsz, va, rsz, raw;
+    uint16_t nsec, optsz;
+    uint64_t base;
+    if (len < 4096) return NULL;
+    memcpy(&pe, exe + 0x3c, 4);
+    if (pe > 3000) return NULL;
+    memcpy(&nsec, exe + pe + 6, 2);
+    memcpy(&stamp, exe + pe + 8, 4);
+    memcpy(&optsz, exe + pe + 20, 2);
+    memcpy(&entry, exe + pe + 40, 4);
+    memcpy(&base, exe + pe + 48, 8);
+    memcpy(&size, exe + pe + 80, 4);
+    const MewBuild *known = mew_identify(base, size, entry, stamp);
+    if (known) return known;
+    size_t s = (size_t)pe + 24 + optsz;                 /* .text, as in core.c */
+    if (!nsec || s + 40 > len) return NULL;
+    memcpy(&vsz, exe + s + 8, 4);
+    memcpy(&va, exe + s + 12, 4);
+    memcpy(&rsz, exe + s + 16, 4);
+    memcpy(&raw, exe + s + 20, 4);
+    size_t n = rsz < vsz || !vsz ? rsz : vsz;
+    if (raw > len || n > len - raw) return NULL;
+    mew_find_natives(exe + raw, n, base + va, &found);
+    return &found;
 }
