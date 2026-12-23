@@ -297,8 +297,16 @@ static void hint_frame(void)
         if (cap <= 0) cap = 60;
         int32_t tid = (int32_t)syscall(SYS_gettid);
         void *m = mgr();
+        int64_t (*rate)(void *) = (int64_t (*)(void *))dlsym(lib, "APerformanceHint_getPreferredUpdateRateNanos");
+        long long pref = m && rate ? (long long)rate(m) : 0;
         g_hint.s = m ? make(m, &tid, 1, 1000000000ll / cap) : NULL;
-        if (!g_hint.s) { w64_log("[hint] the system gave no performance hint session"); return; }
+        if (!g_hint.s) {
+            /* -1: the phone's Power HAL has no hint sessions, and Android then gives none to any app (issue #6) */
+            w64_log("[hint] no performance hint session: %s (manager %s, preferred rate %lld ns, thread %d, target %lld ns)",
+                    !m ? "Android gave no hint manager" : pref < 0 ? "this phone's system does not support them" : "Android refused it",
+                    m ? "ok" : "none", pref, (int)tid, 1000000000ll / cap);
+            return;
+        }
         g_hint.cpu_last = ts_ns(CLOCK_THREAD_CPUTIME_ID);
         g_hint.state = 1;
         w64_log("[hint] performance hints on for the game thread, %.1f ms a frame", 1000.0 / cap);
