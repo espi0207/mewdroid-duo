@@ -1,13 +1,23 @@
 # Changelog
 
-## MewDroid Duo 0.5.2 (not released yet)
-- **Fix: frozen picture after coming back from another app** (#7, by ysosrsss). The game took the pause for one very long frame and paid it back with steps of 0. Its clock now stops in the background.
-- **Fix: a stutter every few seconds in the house on Adreno** (#8, by ysosrsss). The game adds new shapes to one 80 MB buffer, and the driver copied all of it for a few bytes. Such writes now go through a small staging buffer. Only on Adreno for now: nobody has measured it on other GPUs.
-- **The guard against a crash at the end of the night** (the adventure box picking up a cat) is now looked for in versions of the game the app does not know too. After ysosrsss/mewgenics-android; the two functions are recognized by their code in 1.1.21239, so another version may not have them, and the log says so.
-- **Importing a game update:** `Mewgenics.exe` is always copied, and `resources.gpak` whenever its size or date differs. Before, a new file of the same size was skipped. An import that stops half way leaves the old version whole. Also after ysosrsss.
-- The game's `settings.txt` is never replaced if it cannot be read, and its other lines come back byte for byte.
-- The log says why there is no performance hint session (issue #6).
-- The first start after updating translates the game again.
+## MewDroid Duo 0.5.2
+- **Fix: frozen picture after coming back from another app** (#7, by ysosrsss).
+  - Cause: Android stops the game while it is in the background, so the game took the whole pause for one very long frame. Its timer averages the last frames, overshoots after such a long one, and pays the difference back with steps of 0: music and drawing go on, but nothing moves, for about 0.4 times the time away.
+  - Fix: the clock the game reads stands still from the moment the app leaves the screen until it is back, so there is no long frame. OnePlus 12: 3 of 5 returns froze before, 0 of 5 now. AYN Thor: 0 of 3 with the fix.
+- **Fix: short stutters when the game draws something new, on Adreno GPUs** (#8, by ysosrsss).
+  - Cause: the game keeps its shapes in one 80 MB buffer and adds a few hundred bytes to it when something is drawn for the first time. If the GPU is still using that buffer, Adreno's driver copies all of it: 37 ms for 160 bytes on a OnePlus 12.
+  - Fix: writes to buffers of 1 MB or more go to a small buffer first, and the GPU copies only those bytes. AYN Thor, in a fight: 10 of 44 five-second windows with a frame over 40 ms, 16 of 45 without the fix. Average fps does not change. Only on Adreno for now: nobody has measured other GPUs. `W64_SUBCOPY=0` turns it off.
+- **Fix: a game update could be skipped when importing.**
+  - Cause: a file that was already there with the same size counted as the same file, and an update can leave the size as it was.
+  - Fix: `Mewgenics.exe` is always copied, and `resources.gpak` whenever its size or date differs. New files are written next to the old ones and take their place only when complete, so an import that is stopped while copying leaves the old version working. After ysosrsss/mewgenics-android.
+- **Fix: changing an option in the start menu could lose the game's other settings.**
+  - Cause: if `settings.txt` was there but could not be read, the menu treated it as empty and wrote a new one with a single line. It also dropped empty lines and could change characters that are not UTF-8.
+  - Fix: a file that cannot be read is left alone, and every other line comes back byte for byte. After ysosrsss/mewgenics-android.
+- **The guard against a crash at the end of the night, also in versions of the game the app does not know.**
+  - Cause: when the adventure box picks up a cat, the game can ask for a sound through a null pointer. The app already guarded against it, but only at the addresses of the versions it knows.
+  - Fix: the two functions are now looked for by their code. They were taken from 1.1.21239, so another version may not have them in that form; the log says `null guards found` or `not found`. Not tested with an unknown version yet. After ysosrsss/mewgenics-android.
+- **The log says why there is no performance hint session** (issue #6). On some phones, like the POCO M3 Pro 5G, the system does not support them and gives none to any app. That cannot be fixed from the app, and the game works without it.
+- The first start after updating translates the game again, once.
 - **New license: GNU GPL, version 3 or later** (it was MIT). Your own versions are still welcome, with their source code, the credits and their own name. The original port and everything up to 0.5.1 stay under MIT. See `NOTICE.md`.
 
 ## MewDroid Duo 0.5.1
