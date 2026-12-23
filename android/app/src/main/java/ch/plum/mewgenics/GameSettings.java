@@ -43,16 +43,16 @@ final class GameSettings {
         return null;
     }
 
-    /** Sets one value and leaves every other line alone. */
+    /** Sets one value and leaves every other line alone. A file that is there but cannot be read is never replaced: the rest
+     *  of it would be lost. */
     static boolean put(File userDir, String key, String value) {
         File f = file(userDir);
         try {
-            String txt = f.isFile() ? read(f) : "";
+            String txt = Files.notExists(f.toPath()) ? "" : read(f);
             String eol = txt.contains("\r\n") ? "\r\n" : "\n";
             StringBuilder out = new StringBuilder();
             boolean found = false;
-            for (String l : txt.split("\r?\n")) {
-                if (l.isEmpty()) continue;
+            for (String l : txt.isEmpty() ? new String[0] : txt.split("\r?\n")) {
                 if (l.startsWith(key + " ")) { l = key + " " + value; found = true; }
                 out.append(l).append(eol);
             }
@@ -60,7 +60,7 @@ final class GameSettings {
             File dir = f.getParentFile();
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create " + dir);
             File tmp = new File(dir, "settings.txt.tmp");
-            Files.write(tmp.toPath(), out.toString().getBytes(StandardCharsets.UTF_8));
+            Files.write(tmp.toPath(), out.toString().getBytes(StandardCharsets.ISO_8859_1));
             Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (IOException e) {
@@ -109,7 +109,8 @@ final class GameSettings {
         return code;
     }
 
+    /** One char per byte, so that whatever the game wrote comes back unchanged. */
     private static String read(File f) throws IOException {
-        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.ISO_8859_1);
     }
 }
