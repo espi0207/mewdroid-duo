@@ -247,8 +247,9 @@ fn callee_that_jumps_away_still_returns() {
         // f1: jmp [rip+x] to an address outside the image: the call is finished by the helper
         let f1 = code(&[&[0xff, 0x25, 0, 0, 0, 0], &0xe5e3_0008u64.to_le_bytes()]);
         let t = Toy::new(&[(Kind::Normal, caller()), (Kind::Normal, f1)], &[]);
-        // the program reads its memory at its own address
+        // the program reads its memory at its own address, where the whole-function test may have left the game's
         unsafe {
+            libc::munmap(BASE as *mut _, 0x200_0000);
             let p = libc::mmap(BASE as *mut _, SIZE, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
             assert_eq!(p as u64, BASE);
             core::ptr::copy_nonoverlapping(t.img.as_ptr(), p as *mut u8, SIZE);

@@ -162,8 +162,13 @@ struct CallTable {
 static CALL_TABLE: OnceLock<CallTable> = OnceLock::new();
 
 fn call_table_init(lo: u64, hi: u64) {
+    let miss = memory::se_jit_miss_stub as *const () as usize;
+    if let Some(t) = CALL_TABLE.get() {
+        // Another program in the same process: nothing of the one before may be left.
+        t.slots.iter().for_each(|s| s.store(miss, Ordering::Release));
+        t.eh.iter().for_each(|s| s.store(0, Ordering::Release));
+    }
     CALL_TABLE.get_or_init(|| {
-        let miss = memory::se_jit_miss_stub as *const () as usize;
         let n = ((hi - lo) as usize).div_ceil(16);
         // Zeroed by the system, so only the pages in use take memory.
         let eh = Box::into_raw(vec![0usize; n].into_boxed_slice()) as *mut [AtomicUsize];
