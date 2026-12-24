@@ -46,7 +46,7 @@ final class Prepare {
     private static String panelStamp(Context a) {
         StringBuilder s = new StringBuilder(PANEL_FORMAT + " " + id(new File(Launcher.gameDir(a), "resources.gpak")));
         File[] mods = new File(Launcher.gameDir(a), "mods").listFiles(File::isDirectory);
-        if (mods != null) { Arrays.sort(mods); for (File m : mods) s.append(' ').append(m.getName()).append(' ').append(m.lastModified()); }
+        if (mods != null) { Arrays.sort(mods); for (File m : mods) if (!m.getName().equals(CatNames.FOLDER)) s.append(' ').append(m.getName()).append(' ').append(m.lastModified()); }
         return s.toString();
     }
 

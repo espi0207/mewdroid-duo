@@ -50,7 +50,7 @@ final class Mods {
         List<Mod> out = new ArrayList<>();
         File[] in = folder(c).listFiles(File::isDirectory);
         if (in != null) for (File d : in) {
-            if (d.getName().startsWith(".")) continue;
+            if (d.getName().startsWith(".") || d.getName().equals(CatNames.FOLDER)) continue;
             Mod m = new Mod();
             m.dir = d;
             m.name = ModLibrary.words(small(new File(d, NAME), 400), 70);

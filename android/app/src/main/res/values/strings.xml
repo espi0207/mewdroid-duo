@@ -197,4 +197,26 @@
     <string name="licenses_title">Licenses</string>
     <string name="licenses_help">What others wrote and is in this app</string>
     <string name="licenses_note">Touch one to read it.</string>
+    <string name="names_title">Cat names</string>
+    <string name="names_help">Your own, for the cats that are born or turn up.</string>
+    <string name="names_count">%1$d of yours</string>
+    <string name="names_note">The game mixes them with its own for new cats. The ones you already have keep theirs.</string>
+    <string name="names_often">How often</string>
+    <string-array name="names_often">
+        <item>Now and then</item>
+        <item>Often</item>
+        <item>Nearly always</item>
+    </string-array>
+    <string name="names_add">Add names</string>
+    <string name="names_hint">One to a line, or separated by commas</string>
+    <string-array name="names_sex">
+        <item>Any</item>
+        <item>Males</item>
+        <item>Females</item>
+    </string-array>
+    <string name="names_yes">Add</string>
+    <string name="names_remove">Remove</string>
+    <string name="names_next">They come into play the next time you press Play.</string>
+    <string name="names_nothing">There was no new name in there.</string>
+    <string name="names_fault">The names could not be saved.</string>
 </resources>

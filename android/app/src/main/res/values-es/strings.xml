@@ -188,4 +188,26 @@
     <string name="licenses_title">Licencias</string>
     <string name="licenses_help">Lo que han escrito otras personas y va en esta app</string>
     <string name="licenses_note">Toca una para leerla.</string>
+    <string name="names_title">Nombres de gatos</string>
+    <string name="names_help">Los tuyos, para los gatos que nazcan o aparezcan.</string>
+    <string name="names_count">%1$d tuyos</string>
+    <string name="names_note">El juego los mezcla con los suyos en los gatos nuevos. Los que ya tienes conservan el que tienen.</string>
+    <string name="names_often">Cada cuánto salen</string>
+    <string-array name="names_often">
+        <item>A veces</item>
+        <item>A menudo</item>
+        <item>Casi siempre</item>
+    </string-array>
+    <string name="names_add">Añadir nombres</string>
+    <string name="names_hint">Uno por línea o separados por comas</string>
+    <string-array name="names_sex">
+        <item>Cualquiera</item>
+        <item>Machos</item>
+        <item>Hembras</item>
+    </string-array>
+    <string name="names_yes">Añadir</string>
+    <string name="names_remove">Quitar</string>
+    <string name="names_next">Saldrán la próxima vez que pulses Jugar.</string>
+    <string name="names_nothing">No había ningún nombre nuevo.</string>
+    <string name="names_fault">No se han podido guardar los nombres.</string>
 </resources>
