@@ -110,18 +110,19 @@ static int es_cap_ok(uint32_t cap)
     return 1;
 }
 static uint32_t es_cap(uint32_t cap) { return cap == 0x8F9D /* PRIMITIVE_RESTART */ ? 0x8D69 : cap; }
+int w64_glstate_cap(uint32_t cap, uint32_t on);              /* gl_state.c: the driver already has it so */
 static void es_glEnable(CPU *c)
 {
     if (!w64_gles) DESKTOP("glEnable");
     HOST(p, "glEnable", void (*)(uint32_t));
-    if (es_cap_ok(AU(0))) p(es_cap(AU(0)));
+    if (es_cap_ok(AU(0)) && !w64_glstate_cap(AU(0), 1)) p(es_cap(AU(0)));
     RETV();
 }
 static void es_glDisable(CPU *c)
 {
     if (!w64_gles) DESKTOP("glDisable");
     HOST(p, "glDisable", void (*)(uint32_t));
-    if (es_cap_ok(AU(0))) p(es_cap(AU(0)));
+    if (es_cap_ok(AU(0)) && !w64_glstate_cap(AU(0), 0)) p(es_cap(AU(0)));
     RETV();
 }
 

@@ -11,6 +11,9 @@
   - Cause: the translator turned the instructions that work on 4, 8 or 16 numbers at once into code that did them one by one. The game scales its pictures with them while it loads.
   - Fix: some 90 of them are now one or a few NEON instructions. Each one gives the same as an x86-64 processor in 99,888 runs with ordinary and extreme data, on a PC and on an AYN Thor. In a fight the difference is small, about 2 %.
   - The game is translated again the first time, about 25 s on an AYN Thor.
+- **Less work for the graphics driver in a fight.** Before each of its draws the game sets masks, stencil and blending again, nearly
+  always to what they were: 6,300 calls a frame, and 4,600 of them no longer reach the driver. On an AYN Thor the driver does 17 %
+  less work in the same fight; other GPUs are not measured yet (`runtime/src/gl_state.c`, `tools/gl_state_test.c`, #6).
 - **And sooner again**: some 41 s after pressing Play instead of 56, both measured the same way, and a third less work in the first minute (50 thousand million cycles instead of 79, AYN Thor).
   - The game's drawings are unpacked with [libdeflate](https://github.com/ebiggers/libdeflate) when they come whole. Anything it does not accept goes to miniz, as before (`tools/mew_inflate_test.c`).
   - They are compressed for the GPU sixteen pixels at a time. Every block is the same as before, to the last bit: 24 million of ten kinds compared on the device (`tools/mew_dxt_test.c`).

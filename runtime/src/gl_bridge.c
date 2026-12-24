@@ -365,6 +365,7 @@ static void SDL_GL_SwapWindow_(CPU *c)
     w64_input_tick(w, g_frames, (double)(now - g_t0) / 1e9);
     { void w64_sdl_tam_caduca(void); w64_sdl_tam_caduca(); }
     hint_frame();
+    { void w64_glstate_forget(void); w64_glstate_forget(); }   /* once a frame it is set for real, whatever happened */
     if (g_fstat < 0) fstat_start(now);
     if (!g_fstat) RET(SDL_GL_SwapWindow(w));
     fstat_frame(now);
@@ -413,6 +414,7 @@ __attribute__((constructor)) static void gl_bridge_init(void)
 
 void w64_gl_on_context(void)
 {
+    { void w64_glstate_forget(void); w64_glstate_forget(); }
     static int once;
     if (once++) return;
     PFN_glGetString p = (PFN_glGetString)gl_host_proc("glGetString");

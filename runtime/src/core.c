@@ -352,6 +352,9 @@ void w64_slotstat_report(uint64_t frames)
     for (int k = 0; k < 16 && topn[k]; k++)
         o += (size_t)snprintf(buf + o, sizeof buf - o, " %s=%.1f", g_slots[top[k]].name ? g_slots[top[k]].name : "?", (double)topn[k] / (double)frames);
     w64_log("[glstat] calls/frame:%s", buf);
+    { extern uint64_t w64_glstate_asked, w64_glstate_skipped; static uint64_t a, s;
+      if (w64_glstate_asked != a) w64_log("[glstat] state calls %.1f a frame, %.1f left out", (double)(w64_glstate_asked - a) / (double)frames, (double)(w64_glstate_skipped - s) / (double)frames);
+      a = w64_glstate_asked; s = w64_glstate_skipped; }
     memset(g_slot_calls, 0, W64_SENT_SLOTS * sizeof *g_slot_calls);
 }
 
