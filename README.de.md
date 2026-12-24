@@ -17,6 +17,7 @@ Win64-Laufzeit mit SDL3 und OpenGL ES – kein Emulator, kein Wine, kein Box64.
 
 Neu dabei, wenn du möchtest:
 - **Deine Erfolge auf deinem Steam-Konto:** Du bestätigst einen Code in der Steam-App und tippst dein Passwort nie ein.
+  Nur für ein Konto, das das Spiel hat. Zum Spielen brauchst du es nicht: Ohne Konto reicht der Ordner des Spiels.
 - **Mods direkt im Startmenü:** eine Bibliothek mit dem, was auf [GameBanana](https://gamebanana.com) veröffentlicht ist, mit dem
   Namen der Autoren; Mods aus einer ZIP-Datei; ausschalten oder entfernen. Bevor du mit anderen Mods spielst, werden deine
   Spielstände kopiert.

@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- **Steam account: the achievements you earn reach it.** Start menu, *Steam account*. No password: Steam shows a code and you approve it in its app. The key it gives is encrypted with the device's Keystore, left out of backups and only sent to Steam. Achievements are only ever added, are kept while there is no connection, and only for an account that owns the game.
+- **Steam account: the achievements you earn reach it.** Start menu, *Steam account*. No password: Steam shows a code and you approve it in its app. The key it gives is encrypted with the device's Keystore, left out of backups and only sent to Steam. Achievements are only ever added, are kept while there is no connection, and only for an account that owns the game: any other is signed out at once and nothing of it is kept. Nobody needs it to play.
 - **Mod library in the start menu**, with what is published on GameBanana and the name of each author. Downloads come over https from its own servers, have to be the file the list describes, and are opened without trusting them: programs stay in the pack, no paths out of their folder, no endless files. Mods in a ZIP can be added too, turned off and removed.
 - Mods are now always loaded in the order of their names; before, it was the one the storage gave.
 - Before playing with other mods than the last time, the saves are copied to `backups`.
@@ -27,6 +27,7 @@
 - **A clean top screen in fights**, in the panel's settings: the menu, the portrait and the turn order leave the picture, since the
   panel already shows them. It is the game's own switch, found by Maximiliano Cortés for
   [MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS). Off unless you choose it, and everything is back if the panel goes away.
+- **A new cat may be called LocalWeirdo**, as a thank you to [who has tested this port on a Mali phone](https://github.com/LocalWeirdo111) and sent logs and more logs. Three of every hundred names are now of people who have helped; for now, that is one.
 - **Earlier saves**, in *More options*: go back to a copy of a save.
   - The game makes copies by itself as you play, but on Android there was no way to use them. The list has the date, day, percentage and hours of each one. The app's own are there too: before importing a save, and before changing mods.
   - What the slot had is kept in the same list, so going back can be undone. A copy that cannot be read is shown as such and cannot be picked.

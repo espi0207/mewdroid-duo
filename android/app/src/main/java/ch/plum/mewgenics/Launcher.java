@@ -480,6 +480,7 @@ public class Launcher extends Activity {
             return p;
         }
         p.addView(note(getString(R.string.steam_what)));
+        p.addView(note(getString(R.string.steam_without)));
         p.addView(note(getString(R.string.steam_safe)));
         p.addView(buttons(button(R.string.steam_enter, v -> askSteam(p))));
         return p;
@@ -524,8 +525,10 @@ public class Launcher extends Activity {
                         if (asking != me) return;
                         String[] r = SteamAccount.poll();
                         if (r[0].equals("in")) {
-                            boolean ok = SteamAccount.keep(getApplicationContext(), r[1], r[2], r[3]);
-                            ui.post(() -> { if (isDestroyed()) return; asking = 0; show(PAGE_STEAM); say(getString(ok ? R.string.steam_done : R.string.steam_cannot_keep), !ok); });
+                            int how = SteamAccount.welcome(getApplicationContext(), r[1], r[2], r[3]);
+                            String what = getString(how == SteamAccount.KEPT ? R.string.steam_done : how == SteamAccount.NOT_KEPT ? R.string.steam_cannot_keep : R.string.steam_no_game)
+                                    + (how == SteamAccount.WITHOUT_GAME_UNTOLD ? " " + getString(R.string.steam_out_half) : "");
+                            ui.post(() -> { if (isDestroyed()) return; asking = 0; show(PAGE_STEAM); say(what, how != SteamAccount.KEPT); });
                             return;
                         }
                         if (r[0].equals("code")) next = r[1];

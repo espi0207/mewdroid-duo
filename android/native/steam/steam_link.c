@@ -28,6 +28,11 @@ int steam_link_once(uint32_t app, uint64_t account, const char *token) {
   if (state == STEAM_LINK_NO_NET) isaac_log("[steam] %s", err[0] ? err : "not the answer that was expected");
   t.close(t.state); return state;
 }
+int steam_link_owns(uint32_t app, uint64_t account, const char *token) {
+  isaac_steam_transport t; char err[200] = ""; if (isaac_steamcm_open(account, token, 12000, &t, err, sizeof err)) { isaac_log("[steam] %s", err); return -1; }
+  int own = t.owns(t.state, app, err, sizeof err); if (own < 0) isaac_log("[steam] %s", err);
+  t.close(t.state); return own;
+}
 static void *work(void *x) {
   (void)x; int wait = 0, fails = 0; pthread_mutex_lock(&g_m);
   while (g.run) {

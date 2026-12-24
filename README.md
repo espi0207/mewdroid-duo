@@ -34,7 +34,8 @@ JIT (the original repository is no longer on GitHub). Without that work this pro
 - **No more drop to 8 fps on your turn.** On an AYN Thor with the lowest CPU profile, version 0.3.7 of the original port fell
   to 8 fps whenever it was the player's turn. Now it holds the 30 fps cap there, from the first
   seconds of the fight.
-- **Your achievements, on your Steam account**, if you want: you approve a code in the Steam app and never type your password.
+- **Your achievements, on your Steam account**, if you want and it has the game: you approve a code in the Steam app and never type your password.
+  You do not need it to play: without an account the game's folder is enough.
 - **Mods from the start menu.** A library with what is published on [GameBanana](https://gamebanana.com), with each author's name;
   mods in a ZIP; and turning them off or removing them. Your saves are copied before you play with other mods.
 - **Earlier saves** in the start menu: go back to any of the copies the game makes as you play.

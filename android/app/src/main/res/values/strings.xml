@@ -167,9 +167,11 @@
     <string name="mod_zip_bad">Not added: that file is not a mod for this game (it would have folders such as data, levels or textures).</string>
     <string name="lib_other_kind">It comes in a kind of file that cannot be opened here (RAR or 7z). You can download it from its page, pack it again as a ZIP and add that.</string>
     <string name="row_steam">Steam account</string>
-    <string name="row_steam_help">The achievements you earn here, on your account.</string>
+    <string name="row_steam_help">Only if you have the game on Steam: your achievements, on your account.</string>
     <string name="row_steam_in">Your achievements go to your account.</string>
-    <string name="steam_what">Sign in and the achievements the game gives you here will reach your Steam account. The account has to own the game.</string>
+    <string name="steam_what">Sign in only if this Steam account has the game: the achievements it gives you here will reach the account.</string>
+    <string name="steam_without">You do not need this to play. Without it, the game’s folder is enough and everything works the same; only the achievements stay off Steam.</string>
+    <string name="steam_no_game">This Steam account does not have the game, so it has been signed out and nothing has been kept. You can play just the same.</string>
     <string name="steam_safe">You do not type your password: you approve it in the Steam app on your phone. The key it gives is kept encrypted on this device and only ever sent to Steam. You can take it away in Steam whenever you like.</string>
     <string name="steam_enter">Sign in with Steam</string>
     <string name="steam_asking">Asking Steam for a code…</string>

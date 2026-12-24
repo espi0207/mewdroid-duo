@@ -158,9 +158,11 @@
     <string name="mod_zip_bad">No se ha añadido: ese archivo no es un mod de este juego (llevaría carpetas como data, levels o textures).</string>
     <string name="lib_other_kind">Viene en un tipo de archivo que aquí no se puede abrir (RAR o 7z). Puedes bajarlo de su página, volver a comprimirlo en ZIP y añadir ese.</string>
     <string name="row_steam">Cuenta de Steam</string>
-    <string name="row_steam_help">Los logros que consigas aquí, en tu cuenta.</string>
+    <string name="row_steam_help">Solo si tienes el juego en Steam: tus logros, en tu cuenta.</string>
     <string name="row_steam_in">Tus logros van a tu cuenta.</string>
-    <string name="steam_what">Inicia sesión y los logros que te dé el juego aquí llegarán a tu cuenta de Steam. La cuenta tiene que tener el juego.</string>
+    <string name="steam_what">Inicia sesión solo si esta cuenta de Steam tiene el juego: los logros que te dé aquí llegarán a la cuenta.</string>
+    <string name="steam_without">No lo necesitas para jugar. Sin cuenta basta con la carpeta del juego y todo funciona igual; solo te quedas sin los logros en Steam.</string>
+    <string name="steam_no_game">Esta cuenta de Steam no tiene el juego, así que se ha cerrado la sesión y no se ha guardado nada. Puedes jugar igual.</string>
     <string name="steam_safe">No escribes tu contraseña: lo apruebas en la app de Steam del móvil. La clave que da se guarda cifrada en este aparato y solo se envía a Steam. Puedes quitársela desde Steam cuando quieras.</string>
     <string name="steam_enter">Iniciar sesión con Steam</string>
     <string name="steam_asking">Pidiendo un código a Steam…</string>

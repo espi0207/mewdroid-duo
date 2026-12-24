@@ -167,9 +167,11 @@
     <string name="mod_zip_bad">Nicht hinzugefügt: Diese Datei ist kein Mod für dieses Spiel (sie hätte Ordner wie data, levels oder textures).</string>
     <string name="lib_other_kind">Er kommt in einem Dateityp, der sich hier nicht öffnen lässt (RAR oder 7z). Du kannst ihn von seiner Seite laden, neu als ZIP packen und dieses hinzufügen.</string>
     <string name="row_steam">Steam-Konto</string>
-    <string name="row_steam_help">Deine Erfolge von hier, auf deinem Konto.</string>
+    <string name="row_steam_help">Nur wenn du das Spiel auf Steam hast: deine Erfolge, auf deinem Konto.</string>
     <string name="row_steam_in">Deine Erfolge gehen auf dein Konto.</string>
-    <string name="steam_what">Melde dich an, und die Erfolge, die dir das Spiel hier gibt, landen auf deinem Steam-Konto. Das Konto muss das Spiel besitzen.</string>
+    <string name="steam_what">Melde dich nur an, wenn dieses Steam-Konto das Spiel hat: Die Erfolge, die es dir hier gibt, landen auf dem Konto.</string>
+    <string name="steam_without">Zum Spielen brauchst du das nicht. Ohne Konto reicht der Ordner des Spiels, und alles funktioniert genauso; nur die Erfolge kommen nicht zu Steam.</string>
+    <string name="steam_no_game">Dieses Steam-Konto hat das Spiel nicht. Es wurde abgemeldet und nichts gespeichert. Du kannst genauso spielen.</string>
     <string name="steam_safe">Du gibst kein Passwort ein: Du bestätigst in der Steam-App auf deinem Handy. Der Schlüssel, den du bekommst, bleibt verschlüsselt auf diesem Gerät und geht nur an Steam. In Steam kannst du ihn jederzeit entziehen.</string>
     <string name="steam_enter">Mit Steam anmelden</string>
     <string name="steam_asking">Steam wird nach einem Code gefragt…</string>

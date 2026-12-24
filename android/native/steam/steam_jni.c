@@ -56,6 +56,14 @@ JNIEXPORT jint JNICALL STEAM_JNI(revoke)(JNIEnv *env, jclass cls, jstring accoun
   if (t) (*env)->ReleaseStringUTFChars(env, token, t);
   return r;
 }
+/** 1: the account has the game; 0: it does not; -1: Steam did not say. */
+JNIEXPORT jint JNICALL STEAM_JNI(owns)(JNIEnv *env, jclass cls, jint app, jstring account, jstring token) {
+  (void)cls; const char *a = (*env)->GetStringUTFChars(env, account, NULL), *t = (*env)->GetStringUTFChars(env, token, NULL); int r = -1;
+  if (a && t) { pthread_mutex_lock(&g_one); r = steam_link_owns((uint32_t)app, strtoull(a, NULL, 10), t); pthread_mutex_unlock(&g_one); }
+  if (a) (*env)->ReleaseStringUTFChars(env, account, a);
+  if (t) (*env)->ReleaseStringUTFChars(env, token, t);
+  return r;
+}
 JNIEXPORT jboolean JNICALL STEAM_JNI(start)(JNIEnv *env, jclass cls, jint app, jstring account, jstring token, jstring device, jstring list) {
   (void)cls; const char *a = (*env)->GetStringUTFChars(env, account, NULL), *t = (*env)->GetStringUTFChars(env, token, NULL), *d = (*env)->GetStringUTFChars(env, device, NULL), *l = (*env)->GetStringUTFChars(env, list, NULL);
   int r = a && t && d && l && steam_link_start((uint32_t)app, strtoull(a, NULL, 10), t, d, l);

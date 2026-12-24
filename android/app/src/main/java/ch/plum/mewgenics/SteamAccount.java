@@ -44,6 +44,7 @@ final class SteamAccount {
     static native void forget();
     static native byte[] squares(String url);
     private static native int revoke(String account, String token);
+    private static native int owns(int app, String account, String token);
     private static native boolean start(int app, String account, String token, String device, String list);
     private static native void hurry();
     private static native int state();
@@ -108,6 +109,14 @@ final class SteamAccount {
             t.delete();
             return false;
         } finally { Arrays.fill(clear, (byte) 0); }
+    }
+
+    static final int KEPT = 0, NOT_KEPT = 1, WITHOUT_GAME = 2, WITHOUT_GAME_UNTOLD = 3;
+    /** After signing in. An account without the game has no use here: Steam is told to forget this device, and nothing is kept.
+     *  If Steam does not say, it is kept, and asked again before the first achievement is sent. */
+    static int welcome(Context c, String account, String name, String token) {
+        if (owns(APP, account, token) != 0) return keep(c, account, name, token) ? KEPT : NOT_KEPT;
+        return revoke(account, token) == 0 ? WITHOUT_GAME : WITHOUT_GAME_UNTOLD;
     }
 
     static boolean in(Context c) { return file(c).exists(); }

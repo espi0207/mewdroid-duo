@@ -12,6 +12,8 @@ int steam_link_start(uint32_t app, uint64_t account, const char *token, const ch
 void steam_link_hurry(void);              /* the game goes to the background: say now what there is to say */
 void steam_link_stop(void);
 int steam_link_state(int *waiting);
+/** Whether the account has the game: 1, 0, or -1 when Steam does not say. Not while the thread runs. */
+int steam_link_owns(uint32_t app, uint64_t account, const char *token);
 /** One session, start to end. For the thread, and for the tests. */
 int steam_link_once(uint32_t app, uint64_t account, const char *token);
 #endif
