@@ -12,7 +12,7 @@
 
 #define F(n) { #n, offsetof(MewBuild, n) }
 static const struct { const char *name; size_t at; } fn[] = {
-    F(malloc), F(jmp_malloc), F(realloc), F(free), F(jmp_free), F(strmap_find), F(memcmp), F(memmove), F(dxt5), F(tinfl) };
+    F(malloc), F(jmp_malloc), F(realloc), F(free), F(jmp_free), F(strmap_find), F(memcmp), F(memmove), F(dxt5), F(tinfl), F(snd_gain), F(snd_mix) };
 enum { N = sizeof fn / sizeof *fn };
 static uint64_t get(const MewBuild *b, int i) { return *(const uint64_t *)((const char *)b + fn[i].at); }
 static int bad;
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
 
         check(mew_find_natives(d + ra, rs, base, &got) == N, "all found", argv[a]);
         for (int i = 0; i < N; i++) check(get(&got, i) == get(known, i), "same address as the table", fn[i].name);
-        check(!got.character_vt && !got.hooks[0], "nothing but the ten functions is filled in", argv[a]);
+        check(!got.character_vt && !got.hooks[0], "nothing but these functions is filled in", argv[a]);
 
         /* another build: everything 0x1f50 further on, as in the report of issue #5 */
         uint8_t *t = malloc(rs + 0x4000); memset(t, 0xcc, rs + 0x4000); memcpy(t + 0x1f50, d + ra, rs);

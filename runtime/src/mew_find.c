@@ -23,6 +23,8 @@ static const struct { size_t at; uint32_t len, first; uint64_t hash; int nskip; 
       787, 857, 967, 1033, 1079, 1106, 1111, 1144, 1798, 1805, 1812, 1993, 2169, 2186, 2194, 2202, 2870, 2918, 2929,
       2938, 2947, 2969, 3191, 3298, 3350, 3427, 3462, 3509, 3527, 3540, 3583, 3604, 3624, 3637, 3668, 3681, 3690,
       3720, 3791, 3799, 3878, 3898, 4612, 4620 } },
+    { offsetof(MewBuild, snd_gain), 368, 0x00d2c60f, 0xbb9968b4d756f281ull, 0, { 0 } },
+    { offsetof(MewBuild, snd_mix), 505, 0x38ec8348, 0x2f2ed6f73bef12b6ull, 0, { 0 } },
     /* the two null guards (w64_jit.c), not counted in the result. Found by ysosrsss in 1.1.21239; elsewhere they may be missing */
     { offsetof(MewBuild, hooks[MEW_MAKE_SOUND]), 590, 0x245c8948, 0x0e1b611b00ea1eadull, 16, { 43, 48, 81, 87, 96, 185, 217,
       312, 355, 388, 467, 483, 495, 511, 538, 551 } },

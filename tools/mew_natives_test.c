@@ -1,7 +1,7 @@
 /* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
  * SPDX-License-Identifier: GPL-3.0-or-later */
 /* The game's own functions (run as x86-64 code on the PC) against runtime/src/mew_natives.c, on random inputs:
- *   gcc -O1 -fsanitize=undefined -DW64_LAZY_JIT -Iruntime/src -o /tmp/natives tools/mew_natives_test.c runtime/src/mew_natives.c runtime/src/mew_build.c
+ *   gcc -O1 -ffp-contract=off -fsanitize=undefined -DW64_LAZY_JIT -Iruntime/src -o /tmp/natives tools/mew_natives_test.c runtime/src/mew_natives.c runtime/src/mew_build.c
  *   /tmp/natives ref/Mewgenics.exe
  * Maps the executable's sections at their addresses (base 0x140000000), so x86-64 Linux only. */
 #define _GNU_SOURCE
@@ -16,6 +16,10 @@ uint64_t *mew_strmap_find(const uint8_t *map, uint64_t *ret, const uint8_t *key,
 uint32_t mew_memcmp(const void *a, const void *b, size_t n);
 typedef uint64_t (__attribute__((ms_abi)) *guest_memcmp)(const void *, const void *, size_t);
 typedef uint64_t (__attribute__((ms_abi)) *guest_memmove)(void *, const void *, size_t);
+void mew_snd_gain(float *p, uint32_t n, float g);
+int mew_snd_mix(uint32_t frames, const float *in, float *out, const float *m);
+typedef void (__attribute__((ms_abi)) *guest_gain)(float *, uint32_t, float);
+typedef void (__attribute__((ms_abi)) *guest_mix)(uint32_t, uint64_t, uint64_t, const float *, float *, const float *);
 typedef uint64_t *(__attribute__((ms_abi)) *guest_find)(const uint8_t *, uint64_t *, const uint8_t *, uint64_t);
 
 static int map_exe(const char *path)
@@ -59,6 +63,29 @@ static void make_str(uint8_t *s, size_t len, const char *alphabet)
     for (size_t i = 0; i < len; i++) b[i] = (uint8_t)alphabet[rnd() % strlen(alphabet)];
     memcpy(s + 0x10, &len, 8);
     memcpy(s + 0x18, &cap, 8);
+}
+
+/* a sample: mostly sound, sometimes silence, something tiny (denormal), huge or infinite */
+static float sample(void)
+{
+    uint64_t r = rnd(); uint32_t u = (uint32_t)(r >> 32);
+    float f;
+    switch (r % 40) {
+    case 0: return 0.0f;
+    case 1: return -0.0f;
+    case 2: u &= 0x807fffff; break;
+    case 3: u = (u & 0x80000000) | 0x7f800000; break;
+    case 4: if ((u & 0x7f800000) == 0x7f800000) u ^= 0x00800000; break;
+    default: return (float)(int32_t)u * 0x1p-31f;
+    }
+    memcpy(&f, &u, 4);
+    return f;
+}
+/* the same bits; any NaN is as good as another (which one comes out depends on the order of the operands) */
+static int same(const float *a, const float *b, size_t n)
+{
+    for (size_t i = 0; i < n; i++) if (memcmp(a + i, b + i, 4) && !(a[i] != a[i] && b[i] != b[i])) return 0;
+    return 1;
 }
 
 int main(int argc, char **argv)
@@ -126,5 +153,33 @@ int main(int argc, char **argv)
         if ((g != (uint64_t)(uintptr_t)(p + to) || memcmp(p, q, sizeof p)) && vbad++ < 5) fprintf(stderr, "memmove differs: n %zu from %zu to %zu\n", n, from, to);
     }
     printf("memmove: %ld moves, %ld different\n", vt, vbad);
-    return bad != 0 || mbad != 0 || vbad != 0;
+    /* the sound engine: any length and alignment, the mix also in place and half on top of itself, with the floats around it */
+    guest_gain ggain = (guest_gain)(uintptr_t)mew_build->snd_gain;
+    guest_mix gmix = (guest_mix)(uintptr_t)mew_build->snd_mix;
+    enum { S = 4400 };
+    static float s0[S] __attribute__((aligned(16))), s1[S] __attribute__((aligned(16))), s2[S] __attribute__((aligned(16)));
+    long st = 0, sbad = 0, left = 0;
+    for (int t = 0; t < 300000; t++) {
+        uint32_t n = (uint32_t)(rnd() % 8 ? rnd() % 70 : rnd() % 1025), len = 2 * n + 64;
+        for (uint32_t i = 0; i < 2 * len && i < S; i++) s0[i] = sample();
+        memcpy(s1, s0, sizeof s1); memcpy(s2, s0, sizeof s2);
+        if (t & 1) {
+            uint32_t off = (uint32_t)(rnd() % 8), head = (4 - off % 4) % 4;
+            if (n < head) continue;                         /* the game goes past the end: w64_jit.c leaves those to it */
+            float g = sample();
+            ggain(s1 + off, n, g); mew_snd_gain(s2 + off, n, g);
+        } else {
+            float m[4] = { sample(), sample(), sample(), sample() };
+            uint32_t in = (uint32_t)(rnd() % 8), out = rnd() % 4 ? len + (uint32_t)(rnd() % 8) : rnd() % 2 ? in : in + (uint32_t)(rnd() % 12);
+            if (rnd() % 2 == 0 && out < len) { uint32_t k = in; in = out; out = k; }
+            gmix(n, 0, 0, s1 + in, s1 + out, m);
+            int done = mew_snd_mix(n, s2 + in, s2 + out, m), over = in != out && in < out + 2 * n && out < in + 2 * n;
+            if (done == over) { sbad++; fprintf(stderr, "mix: overlap not told, n %u\n", n); }
+            if (!done) { left++; if (memcmp(s2, s0, sizeof s0)) sbad++; continue; }      /* w64_jit.c calls the game's */
+        }
+        st++;
+        if (!same(s1, s2, S) && sbad++ < 5) fprintf(stderr, "sound differs: %s, n %u\n", t & 1 ? "gain" : "mix", n);
+    }
+    printf("sound: %ld calls, %ld different, %ld left to the game\n", st, sbad, left);
+    return bad != 0 || mbad != 0 || vbad != 0 || sbad != 0;
 }

@@ -61,3 +61,50 @@ uint64_t *mew_strmap_find(const uint8_t *map, uint64_t *ret, const uint8_t *key,
         pos = (pos + step) & mask;
     }
 }
+
+/* The two loops where the sound engine spends most of its thread: two thirds of it on an AYN Thor, and that thread was using more
+ * than the game's own in the title screen. The game does the second one a float at a time.
+ *
+ * 0x140d8a1f0: void gain(float *p, uint32_t n, float g), p[i] *= g.
+ * 0x140d8add0: void mix(uint32_t frames, ?, ?, const float *in, float *out, const float m[4]), stereo into stereo:
+ *   out[L] += in[R]*m[1] + in[L]*m[0];  out[R] += in[R]*m[3] + in[L]*m[2]
+ * The same products and sums in the same order, four at a time, so the result is the same to the last bit. Nothing here may be
+ * fused (-ffp-contract=off). */
+typedef float f4 __attribute__((vector_size(16)));
+static inline f4 ldf4(const float *p) { f4 v; memcpy(&v, p, 16); return v; }
+static inline void stf4(float *p, f4 v) { memcpy(p, &v, 16); }
+
+void mew_snd_gain(float *p, uint32_t n, float g)
+{
+    const f4 k = { g, g, g, g };
+    uint32_t i = 0;
+    for (; n - i >= 16; i += 16) {
+        f4 a = ldf4(p + i) * k, b = ldf4(p + i + 4) * k, c = ldf4(p + i + 8) * k, d = ldf4(p + i + 12) * k;
+        stf4(p + i, a); stf4(p + i + 4, b); stf4(p + i + 8, c); stf4(p + i + 12, d);
+    }
+    for (; n - i >= 4; i += 4) stf4(p + i, ldf4(p + i) * k);
+    for (; i < n; i++) p[i] *= g;
+}
+
+/* 0 and nothing done: one lies half on top of the other, and there the game's own order of reads and writes counts */
+int mew_snd_mix(uint32_t frames, const float *in, float *out, const float *m)
+{
+    size_t n = frames, i = 0;
+    uintptr_t a = (uintptr_t)in, b = (uintptr_t)out;
+    if (a != b && a < b + 8 * n && b < a + 8 * n) return 0;
+    if (!n) return 1;
+    const float ll = m[0], lr = m[1], rl = m[2], rr = m[3];
+    const f4 kl = { ll, rl, ll, rl }, kr = { lr, rr, lr, rr };
+#define MIX2(k) { f4 v = ldf4(in + 2 * i + (k)); \
+                  stf4(out + 2 * i + (k), (__builtin_shufflevector(v, v, 1, 1, 3, 3) * kr + __builtin_shufflevector(v, v, 0, 0, 2, 2) * kl) \
+                                          + ldf4(out + 2 * i + (k))); }
+    for (; n - i >= 8; i += 8) { MIX2(0) MIX2(4) MIX2(8) MIX2(12) }
+    for (; n - i >= 2; i += 2) MIX2(0)
+#undef MIX2
+    if (i < n) {
+        float l = in[2 * i], r = in[2 * i + 1];
+        float x = r * lr + l * ll + out[2 * i], y = r * rr + l * rl + out[2 * i + 1];
+        out[2 * i] = x; out[2 * i + 1] = y;
+    }
+    return 1;
+}

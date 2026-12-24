@@ -348,10 +348,33 @@ static int32_t nat_memmove(SeCpu *sc)
     memmove((void *)(uintptr_t)sc->r[1], (const void *)(uintptr_t)sc->r[2], (size_t)sc->r[8]);
     return nat_ret(sc);
 }
-enum { NAT_MALLOC, NAT_REALLOC, NAT_COUNT = 8 };
+/* the sound engine's two hot loops */
+extern void mew_snd_gain(float *p, uint32_t n, float g);
+extern int mew_snd_mix(uint32_t frames, const float *in, float *out, const float *m);
+static SeNtFn64 g_guest_gain, g_guest_mix;
+static int32_t nat_snd_gain(SeCpu *sc)
+{
+    uint32_t n = (uint32_t)sc->r[2];
+    float g;
+    memcpy(&g, sc->xmm[2], 4);
+    /* the game first goes up to a multiple of 16, without looking at n: with fewer than that, its own */
+    if (n < (((16 - (sc->r[1] & 15)) >> 2) & 3) && g_guest_gain) return g_guest_gain(sc);
+    mew_snd_gain((float *)(uintptr_t)sc->r[1], n, g);
+    return nat_ret(sc);
+}
+static int32_t nat_snd_mix(SeCpu *sc)
+{
+    const uint64_t *arg = (const uint64_t *)(uintptr_t)sc->r[4];      /* [0] the return address, [1..4] the callee's, then the fifth */
+    if (!mew_snd_mix((uint32_t)sc->r[1], (const float *)(uintptr_t)sc->r[9], (float *)(uintptr_t)arg[5], (const float *)(uintptr_t)arg[6]) && g_guest_mix)
+        return g_guest_mix(sc);
+    return nat_ret(sc);
+}
+enum { NAT_MALLOC, NAT_REALLOC, NAT_GAIN, NAT_MIX, NAT_COUNT = 10 };
 static const struct { size_t va; SeNtFn64 fn; } k_natives[NAT_COUNT] = {
     [NAT_MALLOC] = { offsetof(MewBuild, malloc), nat_malloc },
     [NAT_REALLOC] = { offsetof(MewBuild, realloc), nat_realloc },
+    [NAT_GAIN] = { offsetof(MewBuild, snd_gain), nat_snd_gain },
+    [NAT_MIX] = { offsetof(MewBuild, snd_mix), nat_snd_mix },
     { offsetof(MewBuild, jmp_malloc), nat_malloc },
     { offsetof(MewBuild, free), nat_free },
     { offsetof(MewBuild, jmp_free), nat_free },
@@ -377,9 +400,11 @@ static void install_natives(void)
         SeNtFn64 game = (SeNtFn64)(uintptr_t)w64_jit_native(va, k_natives[i].fn);
         if (i == NAT_MALLOC) g_guest_malloc = game;
         if (i == NAT_REALLOC) g_guest_realloc = game;
+        if (i == NAT_GAIN) g_guest_gain = game;
+        if (i == NAT_MIX) g_guest_mix = game;
         if (game) n++;
     }
-    if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy and the string-map find run on the host");
+    if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy, the string-map find and the sound mix run on the host");
     else w64_log("[jit] %d of %d fast functions run on the host", n, NAT_COUNT);
 }
 
