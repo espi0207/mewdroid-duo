@@ -19,6 +19,9 @@
   - Cause: the game recovers from some errors with C++ exceptions, and the port could not read the tables that say where: they are in the format of Visual C++ 2019, and it only knew the one before. Any of those errors was the end.
   - Now an exception does what it does on Windows: it finds who catches it, destroys what the functions in between had alive, and goes on from there.
 - **The second screen draws less while nothing changes**: 9 frames per second in the title screen instead of 36, and none for what another view covers. What moves looks the same.
+- **Some 190 MB less graphics memory**: 536 MB in a fight instead of 734, 295 in the title screen instead of 484 (AYN Thor).
+  - The game compresses its pictures to DXT5, and the port undid it, because Android does not create those textures the way the game asks. Now it makes them the way Android does, and the GPU gets the blocks as they are.
+  - Only where it works: when it starts, the app draws a small texture and compares it. It passes on an Adreno 740 and a 750, whose driver has a fault of its own that the app goes around. Everywhere else, all is as before. `tools/gl_s3tc_test.c` is the same test on its own; `W64_NO_S3TC=1` turns it off.
 - **Half the CPU for the sound.** The two loops where the sound engine spends most of its time run on the host: 88 million cycles per second in the title screen instead of 175. The result is the same to the last bit.
 
 ## MewDroid Duo 0.5.2

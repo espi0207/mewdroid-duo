@@ -184,8 +184,9 @@ free memory, plus a sampling profile of the game thread. It is off by default an
 - **SDL**: the game links SDL 3.2.12 statically *with dynapi*; the runtime answers
   `SDL_DYNAPI_entry` and fills its jump table with thunks to the real SDL3 on Android.
 - **OpenGL → GLES**: 3,293 generated GL thunks (Khronos `gl.xml`); GLSL 150 shaders are translated to
-  ESSL 3.10 at run time with glslang + SPIRV-Cross; DXT textures are decoded to RGBA8; blit, cap and
-  format differences are handled in `gl_es.c`.
+  ESSL 3.10 at run time with glslang + SPIRV-Cross; DXT textures go to the GPU as they are where
+  its driver passes a test (`gl_s3tc.c`), and are decoded to RGBA8 elsewhere; blit, cap and format
+  differences are handled in `gl_es.c`.
 - **Android app** (`android/`): launcher (data import, options) + an SDL activity; touch → mouse
   mapping with right click and drag support lives in `runtime/src/sdl_bridge.c`.
 

@@ -125,30 +125,23 @@ static void es_glDisable(CPU *c)
     RETV();
 }
 
-/* ---------------------------------------------------------------- S3TC fallback */
+/* ---------------------------------------------------------------- S3TC */
 /* The game compresses its texture atlases to DXT5 itself and creates them the desktop way:
  * glTexImage3D with a compressed internal format and no data, then glCompressedTexSubImage3D.
- * OpenGL ES does not allow compressed formats in glTexImage*, so even on drivers that expose
- * S3TC (Adreno 840 in the Galaxy Z Fold8) the atlas gets no storage and the battle floor and
- * scenery are missing. On ES the textures are therefore always stored as RGBA8 and the blocks
- * decoded on upload (verified on Adreno 730 and 840). W64_S3TC=1 tries the driver's S3TC. */
+ * OpenGL ES does not allow compressed formats in glTexImage*, so left alone the atlas gets no
+ * storage and the battle floor and scenery are missing (Adreno 840, Galaxy Z Fold8). Where the
+ * driver shows that it can (gl_s3tc.c) the storage is made with glCompressedTexImage3D and the
+ * blocks go as they are; elsewhere, or with W64_NO_S3TC=1, the textures are stored as RGBA8 and
+ * the blocks decoded on upload. */
+#include "gl_s3tc.h"
 static int g_s3tc = -1;
 static int has_s3tc(void)
 {
     if (g_s3tc >= 0) return g_s3tc;
-    HOST(gi, "glGetIntegerv", void (*)(uint32_t, int32_t *));
-    HOST(gs, "glGetStringi", const char *(*)(uint32_t, uint32_t));
-    int32_t n = 0;
-    gi(0x821D /* GL_NUM_EXTENSIONS */, &n);
-    g_s3tc = 0;
-    for (int32_t i = 0; i < n; i++) {
-        const char *e = gs(0x1F03, (uint32_t)i);
-        if (e && (!strcmp(e, "GL_EXT_texture_compression_s3tc") || !strcmp(e, "GL_NV_texture_compression_s3tc"))) g_s3tc = 1;
-    }
-    int drv = g_s3tc;
-    if (!getenv("W64_S3TC") || getenv("W64_NO_S3TC")) g_s3tc = 0;
-    w64_log("[gl-es] S3TC %s by the driver; DXT textures %s", drv ? "supported" : "not supported",
-            g_s3tc ? "passed through (W64_S3TC)" : "decoded to RGBA8");
+    const char *why = "W64_NO_S3TC";
+    g_s3tc = getenv("W64_NO_S3TC") ? 0 : gl_s3tc_works(&why);
+    if (g_s3tc) w64_log("[gl-es] DXT textures go to the GPU as they are, %s", why);
+    else w64_log("[gl-es] DXT textures decoded to RGBA8: %s", why);
     return g_s3tc;
 }
 static int is_dxt(uint32_t f) { return (f >= 0x83F0 && f <= 0x83F3) || (f >= 0x8C4C && f <= 0x8C4F); }
@@ -206,7 +199,8 @@ static uint8_t *dxt_decode(uint32_t fmt, const uint8_t *src, int w, int h, int d
 }
 static void es_glCompressedTexSubImage3D(CPU *c)
 {
-    if (!w64_gles || has_s3tc() || !is_dxt(AU(8))) DESKTOP("glCompressedTexSubImage3D");
+    if (!w64_gles || !is_dxt(AU(8))) DESKTOP("glCompressedTexSubImage3D");
+    if (has_s3tc()) { gl_s3tc_upload(AU(0), AI(1), AI(2), AI(3), AI(4), AI(5), AI(6), AI(7), AU(8), AI(9), AP(10)); RETV(); }
     HOST(p, "glTexSubImage3D", void (*)(uint32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, uint32_t, uint32_t, const void *));
     uint32_t tgt = AU(0), fmt = AU(8);
     int32_t lvl = AI(1), x = AI(2), y = AI(3), z = AI(4), w = AI(5), h = AI(6), d = AI(7), size = AI(9);
@@ -432,7 +426,7 @@ static int es_tex_fix(int32_t *ifmt, uint32_t *fmt, uint32_t *type, int has_data
 {
     int sw = 0;
     init_es_caps();
-    if (is_dxt((uint32_t)*ifmt) && !has_s3tc()) { *ifmt = 0x8058; *fmt = 0x1908; *type = 0x1401; }
+    if (is_dxt((uint32_t)*ifmt)) { *ifmt = 0x8058; *fmt = 0x1908; *type = 0x1401; }
     if (*fmt == 0x80E1 /* BGRA */) { *fmt = 0x1908; sw = 1; }
     if (*type == 0x8367 /* UNSIGNED_INT_8_8_8_8_REV */) *type = 0x1401;
     switch (*ifmt) {
@@ -502,6 +496,7 @@ static void es_glTexImage2D(CPU *c)
     int32_t lvl = AI(1), ifmt = AI(2), w = AI(3), h = AI(4), b = AI(5);
     const void *data = AP(8);
     log_tex_once("glTexImage2D", ifmt, fmt, type);
+    if (is_dxt((uint32_t)ifmt) && !data && !pbo_bound() && has_s3tc()) { gl_s3tc_alloc(0, tgt, lvl, (uint32_t)ifmt, w, h, 1); RETV(); }
     int sw = es_tex_fix(&ifmt, &fmt, &type, data != NULL);
     if (sw && data && type == 0x1401 && !pbo_bound()) {
         size_t n = (size_t)w * (size_t)h;
@@ -540,6 +535,7 @@ static void es_glTexImage3D(CPU *c)
     const void *data = AP(9);
     log_tex_once("glTexImage3D", ifmt, fmt, type);
     if (getenv("W64_TEXLOG")) w64_log("[gl-es] glTexImage3D %dx%dx%d internal %#x", w, h, d, ifmt);
+    if (is_dxt((uint32_t)ifmt) && !data && !pbo_bound() && has_s3tc()) { gl_s3tc_alloc(1, tgt, lvl, (uint32_t)ifmt, w, h, d); RETV(); }
     int sw = es_tex_fix(&ifmt, &fmt, &type, data != NULL);
     if (sw && data && type == 0x1401 && !pbo_bound()) {
         size_t n = (size_t)w * (size_t)h * (size_t)d;
