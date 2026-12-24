@@ -9,10 +9,11 @@ pub mod cpu;
 pub mod decoder;
 pub mod lower;
 pub mod lower_ext;
+mod lower_simd;
 pub mod memory;
 pub mod sha256;
 
-#[cfg(all(test, target_arch = "x86_64"))]
+#[cfg(test)]
 mod difftest;
 #[cfg(test)]
 mod functest;
