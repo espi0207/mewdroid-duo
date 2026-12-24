@@ -113,9 +113,15 @@ das Symbol und dann **Optionen** bringt es zurück. Unter **Weitere Optionen** s
 oder alle Pixel des Displays), die Touch-Tasten, Spielstände, Spieldateien und Protokolle. Wenn du unter **Bilddetails** nichts
 anderes wählst, wird in `settings.txt` ein Sparprofil erzwungen (`texture_scale_big 0.5`, `curve_resolution 2.5`, kleinerer
 Sound-Cache, kein MSAA), weil manche Hersteller Vordergrund-Apps über rund 4 GB anonymem Speicher beenden. *Glatte Kanten*
-schaltet MSAA ein; *Wie auf dem PC* nimmt die Werte des PCs und braucht 1,2 GB mehr. Spielstände liegen in
-`Android/data/io.github.espi0207.mewdroidduo/files/user/` und lassen sich vom PC importieren (`steamcampaign01..03.sav`) oder
-unter **Weitere Optionen** exportieren.
+schaltet MSAA ein; *Wie auf dem PC* nimmt die Werte des PCs und braucht 1,2 GB mehr.
+
+**Deine Spielstände vom PC.** Es sind die Dateien `steamcampaign01.sav` bis `03.sav` in
+`%APPDATA%\Glaiel Games\Mewgenics\<eine Zahl>\saves` (mit Proton in `steamapps/compatdata/686060/pfx`). Bring eine davon aufs
+Gerät und wähle **Weitere Optionen**, **PC-Spielstand importieren**; dort lassen sie sich auch exportieren. Wenn du eine von Hand
+in den Ordner der App kopierst und das Spiel sie nicht sieht, findet das Startmenü sie und bietet an, sie an ihren Platz zu
+legen. Das Spiel liest sie aus
+`Android/data/io.github.espi0207.mewdroidduo/files/user/pref/Glaiel Games/Mewgenics/76561197960265729/saves/`; diese Zahl ist
+hier immer dieselbe, nicht die deines Kontos.
 
 Die App nutzt das Internet nur für die Mod-Bibliothek, solange sie offen ist, und für dein Steam-Konto, falls du dich anmeldest.
 Der Schlüssel, den Steam ihr gibt, wird mit dem Keystore deines Geräts verschlüsselt, landet in keiner Sicherung und geht nur an Steam.

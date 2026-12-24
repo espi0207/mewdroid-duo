@@ -263,6 +263,7 @@ public class Launcher extends Activity {
         p.setGravity(Gravity.CENTER_VERTICAL);
         p.setPadding(dp(10), dp(8), dp(10), dp(8));
 
+        strays(p, 0, false);
         TextView lang = text(GameSettings.name(GameSettings.language(userDir(this))), 17, strong, BRASS);
         p.addView(row(getString(R.string.row_language), null, withArrow(lang), v -> show(PAGE_LANGUAGE)));
         p.addView(line());
@@ -410,6 +411,8 @@ public class Launcher extends Activity {
         saveStatus = note("");
         p.addView(saveStatus);
         p.addView(buttons(button(R.string.btn_import_save, v -> pickSaveImport()), button(R.string.btn_export_save, v -> pickSaveExportSlot())));
+        p.addView(note(getString(R.string.save_where)));
+        strays(p, p.getChildCount(), true);
         p.addView(row(getString(R.string.copies_title), getString(R.string.copies_help), arrow(0), v -> show(PAGE_COPIES)));
 
         p.addView(heading(R.string.hdr_game_data));
@@ -588,6 +591,34 @@ public class Launcher extends Activity {
             });
         });
         return p;
+    }
+
+    private static final String PREF_STRAYS = "strays_seen";
+    private static String mark(File f) { return f.getPath() + "|" + f.length() + "|" + f.lastModified(); }
+
+    /** A row for each save that is where the game does not look. In the first page, only until it has been touched once. */
+    private void strays(LinearLayout p, int at, boolean seenToo) {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        web.execute(() -> {
+            java.util.Set<String> seen = prefs.getStringSet(PREF_STRAYS, java.util.Collections.emptySet());
+            java.util.List<SaveManager.Copy> l = SaveManager.strays(getExternalFilesDir(null));
+            l.removeIf(c -> !seenToo && seen.contains(mark(c.file)));
+            for (SaveManager.Copy c : l) SaveManager.look(this, c);
+            l.removeIf(c -> !c.readable());
+            if (!l.isEmpty()) ui.post(() -> {
+                if (isDestroyed()) return;
+                int k = at;
+                for (SaveManager.Copy c : l) {
+                    p.addView(row(getString(R.string.stray_title, c.file.getName()), what(c) + "\n" + getString(R.string.stray_help), arrow(0), v -> {
+                        java.util.Set<String> now = new java.util.HashSet<>(prefs.getStringSet(PREF_STRAYS, java.util.Collections.emptySet()));
+                        now.add(mark(c.file));
+                        prefs.edit().putStringSet(PREF_STRAYS, now).apply();
+                        askImportSlotAndRun(Uri.fromFile(c.file));
+                    }), k++);
+                    if (!seenToo) p.addView(line(), k++);
+                }
+            });
+        });
     }
 
     private String when(SaveManager.Copy c) {
@@ -1252,6 +1283,8 @@ public class Launcher extends Activity {
                         new Thread(() -> {
                             SaveManager.Result r = SaveManager.importSave(this, getContentResolver(), srcUri, userDir(this), which);
                             ui.post(() -> {
+                                if (isDestroyed()) return;
+                                if (r.ok && page == PAGE_MAIN) show(PAGE_MAIN);   // without the row of the one just taken in
                                 refresh();
                                 say(r.message, !r.ok);
                             });

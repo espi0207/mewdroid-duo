@@ -63,6 +63,8 @@ final class SaveManager {
     static int guessSlot(String filename) {
         if (filename == null) return 0;
         String l = filename.toLowerCase(Locale.ROOT);
+        java.util.regex.Matcher own = java.util.regex.Pattern.compile("campaign0?([1-3])(?!\\d)").matcher(l);
+        if (own.find()) return own.group(1).charAt(0) - '1';   // the date of a copy has digits too
         if (l.contains("03") || l.contains("slot3") || l.endsWith("3.sav")) return 2;
         if (l.contains("02") || l.contains("slot2") || l.endsWith("2.sav")) return 1;
         return 0;
@@ -165,6 +167,25 @@ final class SaveManager {
             return new Result(false, ctx.getString(failText, e.getMessage()));
         } finally {
             SQLiteDatabase.deleteDatabase(work);
+        }
+    }
+
+    /** Saves that somebody copied to the app's folder by hand, but not to where the game looks: next to the game's files, loose in
+     *  user/, or with the folder that the PC names after the Steam account, which here is always the same. */
+    static java.util.List<Copy> strays(File files) {
+        java.util.List<Copy> l = new java.util.ArrayList<>();
+        walk(files, savesDir(new File(files, "user")), 0, l);
+        l.sort((x, y) -> Long.compare(y.when, x.when));
+        return l;
+    }
+
+    private static void walk(File dir, File right, int depth, java.util.List<Copy> l) {
+        File[] all = depth > 8 || dir.equals(right) ? null : dir.listFiles();
+        if (all == null) return;
+        for (File f : all) {
+            String n = f.getName().toLowerCase(Locale.ROOT);
+            if (f.isDirectory()) { if (!n.equals("backups") && !n.equals("jit_cache") && !n.equals("panel") && !n.equals("mods")) walk(f, right, depth + 1, l); }
+            else if (n.matches("steamcampaign0[1-3]\\.sav") && f.length() > 0) l.add(new Copy(f, guessSlot(n), f.lastModified(), 0));
         }
     }
 

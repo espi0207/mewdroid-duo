@@ -101,6 +101,9 @@
     <string name="save_export_ok">Slot %1$d (%2$s) exported!</string>
     <string name="save_export_failed">Export failed: %1$s</string>
 
+    <string name="stray_title">Save found: %1$s</string>
+    <string name="stray_help">The game does not look where it is. Touch to put it in a slot.</string>
+    <string name="save_where" formatted="false">On a PC the saves are in %APPDATA%\\Glaiel Games\\Mewgenics\\(a number)\\saves. Bring steamcampaign01.sav and import it here.</string>
     <string name="copies_title">Earlier saves</string>
     <string name="copies_help">Go back to a copy of a save.</string>
     <string name="copies_note">The game makes copies as you play, and the app before it imports a save or you change mods. Pick one to put it back.</string>

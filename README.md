@@ -156,9 +156,14 @@ then **Options**, brings it back. **More options** has the picture size (960, 12
 display), the touch buttons, saves, game files and logs. Unless you choose otherwise in **Picture detail**, a low-memory
 profile is forced in `settings.txt` (`texture_scale_big 0.5`, `curve_resolution 2.5`, smaller sound cache, no MSAA),
 because some vendors kill foreground apps above ~4 GB of anonymous memory. *Smooth edges* turns MSAA on; *As on PC*
-puts back the values of the PC and takes 1.2 GB more. Saves live in
-`Android/data/io.github.espi0207.mewdroidduo/files/user/` and can be imported from PC (`steamcampaign01..03.sav`)
-or exported from **More options**.
+puts back the values of the PC and takes 1.2 GB more.
+
+**Your saves from the PC.** They are the files `steamcampaign01.sav` to `03.sav`, in
+`%APPDATA%\Glaiel Games\Mewgenics\<a number>\saves` (with Proton, inside `steamapps/compatdata/686060/pfx`). Bring one to the
+device and choose **Import PC save** in **More options**; the same page exports them. If you copy one by hand to the app's
+folder and the game does not see it, the start menu finds it and offers to put it in its place. The game reads them from
+`Android/data/io.github.espi0207.mewdroidduo/files/user/pref/Glaiel Games/Mewgenics/76561197960265729/saves/`; that number is
+always the same here, not the one of your account.
 
 The app only uses the internet for the mod library, while you have it open, and for your Steam account, if you sign in. The key that Steam
 gives it is encrypted with your device's Keystore, is left out of backups and only goes to Steam.

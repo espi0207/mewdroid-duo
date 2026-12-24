@@ -14,6 +14,9 @@
 - **And sooner again**: some 41 s after pressing Play instead of 56, both measured the same way, and a third less work in the first minute (50 thousand million cycles instead of 79, AYN Thor).
   - The game's drawings are unpacked with [libdeflate](https://github.com/ebiggers/libdeflate) when they come whole. Anything it does not accept goes to miniz, as before (`tools/mew_inflate_test.c`).
   - They are compressed for the GPU sixteen pixels at a time. Every block is the same as before, to the last bit: 24 million of ten kinds compared on the device (`tools/mew_dxt_test.c`).
+- **Saves copied by hand are found.** The game only looks in one folder, and the README did not say which: a save loose in the app's
+  folder, or in the folder named after your Steam account, was never seen. The start menu now offers to put it in a slot, and
+  says where the saves are on the PC (#10). A copy of the game's is also offered for its own slot, not one taken from its date.
 - **Earlier saves**, in *More options*: go back to a copy of a save.
   - The game makes copies by itself as you play, but on Android there was no way to use them. The list has the date, day, percentage and hours of each one. The app's own are there too: before importing a save, and before changing mods.
   - What the slot had is kept in the same list, so going back can be undone. A copy that cannot be read is shown as such and cannot be picked.

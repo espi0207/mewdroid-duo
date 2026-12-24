@@ -93,6 +93,9 @@
     <string name="save_export_ok">Ranura %1$d (%2$s) exportada.</string>
     <string name="save_export_failed">No se ha podido exportar: %1$s</string>
 
+    <string name="stray_title">Partida encontrada: %1$s</string>
+    <string name="stray_help">Está donde el juego no mira. Toca para ponerla en una ranura.</string>
+    <string name="save_where" formatted="false">En el PC, las partidas están en %APPDATA%\\Glaiel Games\\Mewgenics\\(un número)\\saves. Trae steamcampaign01.sav e impórtala aquí.</string>
     <string name="copies_title">Partidas anteriores</string>
     <string name="copies_help">Vuelve a una copia de una partida.</string>
     <string name="copies_note">El juego hace copias mientras juegas, y la aplicación antes de importar una partida o cuando cambias de mods. Elige una para recuperarla.</string>

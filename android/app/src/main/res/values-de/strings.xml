@@ -101,6 +101,9 @@
     <string name="save_export_ok">Slot %1$d (%2$s) exportiert!</string>
     <string name="save_export_failed">Export fehlgeschlagen: %1$s</string>
 
+    <string name="stray_title">Spielstand gefunden: %1$s</string>
+    <string name="stray_help">Er liegt, wo das Spiel nicht sucht. Tippen, um ihn in einen Slot zu legen.</string>
+    <string name="save_where" formatted="false">Auf dem PC liegen die Spielstände in %APPDATA%\\Glaiel Games\\Mewgenics\\(eine Zahl)\\saves. Bring steamcampaign01.sav mit und importiere sie hier.</string>
     <string name="copies_title">Frühere Spielstände</string>
     <string name="copies_help">Zu einer Kopie eines Spielstands zurückkehren.</string>
     <string name="copies_note">Das Spiel legt beim Spielen Kopien an, die App vor dem Importieren eines Spielstands und beim Wechsel der Mods. Wähle eine aus, um sie zurückzuholen.</string>
