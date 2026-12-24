@@ -535,9 +535,9 @@ public class Launcher extends Activity {
         if (modBusy) return;
         String[] names = new String[mods.size()];
         for (int i = 0; i < names.length; i++) names[i] = mods.get(i).name;
-        new AlertDialog.Builder(this).setTitle(R.string.mods_remove).setNegativeButton(R.string.btn_cancel, null).setItems(names, (d, i) ->
-                new AlertDialog.Builder(this).setTitle(names[i]).setMessage(R.string.mods_remove_sure).setNegativeButton(R.string.btn_cancel, null)
-                        .setPositiveButton(R.string.mods_remove_yes, (e, w) -> modWork(q -> Mods.remove(this, mods.get(i)))).show()).show();
+        ask(new AlertDialog.Builder(this).setTitle(R.string.mods_remove).setNegativeButton(R.string.btn_cancel, null).setItems(names, (d, i) ->
+                ask(new AlertDialog.Builder(this).setTitle(names[i]).setMessage(R.string.mods_remove_sure).setNegativeButton(R.string.btn_cancel, null)
+                        .setPositiveButton(R.string.mods_remove_yes, (e, w) -> modWork(q -> Mods.remove(this, mods.get(i)))))));
     }
 
     private static boolean modBusy;                       // it outlives a rotation
@@ -637,12 +637,20 @@ public class Launcher extends Activity {
                         .setNegativeButton(R.string.btn_cancel, null)
                         .setNeutralButton(R.string.lib_page, (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(x.page))); } catch (android.content.ActivityNotFoundException e) { say(x.page, false); } });
                 if (got.file != null) b.setPositiveButton(mine ? R.string.lib_update : R.string.lib_install, (d, w) -> modWork(q -> Mods.fromLibrary(this, x, got, q)));
-                b.show();
+                ask(b);
             });
         });
     }
 
     // ---------------------------------------------------------------- pieces
+
+    /** A question, dressed like the rest of the menu. */
+    private AlertDialog ask(AlertDialog.Builder b) {
+        Dress.Look k = new Dress.Look();
+        k.title = display; k.strong = strong; k.body = body; k.round = 8;
+        k.back = PANEL; k.line = LINE; k.words = PAPER; k.soft = SMOKE; k.call = BRASS; k.onCall = PANEL;
+        return Dress.on(b.show(), k);
+    }
 
     private LinearLayout column() {
         LinearLayout l = new LinearLayout(this);
@@ -1095,7 +1103,7 @@ public class Launcher extends Activity {
     private void pickSaveExportSlot() {
         String[] items = new String[SaveManager.SLOT_FILES.length];
         for (int i = 0; i < items.length; i++) items[i] = SaveManager.slotSummary(this, userDir(this), i);
-        new AlertDialog.Builder(this)
+        ask(new AlertDialog.Builder(this)
                 .setTitle(R.string.dlg_export_title)
                 .setItems(items, (d, which) -> {
                     File f = SaveManager.slotFile(userDir(this), which);
@@ -1110,8 +1118,7 @@ public class Launcher extends Activity {
                     i.putExtra(Intent.EXTRA_TITLE, SaveManager.SLOT_FILES[which]);
                     startActivityForResult(i, PICK_SAVE_EXPORT);
                 })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+                .setNegativeButton(R.string.btn_cancel, null));
     }
 
     private void askImportSlotAndRun(Uri srcUri) {
@@ -1121,7 +1128,7 @@ public class Launcher extends Activity {
         for (int i = 0; i < items.length; i++) {
             items[i] = SaveManager.slotSummary(this, userDir(this), i) + (i == suggested ? "  ★" : "");
         }
-        new AlertDialog.Builder(this)
+        ask(new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.dlg_import_title, name))
                 .setItems(items, (d, which) -> {
                     say(getString(R.string.status_importing_slot, which + 1), false);
@@ -1133,8 +1140,7 @@ public class Launcher extends Activity {
                         });
                     }, "save-import").start();
                 })
-                .setNegativeButton(R.string.btn_cancel, null)
-                .show();
+                .setNegativeButton(R.string.btn_cancel, null));
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {

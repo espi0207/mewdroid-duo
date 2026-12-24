@@ -27,7 +27,9 @@ public final class ModZipTest {
         File good = zip("My Mod/data/a.gon.patch", "<metadata/>", "My Mod/main.lua", "x", "My Mod/content/items.xml", "y", "__MACOSX/x", "z", "My Mod/.DS_Store", "z"), to = new File(dir, "good");
         ModZip.open(good, to, null); yes(ModZip.mod(to, 3).getName().equals("My Mod") && count(to) == 3, "good");
         for (String s : new String[] { "../canary.txt", "a/../../canary.txt", "..\\canary.txt", "/etc/x", "C:\\x", "C:x", "a/..", "a\u0001b/x", new String(new char[300]).replace('\0', 'a') }) bad(ModZip.Bad.Why.NAME, zip("data/a.gon", "m", s, "gotcha"));
-        for (String s : new String[] { "a/run.exe", "x.DLL", "lib.so", "a.bat", "a.PS1", "a.exe.", "a.exe ", "b.lnk", "b.apk" }) bad(ModZip.Bad.Why.PROGRAM, zip("data/a.gon", "m", s, "gotcha"));
+        for (String s : new String[] { "a/run.exe", "x.DLL", "lib.so", "a.bat", "a.PS1", "a.exe.", "a.exe ", "b.lnk", "b.apk", "patch.sh" }) {   // the mod comes in, and that stays out
+            File out = new File(dir, "o" + n++); ModZip.open(zip("data/a.gon", "m", s, "gotcha"), out, null); yes(count(out) == 1, "came out: " + s);
+        }
         bad(ModZip.Bad.Why.NAME, zip("data/a.gon", "m", "A.lua", "1", "a.lua", "2")); bad(ModZip.Bad.Why.NOT_A_MOD, zip("readme.txt", "m"));
         bad(ModZip.Bad.Why.NAME, zip("data/a.gon", "m", "a", "1", "a/b", "2"));
         Files.write(new File(dir, "no.zip").toPath(), "not a zip".getBytes()); bad(ModZip.Bad.Why.BROKEN, new File(dir, "no.zip"));

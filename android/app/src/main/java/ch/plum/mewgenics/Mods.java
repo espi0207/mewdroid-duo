@@ -85,7 +85,7 @@ final class Mods {
         android.util.Log.w("MewDroid", "mod: " + e);
         if (!(e instanceof ModZip.Bad)) return new Result(false, c.getString(R.string.mod_no_net));
         switch (((ModZip.Bad) e).why) {
-            case PROGRAM: case NAME: return new Result(false, c.getString(R.string.mod_unsafe));
+            case NAME: return new Result(false, c.getString(R.string.mod_unsafe));
             case BIG: return new Result(false, c.getString(R.string.mod_big));
             case NOT_A_MOD: return new Result(false, c.getString(R.string.mod_zip_bad));
             default: return new Result(false, c.getString(R.string.mod_broken));

@@ -21,11 +21,12 @@ import java.util.zip.ZipFile;
 final class ModZip {
     static final long MAX_BYTES = 768L << 20;
     static final int MAX_FILES = 40000, MAX_NAME = 200, MAX_DEPTH = 24;
-    /** Nothing a mod of this game needs, and what somebody who meant harm would send. */
+    /** Nothing a mod of this game needs, and what somebody who meant harm would send: these never leave the pack. Not a reason
+     *  to refuse the rest: many authors forget in it the script they build their mod with. */
     private static final Set<String> NEVER = new HashSet<>(java.util.Arrays.asList("exe", "dll", "so", "dylib", "bat", "cmd", "com", "scr", "msi", "ps1", "psm1", "vbs", "vbe", "js", "jse", "wsf", "hta", "lnk", "url", "reg", "sh", "apk", "dex", "jar", "sys", "drv", "cpl", "pif"));
 
     static final class Bad extends IOException {
-        enum Why { NAME, PROGRAM, BIG, BROKEN, NOT_A_MOD }
+        enum Why { NAME, BIG, BROKEN, NOT_A_MOD }
         final Why why;
         Bad(Why w, String m) { super(w + ": " + m); why = w; }
     }
@@ -69,8 +70,7 @@ final class ModZip {
                 ZipEntry x = e.nextElement();
                 if (++n > MAX_FILES) throw new Bad(Bad.Why.BIG, "too many files");
                 String in = inside(x.getName());
-                if (x.isDirectory() || in.isEmpty() || junk(in)) continue;
-                if (program(in)) throw new Bad(Bad.Why.PROGRAM, in.substring(in.lastIndexOf('/') + 1));
+                if (x.isDirectory() || in.isEmpty() || junk(in) || program(in)) continue;
                 if (!names.add(in.toLowerCase(Locale.ROOT))) throw new Bad(Bad.Why.NAME, "the same file twice");
                 said += Math.max(0, x.getSize());
                 if (said > MAX_BYTES) throw new Bad(Bad.Why.BIG, "too much");
@@ -81,7 +81,7 @@ final class ModZip {
             for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
                 ZipEntry x = e.nextElement();
                 String in = inside(x.getName());
-                if (x.isDirectory() || in.isEmpty() || junk(in)) continue;
+                if (x.isDirectory() || in.isEmpty() || junk(in) || program(in)) continue;
                 File f = new File(to, in);
                 if (!f.getCanonicalPath().startsWith(base)) throw new Bad(Bad.Why.NAME, "a path that goes out");
                 File dir = f.getParentFile();

@@ -116,7 +116,7 @@
     <string name="lib_install">Hinzufügen</string>
     <string name="lib_update">Erneut laden</string>
     <string name="btn_add_zip">ZIP hinzufügen</string>
-    <string name="mod_unsafe">Nicht hinzugefügt: Die Datei enthält Programme oder Namen, die aus ihrem Ordner hinauswollen. Ein Mod für dieses Spiel braucht beides nicht.</string>
+    <string name="mod_unsafe">Nicht hinzugefügt: Einige Namen in der Datei wollen aus ihrem Ordner heraus oder gehen hier nicht.</string>
     <string name="mod_big">Nicht hinzugefügt: zu groß, oder es fehlt der Platz.</string>
     <string name="mod_broken">Nicht hinzugefügt: Die Datei ist beschädigt oder nicht die erwartete.</string>
     <string name="mods_remove">Mod entfernen</string>

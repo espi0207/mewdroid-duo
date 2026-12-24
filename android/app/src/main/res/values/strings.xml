@@ -116,7 +116,7 @@
     <string name="lib_install">Add</string>
     <string name="lib_update">Download again</string>
     <string name="btn_add_zip">Add a ZIP</string>
-    <string name="mod_unsafe">Not added: the file holds programs, or names that try to leave its folder. A mod for this game needs neither.</string>
+    <string name="mod_unsafe">Not added: some names in the file try to leave its folder, or cannot be used here.</string>
     <string name="mod_big">Not added: it is too big, or there is no room for it.</string>
     <string name="mod_broken">Not added: the file is damaged or is not what it should be.</string>
     <string name="mods_remove">Remove a mod</string>

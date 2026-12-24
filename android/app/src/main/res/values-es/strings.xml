@@ -107,7 +107,7 @@
     <string name="lib_install">Añadir</string>
     <string name="lib_update">Volver a descargar</string>
     <string name="btn_add_zip">Añadir un ZIP</string>
-    <string name="mod_unsafe">No se ha añadido: el archivo lleva programas, o nombres que intentan salir de su carpeta. Un mod de este juego no necesita nada de eso.</string>
+    <string name="mod_unsafe">No se ha añadido: algunos nombres del archivo intentan salirse de su carpeta o no valen aquí.</string>
     <string name="mod_big">No se ha añadido: ocupa demasiado o no hay sitio.</string>
     <string name="mod_broken">No se ha añadido: el archivo está dañado o no es el que debería.</string>
     <string name="mods_remove">Quitar un mod</string>
