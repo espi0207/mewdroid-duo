@@ -42,3 +42,15 @@ The full license texts ship with each fetched source tree in `third_party/`.
 
 Mewgenics (© Glaiel Games / Edmund McMillen and Tyler Glaiel): neither its executable code, nor
 code generated from it (`gen/`), nor its data (`resources.gpak`) are part of this repository.
+
+## Steam client (achievements)
+
+`android/native/steam/cm/`, `android_steam_jni.c`, `android_steam_tls.h` and `SteamTls.java` come from
+[erofey88/isaac-repentance-plus-native-aarch64](https://github.com/erofey88/isaac-repentance-plus-native-aarch64) v1.2, under the
+GNU GPL 3.0 (`android/native/steam/cm/LICENSE`), with changes that are listed at the top of each part. An app built with them is
+under version 3 of the GPL as a whole.
+
+## Mods
+
+The mod library shows what is published on [GameBanana](https://gamebanana.com), downloaded from there. Each mod belongs to its
+author and has its own terms; none is part of this repository or of the app.

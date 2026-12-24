@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- **Steam account: the achievements you earn reach it.** Start menu, *Steam account*. No password: Steam shows a code and you approve it in its app. The key it gives is encrypted with the device's Keystore, left out of backups and only sent to Steam. Achievements are only ever added, are kept while there is no connection, and only for an account that owns the game.
+- **Mod library in the start menu**, with what is published on GameBanana and the name of each author. Downloads come over https from its own servers, have to be the file the list describes, and are opened without trusting them: no programs, no paths out of their folder, no endless files. Mods in a ZIP can be added too, turned off and removed.
+- Mods are now always loaded in the order of their names; before, it was the one the storage gave.
+- Before playing with other mods than the last time, the saves are copied to `backups`.
+- **New permission: internet**, for those two things. Without a Steam account and without opening the library, the app connects to nothing.
+- *About* says whether the app is the one published here.
+
 ## MewDroid Duo 0.5.2
 - **Fix: frozen picture after coming back from another app** (#7, by ysosrsss).
   - Cause: Android stops the game while it is in the background, so the game took the whole pause for one very long frame. Its timer averages the last frames, overshoots after such a long one, and pays the difference back with steps of 0: music and drawing go on, but nothing moves, for about 0.4 times the time away.
