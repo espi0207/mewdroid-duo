@@ -157,7 +157,7 @@
     <string name="mod_removed">Entfernt: %1$s</string>
     <string name="mod_added">Hinzugefügt: %1$s</string>
     <string name="mod_no_net">Download nicht möglich. Prüfe die Verbindung und versuche es erneut.</string>
-    <string name="mods_none">Eine Bibliothek und Namen für deine Katzen.</string>
+    <string name="mods_none">Keine installiert</string>
     <string name="mods_count">%1$d von %2$d an</string>
     <string name="row_mods">Mods</string>
     <string name="mods_empty">Hinzugefügte Mods gelten, wenn du das nächste Mal auf Spielen drückst.</string>
@@ -197,26 +197,4 @@
     <string name="licenses_title">Lizenzen</string>
     <string name="licenses_help">Was andere geschrieben haben und in dieser App steckt</string>
     <string name="licenses_note">Zum Lesen antippen.</string>
-    <string name="names_title">Katzennamen</string>
-    <string name="names_help">Deine eigenen, für Katzen, die geboren werden oder auftauchen.</string>
-    <string name="names_count">%1$d von dir</string>
-    <string name="names_note">Das Spiel mischt sie bei neuen Katzen mit seinen. Die Katzen, die du schon hast, behalten ihren Namen.</string>
-    <string name="names_often">Wie oft</string>
-    <string-array name="names_often">
-        <item>Ab und zu</item>
-        <item>Oft</item>
-        <item>Fast immer</item>
-    </string-array>
-    <string name="names_add">Namen hinzufügen</string>
-    <string name="names_hint">Einer pro Zeile oder durch Kommas getrennt</string>
-    <string-array name="names_sex">
-        <item>Alle</item>
-        <item>Kater</item>
-        <item>Katzen</item>
-    </string-array>
-    <string name="names_yes">Hinzufügen</string>
-    <string name="names_remove">Entfernen</string>
-    <string name="names_next">Sie gelten, wenn du das nächste Mal auf Spielen drückst.</string>
-    <string name="names_nothing">Es war kein neuer Name dabei.</string>
-    <string name="names_fault">Die Namen konnten nicht gespeichert werden.</string>
 </resources>

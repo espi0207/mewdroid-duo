@@ -67,7 +67,7 @@ public class Launcher extends Activity {
     // a painted door with its brass
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
-    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7, PAGE_NAMES = 8;
+    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -246,7 +246,7 @@ public class Launcher extends Activity {
         page = which;
         if (which != PAGE_STEAM) stopAsking();
         saveStatus = dataInfo = clearJitBtn = null;
-        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : which == PAGE_LICENSES ? licensesPage() : which == PAGE_NAMES ? namesPage() : mainPage();
+        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : which == PAGE_LICENSES ? licensesPage() : mainPage();
         pages.removeAllViews();
         pages.addView(p);
         pages.scrollTo(0, 0);
@@ -255,7 +255,7 @@ public class Launcher extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY || page == PAGE_NAMES ? PAGE_MODS : page == PAGE_COPIES || page == PAGE_LICENSES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
+        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY ? PAGE_MODS : page == PAGE_COPIES || page == PAGE_LICENSES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
     }
 
     private LinearLayout mainPage() {
@@ -296,40 +296,6 @@ public class Launcher extends Activity {
         p.addView(line());
         p.addView(row(getString(R.string.row_more), getString(R.string.row_more_help), arrow(0), v -> show(PAGE_MORE)));
         return p;
-    }
-
-    /** A few choices side by side, one of them taken. */
-    private View picker(String[] what, int now, java.util.function.IntConsumer pick) {
-        LinearLayout seg = new LinearLayout(this);
-        TextView[] b = new TextView[what.length];
-        int[] at = { now };
-        Runnable paint = () -> {
-            for (int i = 0; i < b.length; i++) {
-                boolean on = i == at[0];
-                StateListDrawable bg = new StateListDrawable();
-                GradientDrawable f = shape(on ? BRASS : 0, 5), n = shape(on ? BRASS : 0, 5);
-                f.setStroke(dp(2), PAPER);
-                if (!on) n.setStroke(dp(1), SMOKE);
-                bg.addState(new int[] { android.R.attr.state_focused }, f);
-                bg.addState(new int[0], n);
-                b[i].setBackground(bg);
-                b[i].setTextColor(on ? PANEL : PAPER);
-                b[i].setSelected(on);
-            }
-        };
-        for (int i = 0; i < b.length; i++) {
-            final int k = i;
-            b[i] = text(what[i], 15, strong, PAPER);
-            b[i].setGravity(Gravity.CENTER);
-            b[i].setPadding(dp(12), 0, dp(12), 0);
-            b[i].setFocusable(true);
-            b[i].setOnClickListener(x -> { at[0] = k; paint.run(); pick.accept(k); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
-            if (i > 0) lp.leftMargin = dp(8);
-            seg.addView(b[i], lp);
-        }
-        paint.run();
-        return seg;
     }
 
     private View fpsPicker() {
@@ -700,8 +666,6 @@ public class Launcher extends Activity {
         LinearLayout p = subPage(R.string.row_mods);
         java.util.List<Mods.Mod> mods = Mods.all(this);
         p.addView(row(getString(R.string.lib_title), getString(R.string.lib_help), arrow(0), v -> show(PAGE_LIBRARY)));
-        int mine = CatNames.read(namesFile()).names.size();
-        p.addView(row(getString(R.string.names_title), mine == 0 ? getString(R.string.names_help) : getString(R.string.names_count, mine), arrow(0), v -> show(PAGE_NAMES)));
         for (Mods.Mod m : mods) {
             android.widget.Switch s = new android.widget.Switch(this);
             s.setChecked(m.on());
@@ -715,69 +679,6 @@ public class Launcher extends Activity {
         if (!mods.isEmpty()) p.addView(row(getString(R.string.mods_remove), getString(R.string.mods_remove_help), arrow(0), v -> askRemove(mods)));
         p.addView(buttons(button(R.string.btn_add_zip, v -> { if (!modBusy) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_MOD_ZIP); })));
         return p;
-    }
-
-    // ---- the player's names for the cats
-
-    private File namesFile() { return new File(getFilesDir(), "cat-names.txt"); }
-
-    private void keepNames(CatNames c) {
-        try { c.write(namesFile()); } catch (java.io.IOException e) { android.util.Log.w("MewDroid", "names: " + e); say(getString(R.string.names_fault), true); }
-    }
-
-    private LinearLayout namesPage() {
-        LinearLayout p = subPage(R.string.names_title);
-        CatNames c = CatNames.read(namesFile());
-        p.addView(note(getString(R.string.names_note)));
-        p.addView(row(getString(R.string.names_often), null, picker(getResources().getStringArray(R.array.names_often), c.often, i -> { c.often = i; keepNames(c); }), null));
-        p.addView(buttons(button(R.string.names_add, v -> askNames(c))));
-        String[] sexes = getResources().getStringArray(R.array.names_sex);
-        for (CatNames.Name n : c.names) {
-            TextView who = text(sexes[n.sex], 15, strong, BRASS);
-            p.addView(row(n.text, null, who, v -> {
-                String[] what = java.util.Arrays.copyOf(sexes, 4);
-                what[3] = getString(R.string.names_remove);
-                ask(new AlertDialog.Builder(this).setTitle(n.text).setNegativeButton(R.string.btn_cancel, null).setItems(what, (d, i) -> {
-                    if (i == 3) c.names.remove(n); else n.sex = i;
-                    keepNames(c);
-                    if (i == 3) show(PAGE_NAMES); else who.setText(sexes[i]);
-                }));
-            }));
-        }
-        return p;
-    }
-
-    private void askNames(CatNames c) {
-        LinearLayout in = column();
-        in.setPadding(dp(22), dp(6), dp(22), dp(4));
-        android.widget.EditText t = new android.widget.EditText(this);
-        t.setTypeface(body);
-        t.setTextSize(17);
-        t.setTextColor(PAPER);
-        t.setHintTextColor(SMOKE);
-        t.setHint(R.string.names_hint);
-        t.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        t.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        t.setMinLines(2);
-        t.setMaxLines(4);
-        t.setGravity(Gravity.TOP);
-        t.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable box = shape(0, 5);
-        box.setStroke(dp(1), SMOKE);
-        t.setBackground(box);
-        in.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        int[] sex = { CatNames.ANY };
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(12);
-        in.addView(picker(getResources().getStringArray(R.array.names_sex), CatNames.ANY, i -> sex[0] = i), lp);
-        ask(new AlertDialog.Builder(this).setTitle(R.string.names_add).setView(in).setNegativeButton(R.string.btn_cancel, null)
-                .setPositiveButton(R.string.names_yes, (d, w) -> {
-                    int n = c.add(t.getText().toString(), sex[0]);
-                    keepNames(c);
-                    show(PAGE_NAMES);
-                    say(getString(n > 0 ? R.string.names_next : R.string.names_nothing), false);
-                }));
-        t.requestFocus();
     }
 
     private void askRemove(java.util.List<Mods.Mod> mods) {
@@ -917,7 +818,7 @@ public class Launcher extends Activity {
         back.setBackground(rowStates());
         back.setFocusable(true);
         back.setContentDescription(getString(R.string.back_from, getString(title)));
-        back.setOnClickListener(v -> show(title == R.string.lib_title || title == R.string.names_title ? PAGE_MODS : title == R.string.copies_title || title == R.string.licenses_title ? PAGE_MORE : PAGE_MAIN));
+        back.setOnClickListener(v -> show(title == R.string.lib_title ? PAGE_MODS : title == R.string.copies_title || title == R.string.licenses_title ? PAGE_MORE : PAGE_MAIN));
         back.addView(arrow(180));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(8);
@@ -1285,7 +1186,7 @@ public class Launcher extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         GameSettings.prepare(userDir(this), frameCap());
         Mods.keepSaves(this);
-        try { CatNames.read(namesFile()).toGame(Mods.folder(this), GameSettings.language(userDir(this))); }
+        try { CatNames.toGame(CatNames.OURS, Mods.folder(this), GameSettings.language(userDir(this))); }
         catch (java.io.IOException e) { android.util.Log.w("MewDroid", "names: " + e); }
         Intent i = new Intent(this, MewActivity.class);
         i.putExtra(PREF_RENDER_MODE, getRenderMode(prefs));
