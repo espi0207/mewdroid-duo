@@ -7,6 +7,9 @@
  * bytes unsigned, and sets eax only (the upper half of rax is zero, also for -1). */
 #include <stdint.h>
 #include <string.h>
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 
 uint32_t mew_memcmp(const void *a, const void *b, size_t n)
 {
@@ -32,6 +35,24 @@ static inline const uint8_t *str_bytes(const uint8_t *s)
     return ld64(s + 0x18) > 15 ? (const uint8_t *)(uintptr_t)ld64(s) : s;
 }
 
+/* One bit per byte of the group that is `v` (x86), or four (NEON has no movemask; narrowing by 4 bits gives a nibble each). */
+#if defined(__aarch64__)
+#define GROUP_BITS 4
+static inline uint64_t group_is(const uint8_t *g, uint8_t v)
+{
+    uint8x16_t e = vceqq_u8(vld1q_u8(g), vdupq_n_u8(v));
+    return vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(e), 4)), 0) & 0x1111111111111111ull;
+}
+#else
+#define GROUP_BITS 1
+static inline uint64_t group_is(const uint8_t *g, uint8_t v)
+{
+    uint64_t m = 0;
+    for (int i = 0; i < 16; i++) m |= (uint64_t)(g[i] == v) << i;
+    return m;
+}
+#endif
+
 uint64_t *mew_strmap_find(const uint8_t *map, uint64_t *ret, const uint8_t *key, uint64_t hash)
 {
     const uint8_t *ctrl = (const uint8_t *)(uintptr_t)ld64(map);
@@ -42,10 +63,8 @@ uint64_t *mew_strmap_find(const uint8_t *map, uint64_t *ret, const uint8_t *key,
     const uint8_t *kbytes = str_bytes(key);
     for (;;) {
         const uint8_t *g = ctrl + pos;
-        uint32_t hit = 0, empty = 0;
-        for (int i = 0; i < 16; i++) { hit |= (uint32_t)(g[i] == h2) << i; empty |= (uint32_t)(g[i] == 0x80) << i; }
-        for (; hit; hit &= hit - 1) {
-            uint64_t i = (pos + (uint64_t)__builtin_ctz(hit)) & mask;
+        for (uint64_t hit = group_is(g, h2); hit; hit &= hit - 1) {
+            uint64_t i = (pos + (uint64_t)(__builtin_ctzll(hit) / GROUP_BITS)) & mask;
             const uint8_t *s = slots + 40 * i;
             if (ld64(s + 0x10) != ksize) continue;
             if (ksize && memcmp(str_bytes(s), kbytes, ksize) != 0) continue;
@@ -53,7 +72,7 @@ uint64_t *mew_strmap_find(const uint8_t *map, uint64_t *ret, const uint8_t *key,
             ret[1] = (uint64_t)(uintptr_t)s;
             return ret;
         }
-        if (empty) {
+        if (group_is(g, 0x80)) {
             ret[0] = (uint64_t)(uintptr_t)(ctrl + mask);
             return ret;
         }

@@ -193,7 +193,7 @@ static int32_t se_dispatch_bridge(SeCpu *sc, uint64_t target)
 static int32_t w64_jit_eh_call(SeCpu *sc, uint64_t func_va, SeNtFn64 func)
 {
     es3_ehframe_t ef;
-    jmp_buf jb;
+    es3_jmp_buf jb;
     uint32_t saved_depth = sc->call_depth;
     uint64_t resume_pc = 0;
     CPU *cpu = (CPU *)sc->execution_context;
@@ -201,7 +201,7 @@ static int32_t w64_jit_eh_call(SeCpu *sc, uint64_t func_va, SeNtFn64 func)
     ef = (es3_ehframe_t){ .prev = *top, .jb = &jb, .func = func_va };       /* es3_eh_push */
     *top = &ef;
     for (;;) {
-        if (_setjmp(jb) == 0) {                     /* no signal mask: a system call per guest call otherwise */
+        if (es3_setjmp(jb) == 0) {
             int32_t rc = resume_pc ? w64_jit_step_raw(sc, resume_pc) : func(sc);
             /* Stay inside this EH frame across intra-function chunked tail transitions. */
             while (rc == SE_TAIL_PENDING && sc->error == SE_OK && w64_jit_in_same_func(func_va, sc->rip)) {

@@ -156,6 +156,8 @@ impl JitEngine {
 struct CallTable {
     lo: u64,
     slots: Box<[AtomicUsize]>,
+    /// The functions with C++ EH landing pads, whose entry in `slots` is `se_jit_eh_stub`. Zero for the rest.
+    eh: Box<[AtomicUsize]>,
 }
 static CALL_TABLE: OnceLock<CallTable> = OnceLock::new();
 
@@ -163,7 +165,11 @@ fn call_table_init(lo: u64, hi: u64) {
     CALL_TABLE.get_or_init(|| {
         let miss = memory::se_jit_miss_stub as *const () as usize;
         let n = ((hi - lo) as usize).div_ceil(16);
-        CallTable { lo, slots: (0..n).map(|_| AtomicUsize::new(miss)).collect() }
+        // Zeroed by the system, so only the pages in use take memory.
+        let eh = Box::into_raw(vec![0usize; n].into_boxed_slice()) as *mut [AtomicUsize];
+        // SAFETY: AtomicUsize has the size, alignment and bit validity of usize, and nobody else holds the box.
+        let eh = unsafe { Box::from_raw(eh) };
+        CallTable { lo, slots: (0..n).map(|_| AtomicUsize::new(miss)).collect(), eh }
     });
 }
 
@@ -172,9 +178,26 @@ pub(crate) fn call_table_set(target: u64, func: SeNtFn64, has_eh: bool) {
     if target < t.lo || (target - t.lo) % 16 != 0 {
         return;
     }
-    if let Some(s) = t.slots.get(((target - t.lo) / 16) as usize) {
+    let i = ((target - t.lo) / 16) as usize;
+    if let Some(s) = t.slots.get(i) {
+        t.eh[i].store(if has_eh { func as *const () as usize } else { 0 }, Ordering::Release);
         let p = if has_eh { memory::se_jit_eh_stub as *const () as usize } else { func as *const () as usize };
         s.store(p, Ordering::Release);
+    }
+}
+
+/// The translated function at `target`, if it has C++ EH landing pads and `call_table_set` knows it.
+#[inline(always)]
+pub(crate) fn eh_function(target: u64) -> Option<SeNtFn64> {
+    let t = CALL_TABLE.get()?;
+    let off = target.wrapping_sub(t.lo);
+    if off % 16 != 0 {
+        return None;
+    }
+    match t.eh.get((off / 16) as usize)?.load(Ordering::Acquire) {
+        0 => None,
+        // SAFETY: only `call_table_set` writes here, and it writes a SeNtFn64.
+        p => Some(unsafe { core::mem::transmute::<usize, SeNtFn64>(p) }),
     }
 }
 

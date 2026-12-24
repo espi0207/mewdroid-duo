@@ -479,7 +479,7 @@ static void EnterCriticalSection_(CPU *c)
     uint64_t cs = A(0);
     pthread_mutex_lock(cs_mutex(cs));
     wr32(cs + 0xC, rd32(cs + 0xC) + 1);
-    wr64(cs + 0x10, w64_thread_id());
+    wr64(cs + 0x10, c->hot ? c->hot->tid : w64_thread_id());
     RETV();
 }
 static void TryEnterCriticalSection_(CPU *c)
@@ -487,7 +487,7 @@ static void TryEnterCriticalSection_(CPU *c)
     uint64_t cs = A(0);
     if (pthread_mutex_trylock(cs_mutex(cs))) RET(0);
     wr32(cs + 0xC, rd32(cs + 0xC) + 1);
-    wr64(cs + 0x10, w64_thread_id());
+    wr64(cs + 0x10, c->hot ? c->hot->tid : w64_thread_id());
     RET(1);
 }
 static void LeaveCriticalSection_(CPU *c)

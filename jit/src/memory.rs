@@ -504,6 +504,9 @@ pub unsafe extern "C" fn se_jit_miss_stub(c: *mut SeCpu, target: u64) -> i32 {
 
 /// Call-table entry of a function with C++ EH landing pads.
 pub unsafe extern "C" fn se_jit_eh_stub(c: *mut SeCpu, target: u64) -> i32 {
+    if let Some(func) = crate::eh_function(target) {
+        return invoke_jit(c, target, func, true);
+    }
     nt_dispatch_one(c, target, 0, 0)
 }
 

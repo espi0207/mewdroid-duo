@@ -504,6 +504,7 @@ void w64_thread_attach(CPU *c)
     if (t_reg) { t_reg->c = c; t_reg->teb = teb; t_reg->slot = -1; t_reg->tid = tid; }
     t_hot.reg_slot = t_reg ? &t_reg->slot : NULL;
     t_hot.eh_top = es3_eh_top();
+    t_hot.tid = tid;
     c->hot = &t_hot;
     g_live_threads++;
     pthread_mutex_unlock(&g_slot_mu);

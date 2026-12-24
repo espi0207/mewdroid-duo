@@ -11,6 +11,9 @@
   - Cause: the translator turned the instructions that work on 4, 8 or 16 numbers at once into code that did them one by one. The game scales its pictures with them while it loads.
   - Fix: some 90 of them are now one or a few NEON instructions. Each one gives the same as an x86-64 processor in 99,888 runs with ordinary and extreme data, on a PC and on an AYN Thor. In a fight the difference is small, about 2 %.
   - The game is translated again the first time, about 25 s on an AYN Thor.
+- **A damaged save no longer closes the game.** Its slot says *Error*, as on PC, and the other two work. Before, the app closed on pressing *Play* in the title screen, every time, until you deleted the file.
+  - Cause: the game recovers from some errors with C++ exceptions, and the port could not read the tables that say where: they are in the format of Visual C++ 2019, and it only knew the one before. Any of those errors was the end.
+  - Now an exception does what it does on Windows: it finds who catches it, destroys what the functions in between had alive, and goes on from there.
 - **Half the CPU for the sound.** The two loops where the sound engine spends most of its time run on the host: 88 million cycles per second in the title screen instead of 175. The result is the same to the last bit.
 
 ## MewDroid Duo 0.5.2
