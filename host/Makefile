@@ -14,7 +14,8 @@ RFLAGS := -O1 -g -Wall -Wno-unused-function -Wno-unused-variable -fwrapv -fno-st
 
 GEN_SRC := $(sort $(wildcard $(GEN)/recomp_funcs_*.c)) $(GEN)/recomp_dispatch.c $(GEN)/recomp_imports.c
 GEN_OBJ := $(patsubst $(GEN)/%.c,$(OUT)/gen/%.o,$(GEN_SRC))
-RT_SRC  := $(sort $(wildcard $(ROOT)/runtime/src/*.c)) $(ROOT)/runtime/include/eh64.c $(ROOT)/host/main.c
+RT_SRC  := $(sort $(wildcard $(ROOT)/runtime/src/*.c)) $(ROOT)/runtime/include/eh64.c $(ROOT)/host/main.c \
+           $(patsubst %,$(ROOT)/third_party/libdeflate-1.25/lib/%.c,deflate_decompress zlib_decompress adler32 utils x86/cpu_features)
 RT_OBJ  := $(patsubst $(ROOT)/%.c,$(OUT)/rt/%.o,$(RT_SRC))
 
 all: $(OUT)/mewhost

@@ -20,6 +20,7 @@
 | [glslang](https://github.com/KhronosGroup/glslang) | 14.3.0 | BSD-3-Clause and others, see its `LICENSE.txt` |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) | vulkan-sdk-1.4.304.0 | Apache-2.0 |
 | [miniz](https://github.com/richgel999/miniz) | 3.0.2 | MIT |
+| [libdeflate](https://github.com/ebiggers/libdeflate) (its zlib reader) | 1.25 | MIT |
 | [stb_dxt](https://github.com/nothings/stb) | 6b5799b | MIT or public domain |
 | [bcdec](https://github.com/iOrange/bcdec) | 80859ed | MIT or Unlicense |
 | [iced-x86](https://github.com/icedland/iced) (`jit/`, Lazy JIT mode) | 1.22.0 | MIT |

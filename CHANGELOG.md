@@ -11,6 +11,9 @@
   - Cause: the translator turned the instructions that work on 4, 8 or 16 numbers at once into code that did them one by one. The game scales its pictures with them while it loads.
   - Fix: some 90 of them are now one or a few NEON instructions. Each one gives the same as an x86-64 processor in 99,888 runs with ordinary and extreme data, on a PC and on an AYN Thor. In a fight the difference is small, about 2 %.
   - The game is translated again the first time, about 25 s on an AYN Thor.
+- **And sooner again**: some 41 s after pressing Play instead of 56, both measured the same way, and a third less work in the first minute (50 thousand million cycles instead of 79, AYN Thor).
+  - The game's drawings are unpacked with [libdeflate](https://github.com/ebiggers/libdeflate) when they come whole. Anything it does not accept goes to miniz, as before (`tools/mew_inflate_test.c`).
+  - They are compressed for the GPU sixteen pixels at a time. Every block is the same as before, to the last bit: 24 million of ten kinds compared on the device (`tools/mew_dxt_test.c`).
 - **Earlier saves**, in *More options*: go back to a copy of a save.
   - The game makes copies by itself as you play, but on Android there was no way to use them. The list has the date, day, percentage and hours of each one. The app's own are there too: before importing a save, and before changing mods.
   - What the slot had is kept in the same list, so going back can be undone. A copy that cannot be read is shown as such and cannot be picked.

@@ -15,8 +15,9 @@
 #include "w64.h"
 #include "mew_build.h"
 #include <stddef.h>
-#define STB_DXT_IMPLEMENTATION
-#include "../../third_party/stb/stb_dxt.h"
+#include "../../third_party/libdeflate-1.25/libdeflate.h"
+#include "mew_inflate.h"
+#include "mew_dxt.h"
 
 void w64_add_override(uint64_t va, w64_fn fn, const char *name);
 
@@ -27,7 +28,7 @@ _Static_assert(offsetof(tinfl_decompressor, m_check_adler32) == 0x1c, "m_check_a
  *     mz_uint8 *pOut_buf_start, mz_uint8 *pOut_buf_next, size_t *pOut_buf_size, const mz_uint32 decomp_flags) */
 static void hle_tinfl_decompress(CPU *c)
 {
-    tinfl_status st = tinfl_decompress((tinfl_decompressor *)AP(0), (const mz_uint8 *)AP(1), (size_t *)AP(2),
+    tinfl_status st = mew_inflate((tinfl_decompressor *)AP(0), (const mz_uint8 *)AP(1), (size_t *)AP(2),
                                        (mz_uint8 *)AP(3), (mz_uint8 *)AP(4), (size_t *)AP(5), AU(6));
     RET((uint32_t)(int32_t)st);
 }
@@ -38,20 +39,7 @@ static void hle_tinfl_decompress(CPU *c)
  * previous call; the normal mode is used here. */
 static void hle_dxt5_image(CPU *c)
 {
-    uint8_t *dst = AP(0);
-    const uint8_t *src = AP(1);
-    int w = AI(2), h = AI(3);
-    if (h > 0) {
-        int bh = (h - 1) / 4 + 1, bw = w > 0 ? (w - 1) / 4 + 1 : 0;
-        size_t stride = (size_t)w * 4;
-        for (int by = 0; by < bh; by++)
-            for (int bx = 0; bx < bw; bx++) {
-                uint8_t blk[64];
-                const uint8_t *s = src + (size_t)by * 4 * stride + (size_t)bx * 16;
-                for (int r = 0; r < 4; r++) memcpy(blk + 16 * r, s + (size_t)r * stride, 16);
-                stb_compress_dxt_block(dst + (size_t)by * stride + (size_t)bx * 16, blk, 1, STB_DXT_NORMAL);
-            }
-    }
+    mew_dxt5_image(AP(0), AP(1), AI(2), AI(3));
     RETV();
 }
 

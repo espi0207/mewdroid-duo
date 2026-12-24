@@ -21,6 +21,7 @@ third_party/SDL3-*/
 third_party/glslang-*/
 third_party/SPIRV-Cross-*/
 third_party/miniz/
+third_party/libdeflate-*/
 third_party/stb/
 # android build outputs
 android/.gradle/

@@ -67,6 +67,9 @@ target_sources(main PRIVATE ${STEAM_SOURCES})
 set_source_files_properties(${STEAM_SOURCES} PROPERTIES COMPILE_DEFINITIONS
     "_GNU_SOURCE;STEAM_MEWDROID=1;TLS_CLASS=\"ch/plum/mewgenics/SteamTls\""
     INCLUDE_DIRECTORIES "${ST};${ST}/cm")
+# libdeflate, only what opens zlib streams (runtime/src/mew_inflate.h)
+set(LD ${ROOT}/third_party/libdeflate-1.25/lib)
+target_sources(main PRIVATE ${LD}/deflate_decompress.c ${LD}/zlib_decompress.c ${LD}/adler32.c ${LD}/utils.c ${LD}/arm/cpu_features.c)
 target_include_directories(main PRIVATE ${ROOT}/runtime/include ${ROOT}/runtime/src ${EXTRA_INC}
     ${ROOT}/third_party/glslang-14.3.0 ${ROOT}/third_party/SPIRV-Cross-vulkan-sdk-1.4.304.0)
 if(W64_LAZY_JIT)
