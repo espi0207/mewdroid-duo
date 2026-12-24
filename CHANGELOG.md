@@ -15,6 +15,9 @@
   - The game cuts all its drawings into triangles when it starts, with libtess2, a free library. That library is now compiled for ARM instead of translated. It gives the same triangles to the last bit: 24,000 random shapes, 13 million points, against the code of both versions of the game that the app knows (`tools/mew_tess_test.c`). In a version of the game with another libtess2 the app leaves it alone.
   - The game reads its data file 4 KB at a time, some 200,000 reads. They now come out of blocks of up to 256 KB read in one go (`w64_readahead.c`).
   - The game's small blocks of memory no longer come from Android's allocator, where the threads that load waited for each other (`w64_pool.c`).
+- **Fix: broken drawings on some Adreno GPUs, since 0.5.2**: portraits or items left blank, loose triangles, a different thing each time and until the game was closed.
+  - Cause: the fix of 0.5.2 for the stutters sends new shapes to the GPU through a small buffer, always the same one. By the rules of OpenGL that is right, but the driver of the AYN Thor (Adreno 740) copied some of them from the wrong place. A newer driver (Adreno 750, Galaxy S24 Ultra) does it well.
+  - Fix: a new small buffer each time, just as fast. Outside the game, on the AYN Thor: wrong bytes in 24 of 24 rounds before, in 0 of 24 now (`tools/gl_subcopy_test.c`).
 - **A damaged save no longer closes the game.** Its slot says *Error*, as on PC, and the other two work. Before, the app closed on pressing *Play* in the title screen, every time, until you deleted the file.
   - Cause: the game recovers from some errors with C++ exceptions, and the port could not read the tables that say where: they are in the format of Visual C++ 2019, and it only knew the one before. Any of those errors was the end.
   - Now an exception does what it does on Windows: it finds who catches it, destroys what the functions in between had alive, and goes on from there.

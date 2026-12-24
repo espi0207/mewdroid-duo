@@ -833,6 +833,9 @@ static void es_glBufferData(CPU *c)
  * something is drawn for the first time. Adreno's glBufferSubData copies the whole buffer if the GPU still uses it: 37 ms for
  * 160 bytes (OnePlus 12), a visible stutter every few seconds in the house. So large buffers are written through a small
  * staging buffer and a copy on the GPU, which keeps the order of GL commands and leaves the rest of the buffer alone.
+ * The staging buffer is a new one each time. 0.5.2 gave the same one a new store with glBufferData, which should do, but the
+ * driver of an Adreno 740 (676.53) then copies some of the pieces from the wrong store, and shapes stay broken until the game
+ * is closed; an Adreno 750 (762.48) does it right (tools/gl_subcopy_test.c).
  * Only on Adreno: not tried on other GPUs yet.
  * W64_SUBCOPY=<bytes>: smallest buffer it is used for, on any GPU (default 1 MB on Adreno, 0 = never). */
 static int es_is_adreno(void)
@@ -850,25 +853,27 @@ static void es_glBufferSubData(CPU *c)
     HOST(bind, "glBindBuffer", void (*)(uint32_t, uint32_t));
     HOST(data, "glBufferData", void (*)(uint32_t, intptr_t, const void *, uint32_t));
     HOST(copy, "glCopyBufferSubData", void (*)(uint32_t, uint32_t, intptr_t, intptr_t, intptr_t));
+    HOST(del, "glDeleteBuffers", void (*)(int32_t, const uint32_t *));
     HOST(get, "glGetIntegerv", void (*)(uint32_t, int32_t *));
     uint32_t tgt = AU(0);
     intptr_t off = (intptr_t)A(1), n = (intptr_t)A(2);
     const void *src = AP(3);
     static int64_t min = -1;
-    static uint32_t stage;
     if (min < 0) { const char *e = getenv("W64_SUBCOPY"); min = e ? atoll(e) : es_is_adreno() ? 1000000 : 0; }
     int64_t total = 0;
     if (min > 0 && n > 0 && src && (tgt == 0x8892 /* GL_ARRAY_BUFFER */ || tgt == 0x8893 /* GL_ELEMENT_ARRAY_BUFFER */) &&
-        size_of && gen && bind && data && copy && get)
+        size_of && gen && bind && data && copy && del && get)
         size_of(tgt, 0x8764 /* GL_BUFFER_SIZE */, &total);
     if (total < min || total <= 0 || off < 0 || off + n > total) { p(tgt, off, n, src); RETV(); }
     int32_t old = 0;
     get(0x8F36 /* GL_COPY_READ_BUFFER_BINDING */, &old);
-    if (!stage) gen(1, &stage);
+    uint32_t stage = 0;
+    gen(1, &stage);
     bind(0x8F36, stage);
-    data(0x8F36, n, src, 0x88E0 /* GL_STREAM_DRAW: a new store each time, never one the GPU still reads */);
+    data(0x8F36, n, src, 0x88E0 /* GL_STREAM_DRAW */);
     copy(0x8F36, tgt, 0, off, n);
     bind(0x8F36, (uint32_t)old);
+    del(1, &stage);                 /* the driver keeps it until the copy is done */
     RETV();
 }
 
