@@ -15,6 +15,12 @@ und stabile 30 fps im eigenen Zug: Auf einem AYN Thor mit dem niedrigsten CPU-Pr
 Die PC-Version von **Mewgenics** als native Android-App (arm64) auf einer eigenen kleinen
 Win64-Laufzeit mit SDL3 und OpenGL ES – kein Emulator, kein Wine, kein Box64.
 
+Neu dabei, wenn du möchtest:
+- **Deine Erfolge auf deinem Steam-Konto:** Du bestätigst einen Code in der Steam-App und tippst dein Passwort nie ein.
+- **Mods direkt im Startmenü:** eine Bibliothek mit dem, was auf [GameBanana](https://gamebanana.com) veröffentlicht ist, mit dem
+  Namen der Autoren; Mods aus einer ZIP-Datei; ausschalten oder entfernen. Bevor du mit anderen Mods spielst, werden deine
+  Spielstände kopiert.
+
 Zwei Modi werden unterstützt:
 - **Clean-Room Lazy JIT (`--lazy`, Standard / empfohlen, die APK in den Releases):** Ein kleiner Übersetzer in Rust
   (`iced-x86` + **Cranelift**) macht aus **deiner eigenen** `Mewgenics.exe` auf dem Gerät ARM64-Code. Das ganze Spiel
@@ -108,6 +114,9 @@ manche Hersteller Vordergrund-Apps über rund 4 GB anonymem Speicher beenden. Sp
 `Android/data/io.github.espi0207.mewdroidduo/files/user/` und lassen sich direkt im Launcher vom PC importieren
 (`steamcampaign01..03.sav`) oder wieder exportieren.
 
+Die App nutzt das Internet nur für die Mod-Bibliothek, solange sie offen ist, und für dein Steam-Konto, falls du dich anmeldest.
+Der Schlüssel, den Steam ihr gibt, wird mit dem Keystore deines Geräts verschlüsselt, landet in keiner Sicherung und geht nur an Steam.
+
 ## Wie es funktioniert
 
 - **Ausführung (Lazy JIT oder AOT):**
@@ -121,7 +130,7 @@ manche Hersteller Vordergrund-Apps über rund 4 GB anonymem Speicher beenden. Sp
     direkte Aufrufe und halten die Register für die Geschwindigkeit in lokalen Variablen.
 - **Laufzeit** (`runtime/src`): PE-Lader an der bevorzugten Basisadresse, TEB/PEB/TLS, der Teil von
   kernel32, den CRT und Spiel nutzen, Win32-GUI-Stubs, Steam-API-Stubs (auf Android gibt es kein
-  Steam), Win64-Varargs-printf, Host-Ersatz für die heißesten Bibliotheksroutinen (miniz, stb_dxt).
+  Steam; wer sich anmeldet, bekommt die Erfolge über `android/native/steam/` auf sein Konto), Win64-Varargs-printf, Host-Ersatz für die heißesten Bibliotheksroutinen (miniz, stb_dxt).
 - **SDL**: Das Spiel bindet SDL 3.2.12 statisch *mit dynapi* ein; die Laufzeit beantwortet
   `SDL_DYNAPI_entry` und füllt die Sprungtabelle mit Thunks auf das echte SDL3 unter Android.
 - **OpenGL → GLES**: 3.293 generierte GL-Thunks (Khronos `gl.xml`); GLSL-150-Shader werden zur
