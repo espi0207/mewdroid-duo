@@ -4,6 +4,7 @@
  * TLS/FLS, SLists, thread pool work, time.
  */
 #define _GNU_SOURCE
+#include "w64_pool.h"
 #include "w64.h"
 #include <errno.h>
 #include <pthread.h>
@@ -67,34 +68,40 @@ static uint64_t g_warm_bytes;
 
 static int arena_on(void)
 {
-    if (g_arena_state) return g_arena_state > 0;
+    int st = __atomic_load_n(&g_arena_state, __ATOMIC_ACQUIRE);
+    if (st) return st > 0;
     pthread_mutex_lock(&g_arena_mu);
-    if (!g_arena_state) {
+    if (!(st = g_arena_state)) {
         const char *e = getenv("W64_LOWMEM");
 #ifdef __ANDROID__
         int want = !e || atoi(e) != 0;
 #else
         int want = e && atoi(e) != 0;
 #endif
-        g_arena_state = -1;
+        st = -1;
         if (want) {
             int fd = (int)syscall(__NR_memfd_create, "w64heap", 0u);
             if (fd >= 0 && ftruncate(fd, (off_t)ARENA) == 0) {
                 void *b = mmap(NULL, ARENA, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_NORESERVE, fd, 0);
                 if (b != MAP_FAILED) {
-                    g_arena = b; g_arena_fd = fd; g_arena_state = 1;
+                    __atomic_store_n(&g_arena, (uint8_t *)b, __ATOMIC_RELAXED); g_arena_fd = fd; st = 1;
                     g_capfree = 1024; g_free = malloc(sizeof *g_free * (size_t)g_capfree);
                     g_free[0].start = 0; g_free[0].len = ARENA / GRAN; g_nfree = 1;
                     w64_log("[lowmem] big allocations (>= %u KB) in a %llu GB memfd arena", BIG_MIN >> 10, (unsigned long long)(ARENA >> 30));
                 }
             }
-            if (g_arena_state < 0) w64_log("[lowmem] memfd arena unavailable (%s)", strerror(errno));
+            if (st < 0) w64_log("[lowmem] memfd arena unavailable (%s)", strerror(errno));
         }
+        __atomic_store_n(&g_arena_state, st, __ATOMIC_RELEASE);      /* last: whoever sees it on sees the rest ready too */
     }
     pthread_mutex_unlock(&g_arena_mu);
-    return g_arena_state > 0;
+    return st > 0;
 }
-static int in_arena(const void *p) { return g_arena && (const uint8_t *)p >= g_arena && (const uint8_t *)p < g_arena + ARENA; }
+static int in_arena(const void *p)
+{
+    const uint8_t *a = __atomic_load_n(&g_arena, __ATOMIC_RELAXED);
+    return a && (const uint8_t *)p >= a && (const uint8_t *)p < a + ARENA;
+}
 static void arena_put_free_locked(uint64_t st, uint64_t len)
 {
     int i = 0;
@@ -170,15 +177,20 @@ static void arena_free(void *p, size_t bytes)
 }
 uint64_t w64_arena_live(void) { return g_arena_live; }
 
+#define IN_POOL(n) ((n) <= QUAR_MAX_BLOCK && HCLS(n) < POOL_CLASSES)       /* always from w64_pool.c, never malloc */
+_Static_assert(POOL_BLOCK(7) == HBLK((size_t)7 << 4) && POOL_BLOCK(POOL_CLASSES - 1) == HBLK((size_t)(POOL_CLASSES - 1) << 4), "the same block sizes");
 static void *tcache_get(size_t cls);
+static void *pool_alloc(size_t cls, int *fresh);
 static void *heap_alloc(size_t n, int zero)
 {
     if (n <= QUAR_MAX_BLOCK) {
+        int fresh = 0;
         uint8_t *t = tcache_get(HCLS(n));
+        if (!t && IN_POOL(n) && !(t = pool_alloc(HCLS(n), &fresh))) return NULL;
         if (t) {
             memcpy(t, &n, sizeof n);
             memset(t + 8, 0, 8);
-            if (zero) memset(t + HHDR, 0, n);
+            if (zero && !fresh) memset(t + HHDR, 0, n);
             return t + HHDR;
         }
     }
@@ -227,7 +239,8 @@ void w64_live_dump(void)
  * caches vector begin/end pointers across virtual callbacks which reallocate the vector. */
 /* Blocks that leave the ring go to the thread's own cache (tcache), sorted by size class, and the next request of
  * that size takes one from there: no allocator lock, no Scudo header check. malloc and free were ~12 % of the game
- * thread in a fight (simpleperf, Thor), half of it inside Scudo. What does not fit goes back to Scudo. */
+ * thread in a fight (simpleperf, Thor), half of it inside Scudo. What does not fit goes to w64_pool.c, or back to Scudo
+ * the blocks that are too big for that. */
 #define QUAR_SLOTS     512
 #define QUAR_MAX_BYTES (1024u * 1024u)
 #define TC_CLASSES     (QUAR_MAX_BLOCK / 16 + 1)
@@ -240,39 +253,79 @@ void w64_live_dump(void)
 struct quar {
     void *raw[QUAR_SLOTS]; uint16_t cls[QUAR_SLOTS]; int head, cnt; size_t total;
     size_t tc_total; uint8_t tc_n[TC_CLASSES]; void *tc[TC_CLASSES][TC_SLOTS];
+    struct pool_piece piece;
 };
 #define CLS_BLK(c) HBLK((size_t)(c) << 4)
 static __thread struct quar *t_quar;
 static pthread_key_t g_quar_key;
 static pthread_once_t g_quar_once = PTHREAD_ONCE_INIT;
+/* a block that leaves the ring: to the thread's cache or, if that is full, to everybody's */
+static void tcache_put(struct quar *q, void *old, size_t oc)
+{
+    if (oc < POOL_CLASSES) {
+        if (q->tc_n[oc] == TC_SLOTS) {
+            q->tc_n[oc] -= POOL_BATCH;
+            w64_pool_give(oc, q->tc[oc] + q->tc_n[oc], POOL_BATCH);
+        }
+        q->tc[oc][q->tc_n[oc]++] = old;
+        return;
+    }
+    size_t ob = CLS_BLK(oc);
+    if (q->tc_n[oc] < TC_SLOTS && q->tc_total + ob <= TC_MAX_BYTES) { q->tc[oc][q->tc_n[oc]++] = old; q->tc_total += ob; }
+    else free(old);
+}
+
 static void quar_drop(void *p)
 {
     struct quar *q = p;
-    for (int k = 0; k < q->cnt; k++) free(q->raw[(q->head + k) % QUAR_SLOTS]);
-    for (size_t c = 0; c < TC_CLASSES; c++) for (int k = 0; k < q->tc_n[c]; k++) free(q->tc[c][k]);
+    for (int k = 0; k < q->cnt; k++) { int i = (q->head + k) % QUAR_SLOTS; tcache_put(q, q->raw[i], q->cls[i]); }
+    for (size_t c = 0; c < TC_CLASSES; c++) {
+        if (c < POOL_CLASSES) w64_pool_give(c, q->tc[c], q->tc_n[c]);
+        else for (int k = 0; k < q->tc_n[c]; k++) free(q->tc[c][k]);
+    }
+    w64_pool_end(&q->piece);
     if (t_quar == q) t_quar = NULL;
     free(q);
 }
 static void quar_key_init(void) { pthread_key_create(&g_quar_key, quar_drop); }
 
+static struct quar *quar_mine(void)
+{
+    struct quar *q = t_quar;
+    if (q) return q;
+    pthread_once(&g_quar_once, quar_key_init);
+    if (!(q = calloc(1, sizeof *q))) return NULL;
+    t_quar = q;
+    pthread_setspecific(g_quar_key, q);
+    return q;
+}
+
 static void *tcache_get(size_t cls)
 {
     struct quar *q = t_quar;
     if (!q || !q->tc_n[cls]) return NULL;
-    q->tc_total -= CLS_BLK(cls);
+    if (cls >= POOL_CLASSES) q->tc_total -= CLS_BLK(cls);
     return q->tc[cls][--q->tc_n[cls]];
+}
+
+/* tcache_get had none: a few that other threads have freed, or a new one */
+static void *pool_alloc(size_t cls, int *fresh)
+{
+    struct quar *q = quar_mine();
+    if (!q) return NULL;
+    int n = w64_pool_take(cls, q->tc[cls]);
+    if (n) {
+        q->tc_n[cls] = (uint8_t)(n - 1);
+        return q->tc[cls][n - 1];
+    }
+    *fresh = 1;
+    return w64_pool_cut(&q->piece, cls);
 }
 
 static void quar_free_small(void *raw, size_t cls)
 {
-    struct quar *q = t_quar;
-    if (!q) {
-        pthread_once(&g_quar_once, quar_key_init);
-        q = calloc(1, sizeof *q);
-        if (!q) { free(raw); return; }
-        t_quar = q;
-        pthread_setspecific(g_quar_key, q);
-    }
+    struct quar *q = quar_mine();
+    if (!q) { if (cls < POOL_CLASSES) w64_pool_give(cls, &raw, 1); else free(raw); return; }
     size_t bytes = CLS_BLK(cls);
     while (q->cnt > 0 && (q->cnt >= QUAR_SLOTS || q->total + bytes > QUAR_MAX_BYTES)) {
         void *old = q->raw[q->head];
@@ -280,8 +333,7 @@ static void quar_free_small(void *raw, size_t cls)
         q->total -= ob;
         q->head = (q->head + 1) % QUAR_SLOTS;
         q->cnt--;
-        if (q->tc_n[oc] < TC_SLOTS && q->tc_total + ob <= TC_MAX_BYTES) { q->tc[oc][q->tc_n[oc]++] = old; q->tc_total += ob; }
-        else free(old);
+        tcache_put(q, old, oc);
     }
     int tail = (q->head + q->cnt) % QUAR_SLOTS;
     q->raw[tail] = raw;
@@ -308,7 +360,7 @@ static void *heap_realloc(void *q, size_t n, int zero)
         if (zero && n > old) memset((uint8_t *)q + old, 0, n - old);
         return q;
     }
-    if (in_arena(q) || (n >= BIG_MIN && arena_on()) || (old <= QUAR_MAX_BLOCK && n > old)) {
+    if (in_arena(q) || (n >= BIG_MIN && arena_on()) || (old <= QUAR_MAX_BLOCK && n > old) || IN_POOL(old) || IN_POOL(n)) {
         uint8_t *nq = heap_alloc(n, zero);
         if (!nq) return NULL;
         memcpy(nq - 8, (uint8_t *)q - 8, 8);                    /* keep the caller tag */
