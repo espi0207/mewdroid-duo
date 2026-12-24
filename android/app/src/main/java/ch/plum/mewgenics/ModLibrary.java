@@ -179,16 +179,29 @@ final class ModLibrary {
         } finally { ModZip.wipe(work); }
     }
 
-    /** `zip` opened beside it and put in its folder; one with the same mark is replaced, and comes back if anything fails. */
+    /** `zip` opened beside it and put in its folder. */
     static String place(File mods, File zip, String name, String mark, ModZip.Progress p) throws IOException {
-        File out = new File(zip.getParentFile(), "open"), old = new File(zip.getParentFile(), "old");
-        ModZip.open(zip, out, p);
-        File mod = ModZip.mod(out, 3), to = Mods.withMark(mods, mark);
-        if (to == null) to = new File(mods, ModZip.folder(name) + "_" + mark);
+        File out = new File(zip.getParentFile(), "open");
+        boolean windows = ModZip.open(zip, out, p);
+        try { return put(mods, zip.getParentFile(), ModZip.mod(out, 7), name, mark); }
+        catch (ModZip.Bad e) { throw windows && e.why == ModZip.Bad.Why.NOT_A_MOD ? new ModZip.Bad(ModZip.Bad.Why.PROGRAM, "only a program") : e; }
+    }
+
+    /** A mod already opened, into the mods folder in one move; one with the same mark is replaced, and comes back if anything fails. */
+    static String put(File mods, File work, File mod, String name, String mark) throws IOException {
+        File old = new File(work, "old"), to = Mods.withMark(mods, mark);
+        ModZip.wipe(old);
+        String f = ModZip.folder(name);
+        // a name in letters that a folder cannot have here: something of its own, or two of them would be the same one
+        if (name.codePoints().anyMatch(x -> x > 0x24f && Character.isLetter(x))) f += String.format(Locale.ROOT, "-%08x", name.hashCode());
+        if (to == null) to = new File(mods, f + "_" + mark);
+        File off = new File(mods, "_" + to.getName());                                      // the same one, turned off: it is replaced and stays off
+        if (!to.exists() && off.isDirectory()) to = off;
         try (OutputStream o = new FileOutputStream(new File(mod, Mods.NAME))) { o.write(name.getBytes("UTF-8")); }
         if (!mods.isDirectory() && !mods.mkdirs()) throw new IOException("mods");
         if (to.exists() && !to.renameTo(old)) throw new IOException(to.getName());
         if (!mod.renameTo(to)) { if (old.exists()) old.renameTo(to); throw new IOException(to.getName()); }
+        ModZip.wipe(old);
         return to.getName();
     }
 }

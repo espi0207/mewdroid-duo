@@ -146,6 +146,14 @@
     <string name="lib_page">Seite ansehen</string>
     <string name="lib_install">Hinzufügen</string>
     <string name="lib_update">Erneut laden</string>
+    <string name="nexus_help">Dort gibt es die meisten Mods. Lade einen als ZIP herunter und öffne ihn mit MewDroid Duo, oder komm zurück und tippe auf ZIP hinzufügen. Mods, die ein Windows-Programm brauchen, laufen hier nicht.</string>
+    <string name="mod_sent">Diesen Mod zum Spiel hinzufügen? Nimm nur Mods aus Quellen, denen du vertraust.</string>
+    <string name="mod_no_game">Importiere zuerst das Spiel und öffne den Mod dann noch einmal.</string>
+    <string name="mods_which">Welche davon?</string>
+    <string name="mods_which_help">Diese Datei enthält mehrere Mods. Sie können zusammengehören oder Versionen desselben sein: Das steht auf der Seite, von der du sie hast.</string>
+    <string name="mod_program">Nicht hinzugefügt: Er braucht ein Windows-Programm, und das läuft hier nicht.</string>
+    <string name="mod_part">Er enthält auch ein Windows-Programm, das hier nicht läuft. Ein Teil davon funktioniert vielleicht nicht.</string>
+    <string name="mod_other_kind">Nicht hinzugefügt: Das ist eine RAR- oder 7z-Datei. Entpacke sie, mache aus dem Inhalt ein ZIP und füge dieses hinzu.</string>
     <string name="btn_add_zip">ZIP hinzufügen</string>
     <string name="mod_unsafe">Nicht hinzugefügt: Einige Namen in der Datei wollen aus ihrem Ordner heraus oder gehen hier nicht.</string>
     <string name="mod_big">Nicht hinzugefügt: zu groß, oder es fehlt der Platz.</string>

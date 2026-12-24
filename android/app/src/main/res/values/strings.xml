@@ -146,6 +146,14 @@
     <string name="lib_page">See its page</string>
     <string name="lib_install">Add</string>
     <string name="lib_update">Download again</string>
+    <string name="nexus_help">Most mods are there. Download one as a ZIP and open it with MewDroid Duo, or come back and tap Add a ZIP. Those that need a Windows program do not work here.</string>
+    <string name="mod_sent">Add this mod to the game? Only add mods from places you trust.</string>
+    <string name="mod_no_game">Import the game first, and then open the mod again.</string>
+    <string name="mods_which">Which ones?</string>
+    <string name="mods_which_help">This file brings several mods. They may go together or be versions of the same one: the page you got it from says so.</string>
+    <string name="mod_program">Not added: it works with a program for Windows, and that cannot run here.</string>
+    <string name="mod_part">It also brings a program for Windows, which cannot run here, so some of it may not work.</string>
+    <string name="mod_other_kind">Not added: it is a RAR or 7z file. Unpack it, make a ZIP with what is inside and add that one.</string>
     <string name="btn_add_zip">Add a ZIP</string>
     <string name="mod_unsafe">Not added: some names in the file try to leave its folder, or cannot be used here.</string>
     <string name="mod_big">Not added: it is too big, or there is no room for it.</string>

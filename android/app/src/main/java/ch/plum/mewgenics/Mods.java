@@ -32,7 +32,11 @@ final class Mods {
         /** Where it came from: "gb123" for number 123 of the library, "zip" for a file, or nothing. */
         String mark() { return dir.getName().replaceFirst("^.*_", ""); }
     }
-    static final class Result { final boolean ok; final String message; Result(boolean ok, String m) { this.ok = ok; message = m; } }
+    static final class Result {
+        final boolean ok; final String message; final Pack pack;
+        Result(boolean ok, String m) { this.ok = ok; message = m; pack = null; }
+        Result(Pack p) { ok = true; message = ""; pack = p; }
+    }
     interface Progress { void at(String name, int percent); }
 
     static File folder(Context c) { return new File(Launcher.gameDir(c), "mods"); }
@@ -87,6 +91,8 @@ final class Mods {
         switch (((ModZip.Bad) e).why) {
             case NAME: return new Result(false, c.getString(R.string.mod_unsafe));
             case BIG: return new Result(false, c.getString(R.string.mod_big));
+            case PROGRAM: return new Result(false, c.getString(R.string.mod_program));
+            case OTHER_KIND: return new Result(false, c.getString(R.string.mod_other_kind));
             case NOT_A_MOD: return new Result(false, c.getString(R.string.mod_zip_bad));
             default: return new Result(false, c.getString(R.string.mod_broken));
         }
@@ -99,24 +105,58 @@ final class Mods {
         } catch (IOException e) { return fault(c, e); }
     }
 
+    /** A pack already opened that brings more than one mod: which of them go in is for the player to say. */
+    static final class Pack { File work; List<File> in; boolean windows; }
+
+    private static File work(Context c) { return new File(Launcher.gameDir(c), ".mod-zip"); }
+    static void forget(Context c) { ModZip.wipe(work(c)); }
+
     static Result fromZip(Context c, Uri from, Progress p) {
-        File work = new File(Launcher.gameDir(c), ".mod-zip");
+        File work = work(c);
         ModZip.wipe(work);
+        boolean kept = false;
         try (InputStream in = c.getContentResolver().openInputStream(from)) {
             if (in == null || !work.mkdirs()) return new Result(false, c.getString(R.string.mod_broken));
-            String name = ModLibrary.words(SaveManager.displayName(c.getContentResolver(), from).replaceFirst("(?i)\\.zip$", ""), 70);
-            File zip = new File(work, "mod.zip");
+            String said = ModLibrary.words(ModZip.title(SaveManager.displayName(c.getContentResolver(), from)), 70), name = said.isEmpty() ? "mod" : said;
+            File zip = new File(work, "mod.zip"), out = new File(work, "open");
             try (OutputStream o = new FileOutputStream(zip)) {
                 byte[] b = new byte[1 << 16];
                 long n = 0;
                 for (int k; (k = in.read(b)) > 0; ) { if ((n += k) > ModLibrary.MAX_FILE) throw new ModZip.Bad(ModZip.Bad.Why.BIG, "too much"); o.write(b, 0, k); }
             }
-            ModLibrary.place(folder(c), zip, name, "zip", (d, all) -> p.at(name, all > 0 ? (int) (d * 99 / all) : 0));
-            return new Result(true, c.getString(R.string.mod_added, name));
+            Pack k = new Pack();
+            k.work = work;
+            k.windows = ModZip.open(zip, out, (d, all) -> p.at(name, all > 0 ? (int) (d * 99 / all) : 0));
+            zip.delete();
+            try { k.in = ModZip.mods(out); }
+            catch (ModZip.Bad e) { throw k.windows ? new ModZip.Bad(ModZip.Bad.Why.PROGRAM, "only a program") : e; }
+            if (k.in.size() > 1) { kept = true; return new Result(k); }
+            ModLibrary.put(folder(c), work, k.in.get(0), name, "zip");
+            return added(c, name, k.windows);
         } catch (ModZip.Bad e) { return fault(c, e);
         } catch (IOException | RuntimeException e) { android.util.Log.w("MewDroid", "zip", e); return new Result(false, c.getString(R.string.mod_broken));
-        } finally { ModZip.wipe(work); }
+        } finally { if (!kept) ModZip.wipe(work); }
     }
+
+    private static Result added(Context c, String names, boolean windows) {
+        String s = c.getString(R.string.mod_added, names);
+        return new Result(!windows, windows ? s + ". " + c.getString(R.string.mod_part) : s);
+    }
+
+    /** The ones chosen of a pack, each in its folder; the rest are deleted. */
+    static Result keep(Context c, Pack k, List<File> chosen) {
+        StringBuilder names = new StringBuilder();
+        try {
+            for (File m : chosen) {
+                String n = title(m);
+                ModLibrary.put(folder(c), k.work, m, n, "zip");
+                names.append(names.length() > 0 ? ", " : "").append(n);
+            }
+            return added(c, ModLibrary.words(names.toString(), 160), k.windows);
+        } catch (IOException e) { android.util.Log.w("MewDroid", "pack", e); return new Result(false, c.getString(R.string.mod_broken));
+        } finally { ModZip.wipe(k.work); }
+    }
+    static String title(File m) { String n = ModLibrary.words(m.getName().replace('_', ' '), 70); return n.isEmpty() ? "mod" : n; }
 
     /** Out of the way in one move and only then deleted: a mod is never left by halves. */
     static Result remove(Context c, Mod m) {

@@ -121,7 +121,7 @@ public class Launcher extends Activity {
         userDir(this).mkdirs();
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        if (b == null && prefs.getBoolean(PREF_SKIP_MENU, false) && !ACTION_OPTIONS.equals(getIntent().getAction())
+        if (b == null && prefs.getBoolean(PREF_SKIP_MENU, false) && sentMod() == null && !ACTION_OPTIONS.equals(getIntent().getAction())
                 && GameImporter.installed(gameDir(this)) && !Prepare.running() && !Prepare.needed(this)) {
             startGame();
             finish();
@@ -159,6 +159,42 @@ public class Launcher extends Activity {
         show(b == null ? PAGE_MAIN : b.getInt("page", PAGE_MAIN));
         refresh();
         if (play.isEnabled()) play.requestFocus();
+        if (b == null && sentMod() != null) askSent(sentMod());
+    }
+
+    /** A pack that another app opens with this one, or shares with it: the browser, the list of downloads or a file manager. */
+    @SuppressWarnings("deprecation")
+    private Uri sentMod() {
+        Intent i = getIntent();
+        Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : null;
+        return u != null && "content".equals(u.getScheme()) ? u : null;                    // never a path: it could be one of this app's own files
+    }
+
+    private void askSent(Uri u) {
+        if (!GameImporter.installed(gameDir(this))) { say(getString(R.string.mod_no_game), true); return; }
+        show(PAGE_MODS);
+        String n = ModLibrary.words(ModZip.title(SaveManager.displayName(getContentResolver(), u)), 70);
+        ask(new AlertDialog.Builder(this).setTitle(n.isEmpty() ? getString(R.string.row_mods) : n).setMessage(R.string.mod_sent)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.lib_install, (d, w) -> modWork(q -> Mods.fromZip(this, u, q))));
+    }
+
+    /** One pack with several mods: the player says which. None is chosen beforehand, as they may be versions of the same one. */
+    private void askWhich(Mods.Pack k) {
+        LinearLayout l = column();
+        l.setPadding(dp(8), 0, dp(8), 0);
+        l.addView(note(getString(R.string.mods_which_help)));
+        java.util.Set<java.io.File> on = new java.util.LinkedHashSet<>();
+        for (java.io.File m : k.in) {
+            Switch s = modSwitch(false);
+            l.addView(row(Mods.title(m), null, s, v -> { s.setChecked(!s.isChecked()); if (s.isChecked()) on.add(m); else on.remove(m); }));
+        }
+        ScrollView v = new ScrollView(this);
+        v.addView(l);
+        Runnable no = () -> { Context c = getApplicationContext(); new Thread(() -> Mods.forget(c), "mods").start(); };
+        ask(new AlertDialog.Builder(this).setTitle(R.string.mods_which).setView(v).setOnCancelListener(d -> no.run())
+                .setNegativeButton(R.string.btn_cancel, (d, w) -> no.run())
+                .setPositiveButton(R.string.lib_install, (d, w) -> { if (on.isEmpty()) no.run(); else modWork(q -> Mods.keep(this, k, new java.util.ArrayList<>(on))); }));
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -660,17 +696,24 @@ public class Launcher extends Activity {
 
     // ---------------------------------------------------------------- mods
 
+    /** A switch that only shows: the whole row is what is touched. */
+    private Switch modSwitch(boolean on) {
+        Switch s = new Switch(this);
+        s.setChecked(on);
+        s.setClickable(false);
+        s.setFocusable(false);
+        s.setThumbTintList(new ColorStateList(new int[][] { { android.R.attr.state_checked }, { } }, new int[] { BRASS, SMOKE }));
+        s.setTrackTintList(new ColorStateList(new int[][] { { android.R.attr.state_checked }, { } }, new int[] { BRASS_DARK, LINE }));
+        return s;
+    }
+
     private LinearLayout modsPage() {
         LinearLayout p = subPage(R.string.row_mods);
         java.util.List<Mods.Mod> mods = Mods.all(this);
         p.addView(row(getString(R.string.lib_title), getString(R.string.lib_help), arrow(0), v -> show(PAGE_LIBRARY)));
+        p.addView(row("Nexus Mods", getString(R.string.nexus_help), arrow(0), v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(NEXUS))); } catch (android.content.ActivityNotFoundException e) { say(NEXUS, false); } }));
         for (Mods.Mod m : mods) {
-            android.widget.Switch s = new android.widget.Switch(this);
-            s.setChecked(m.on());
-            s.setClickable(false);
-            s.setFocusable(false);
-            s.setThumbTintList(new ColorStateList(new int[][] { { android.R.attr.state_checked }, { } }, new int[] { BRASS, SMOKE }));
-            s.setTrackTintList(new ColorStateList(new int[][] { { android.R.attr.state_checked }, { } }, new int[] { BRASS_DARK, LINE }));
+            Switch s = modSwitch(m.on());
             p.addView(row(m.name, null, s, v -> { if (modBusy) return; if (Mods.turn(m, !m.on())) s.setChecked(m.on()); else say(getString(R.string.mod_stays, m.name), true); }));
         }
         p.addView(note(getString(mods.isEmpty() ? R.string.mods_empty : R.string.mods_saves)));
@@ -688,6 +731,7 @@ public class Launcher extends Activity {
                         .setPositiveButton(R.string.mods_remove_yes, (e, w) -> modWork(q -> Mods.remove(this, mods.get(i)))))));
     }
 
+    private static final String NEXUS = "https://www.nexusmods.com/games/mewgenics/mods";
     private static boolean modBusy;                       // it outlives a rotation
     private interface ModWork { Mods.Result run(Mods.Progress p); }
 
@@ -715,6 +759,7 @@ public class Launcher extends Activity {
                 refresh();
                 show(page);
                 say(r.message, !r.ok);
+                if (r.pack != null) askWhich(r.pack);
             });
         }, "mods").start();
     }

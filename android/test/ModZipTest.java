@@ -32,6 +32,16 @@ public final class ModZipTest {
         }
         bad(ModZip.Bad.Why.NAME, zip("data/a.gon", "m", "A.lua", "1", "a.lua", "2")); bad(ModZip.Bad.Why.NOT_A_MOD, zip("readme.txt", "m"));
         bad(ModZip.Bad.Why.NAME, zip("data/a.gon", "m", "a", "1", "a/b", "2"));
+        /* as they come from Nexus Mods: "Data", several in one, a program beside it, other kinds of file */
+        File many = new File(dir, "many"); yes(!ModZip.open(zip("P/Paladin Class/Data/classes/a.gon.append", "m", "P/Paladin Unlocker/data/b.gon.patch", "m", "P/preview.png", "x", "__MACOSX/P/data/c", "x"), many, null), "no program");
+        java.util.List<File> two = ModZip.mods(many); yes(two.size() == 2 && two.get(0).getName().equals("Paladin Class") && two.get(1).getName().equals("Paladin Unlocker"), "several: " + two);
+        File deep = new File(dir, "deep"); ModZip.open(zip("L/fomod/files/one.0/L1/data/a.gon", "m", "L/fomod/files/two.1/L2/data/a.gon", "m"), deep, null); yes(ModZip.mods(deep).size() == 2, "deep");
+        File nest = new File(dir, "nest"); ModZip.open(zip("base/data/a.gon", "m", "base/devtools/data/a.gon", "m"), nest, null); yes(ModZip.mods(nest).size() == 1, "one inside another");
+        File dll = new File(dir, "dll"); yes(ModZip.open(zip("W/BiggerWallet.dll", "m", "W/description.json", "{}"), dll, null), "program not seen"); try { ModZip.mods(dll); throw new AssertionError("a mod?"); } catch (ModZip.Bad e) { yes(e.why == ModZip.Bad.Why.NOT_A_MOD, "" + e); }
+        Files.write(new File(dir, "r.zip").toPath(), "Rar!\032\007 and more".getBytes("ISO-8859-1")); bad(ModZip.Bad.Why.OTHER_KIND, new File(dir, "r.zip"));
+        Files.write(new File(dir, "7.zip").toPath(), "7z\274\257'\034 and more".getBytes("ISO-8859-1")); bad(ModZip.Bad.Why.OTHER_KIND, new File(dir, "7.zip"));
+        String[][] t = { { "Reroll-31-1-0-1771204323.zip", "Reroll" }, { "(RECOMMENDED) Show Set Bonuses - Minimal-44-0-1-1-1771319472.zip", "(RECOMMENDED) Show Set Bonuses - Minimal" }, { "Rerollx99-31-2-1774831032 (1).zip", "Rerollx99" }, { "my-mod-2.zip", "my-mod-2" }, { "x.RAR", "x" }, { "", "" } };
+        for (String[] x : t) yes(ModZip.title(x[0]).equals(x[1]), x[0] + " -> " + ModZip.title(x[0]));
         Files.write(new File(dir, "no.zip").toPath(), "not a zip".getBytes()); bad(ModZip.Bad.Why.BROKEN, new File(dir, "no.zip"));
         /* a bomb: 900 MB of nothing in 900 KB */
         File bomb = new File(dir, "bomb.zip"); try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(bomb))) { z.putNextEntry(new ZipEntry("metadata.xml")); byte[] b = new byte[1 << 20]; for (int i = 0; i < 900; i++) z.write(b); }
