@@ -10,6 +10,8 @@ option) any later version** (see [`LICENSE`](LICENSE)). It comes without any war
 - The original port, `mewgenics-android` by **zwaetschge**, © 2026 zwaetschge. That repository is no longer online.
 - Everything in MewDroid Duo up to and including 0.5.1, contributions by **TeeFynster** included.
 - The changes contributed by **ysosrsss** (#7, #8).
+- The game's switch for hiding the interface of a fight (`interfaz` in `android/native/android_main.c`): where it is was found by **Maximiliano
+  Cortés**, for MewDroid DS.
 
 You can still take those parts under the MIT license, from the versions that had it: [`LICENSE-MIT.txt`](LICENSE-MIT.txt).
 

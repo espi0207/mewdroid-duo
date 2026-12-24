@@ -20,6 +20,9 @@
 - **Saves copied by hand are found.** The game only looks in one folder, and the README did not say which: a save loose in the app's
   folder, or in the folder named after your Steam account, was never seen. The start menu now offers to put it in a slot, and
   says where the saves are on the PC (#10). A copy of the game's is also offered for its own slot, not one taken from its date.
+- **A clean top screen in fights**, in the panel's settings: the menu, the portrait and the turn order leave the picture, since the
+  panel already shows them. It is the game's own switch, found by Maximiliano Cortés for
+  [MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS). Off unless you choose it, and everything is back if the panel goes away.
 - **Earlier saves**, in *More options*: go back to a copy of a save.
   - The game makes copies by itself as you play, but on Android there was no way to use them. The list has the date, day, percentage and hours of each one. The app's own are there too: before importing a save, and before changing mods.
   - What the slot had is kept in the same list, so going back can be undone. A copy that cannot be read is shown as such and cannot be picked.

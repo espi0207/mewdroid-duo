@@ -208,6 +208,7 @@ const TX = {
   "Ataques": "Attaques",
   "Ataque elegido": "Attaque choisie",
   "Elige dónde en la pantalla de arriba": "Choisissez la cible sur l'écran du haut",
+  "Pantalla de arriba en combate": "Écran du haut en combat", "Completa": "Complet", "Limpia": "Épuré",
   "Gatos animados": "Chats animés",
   "Habitaciones": "Pièces",
   "Nv. {0}": "Niv. {0}",

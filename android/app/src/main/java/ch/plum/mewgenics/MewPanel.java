@@ -40,6 +40,7 @@ final class MewPanel extends Presentation {
     static native byte[] nativePollLog();
     static native String nativeLive();
     static native void nativeCaja(long id);
+    static native void nativeLimpia(boolean on);
     static native String nativeCajaEstado();
     static native String nativeGatos(boolean todo);
     static native String nativePartida();
@@ -51,6 +52,7 @@ final class MewPanel extends Presentation {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private WebView web;
     private boolean running, ready, nativeOk = true;
+    private volatile boolean clean;
     private String lastLive = null, lastCaja = "";   // null: la primera vez se avisa siempre, aunque no haya combate
     private int lastToggles = -1;
     // Lo escrito por el juego desde que empezó el combate. Al ir a otra aplicación y volver, el panel es nuevo: sin esto
@@ -161,12 +163,14 @@ final class MewPanel extends Presentation {
     @Override protected void onStart() {
         super.onStart();
         running = true;
+        if (nativeOk && clean) try { nativeLimpia(true); } catch (Throwable ignored) { }
         ui.removeCallbacks(tick);
         ui.post(tick);
     }
 
     @Override protected void onStop() {
         running = false;
+        if (nativeOk) try { nativeLimpia(false); } catch (Throwable ignored) { }     // sin panel, arriba tiene que estar todo
         ui.removeCallbacks(tick);
         super.onStop();
     }
@@ -258,6 +262,12 @@ final class MewPanel extends Presentation {
         /** Mete en la caja de aventura al gato con esta clave (la de la tabla cats de la partida); con «-clave», lo saca. */
         @JavascriptInterface public void caja(String id) {
             try { nativeCaja(Long.parseLong(id)); } catch (Throwable t) { Log.w("Mewgenics", "panel caja: " + t); }
+        }
+
+        /** ¿Quitar de arriba, en combate, lo que ya enseña el panel? */
+        @JavascriptInterface public void limpia(boolean on) {
+            clean = on;
+            if (nativeOk && running) try { nativeLimpia(on); } catch (Throwable t) { Log.w("Mewgenics", "panel: " + t); }
         }
 
         /** El siguiente toque arriba es clic derecho (examinar). Devuelve si queda puesto. */

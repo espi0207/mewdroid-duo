@@ -467,6 +467,24 @@ static void unit_json(jbuf *b, uint64_t u, int full)
 /* {"turnos":N,"ahora":{ficha},"todos":[{ficha corta}…]} o null si no hay combate a la vista. */
 /* se ha pulsado «salir al menú» y el título aún no se ha abierto: lo que quede de la casa o del combate ya no cuenta */
 static volatile int g_saliendo;
+/* La interfaz del combate, fuera de la imagen: el juego trae su propio interruptor (glaiel::TacticsTest+0xb4, el que
+ * invierte 0x140894f56) y lo miran ocho sitios al decidir si el menú, el orden de turnos y el retrato se ven; las teclas
+ * siguen valiendo. Lo encontró Maximiliano Cortés para MewDroid DS. Se escribe solo si vale 0 o 1. */
+static volatile int g_limpia;
+static void interfaz(uint64_t nv)
+{
+    uint64_t t = unico(nv, mew_build->tactics, mew_build->tactics_vt); uint8_t v = 0, q = g_limpia != 0;
+    if (!t || !vol_read(t + 0xb4, &v, 1) || v > 1 || v == q) return;
+    *(volatile uint8_t *)(uintptr_t)(t + 0xb4) = q;
+    w64_log("[panel] interfaz de arriba: %s", q ? "limpia" : "entera");
+}
+JNIEXPORT void JNICALL Java_ch_plum_mewgenics_MewPanel_nativeLimpia(JNIEnv *e, jclass c, jboolean on)
+{
+    (void)e; (void)c;
+    g_limpia = on ? 1 : 0;
+    if (mew_build && !g_saliendo && asa_viva(&g_nivel)) interfaz(g_nivel.p);
+}
+
 /* Anota en el registro cuándo empieza y deja de haber datos de combate, y por qué (1 salida, 2 sin nivel, 3 sin personaje). */
 static jstring sin_combate(int por)
 {
@@ -488,6 +506,7 @@ JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_MewPanel_nativeLive(JNIEnv *e, 
     if (!u) u = tc ? rd_q(tc + 0x68) : 0;                   /* quien empezó el turno ya no existe: el personaje actual del gestor */
     if (!is_char(u)) return sin_combate(3);
     sin_combate(0);
+    interfaz(nv);
     static char out[131072];
     leer_botones(u);
     jbuf b = { out, 0, sizeof out };

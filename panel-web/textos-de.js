@@ -208,6 +208,7 @@ const TX = {
   "Ataques": "Angriffe",
   "Ataque elegido": "Gewählter Angriff",
   "Elige dónde en la pantalla de arriba": "Wähle das Ziel auf dem oberen Bildschirm",
+  "Pantalla de arriba en combate": "Oberer Bildschirm im Kampf", "Completa": "Alles", "Limpia": "Aufgeräumt",
   "Gatos animados": "Animierte Katzen",
   "Habitaciones": "Räume",
   "Nv. {0}": "Lv. {0}",

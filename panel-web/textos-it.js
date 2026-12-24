@@ -208,6 +208,7 @@ const TX = {
   "Ataques": "Attacchi",
   "Ataque elegido": "Attacco scelto",
   "Elige dónde en la pantalla de arriba": "Scegli il bersaglio sullo schermo in alto",
+  "Pantalla de arriba en combate": "Schermo in alto in lotta", "Completa": "Completo", "Limpia": "Pulito",
   "Gatos animados": "Gatti animati",
   "Habitaciones": "Stanze",
   "Nv. {0}": "Liv. {0}",

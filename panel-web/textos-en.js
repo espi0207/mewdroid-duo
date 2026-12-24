@@ -79,6 +79,7 @@ const TX = {
   "Tamaño de letra": "Text size", "Normal": "Normal", "Grande": "Large", "«Terminar turno»": "“End Turn”", "A la derecha": "On the right", "A la izquierda": "On the left",
   "Se guardan solos. Para volver aquí: el engranaje de arriba a la derecha fuera de combate, o mantén pulsada la pausa en combate.": "Saved automatically. To come back: the gear at the top right out of battle, or hold pause in battle.",
   "Listo": "Done",
+  "Pantalla de arriba en combate": "Top screen in fights", "Completa": "Full", "Limpia": "Clean",
   "Ataques": "Attacks", "Ataque elegido": "Chosen attack", "Elige dónde en la pantalla de arriba": "Pick a target on the top screen", "Gatos animados": "Animated cats",
   "Habitaciones": "Rooms", "Nv. {0}": "Lv. {0}", "libre": "empty", "{0}, en la caja": "{0}, in the box",
 };

@@ -16,8 +16,8 @@ const ajustar = () => { const k = Math.min(innerWidth / 1240, innerHeight / 1080
 addEventListener("resize", ajustar); ajustar();
 
 // Puente con Java (en un navegador normal, para probar, solo apunta lo que haría).
-const MEW = window.Mew || { tecla: k => console.log("tecla", k), vibrar: () => {}, examinar: () => false, tactica: () => false };
-const AJ = Object.assign({ anima: "si", color: "si", vib: "si", aten: "45", letra: "normal", lado: "der" }, JSON.parse(localStorage.getItem("mewAjustes") || "{}"));
+const MEW = window.Mew || { tecla: k => console.log("tecla", k), vibrar: () => {}, examinar: () => false, tactica: () => false, limpia: () => {} };
+const AJ = Object.assign({ anima: "si", color: "si", vib: "si", aten: "45", letra: "normal", lado: "der", arriba: "todo" }, JSON.parse(localStorage.getItem("mewAjustes") || "{}"));
 const vibrar = ms => { if (AJ.vib !== "no") try { MEW.vibrar(Array.isArray(ms) ? ms[0] : ms); } catch (e) { } };
 const tecla = k => { try { MEW.tecla(k); } catch (e) { } };
 
@@ -1352,6 +1352,7 @@ setInterval(() => { panel.style.setProperty("--dx", `${Math.round(Math.random() 
 // ----- botones de abajo y ajustes -----
 function aplicarAjustes() {
   animar = AJ.anima !== "no"; panel.classList.toggle("grande", AJ.letra === "grande"); panel.classList.toggle("izq", AJ.lado === "izq");
+  if (MEW.limpia) MEW.limpia(AJ.arriba === "limpia");
   document.querySelectorAll(".seg").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", AJ[g.dataset.k] === b.dataset.v)));
 }
 // títulos largos (nombre de evento o de zona): bajar la letra hasta que quepan, sin cortar con «…»

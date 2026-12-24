@@ -208,6 +208,7 @@ const TX = {
   "Ataques": "Атаки",
   "Ataque elegido": "Выбранная атака",
   "Elige dónde en la pantalla de arriba": "Выбери цель на верхнем экране",
+  "Pantalla de arriba en combate": "Верхний экран в бою", "Completa": "Полный", "Limpia": "Чистый",
   "Gatos animados": "Анимированные коты",
   "Habitaciones": "Комнаты",
   "Nv. {0}": "Ур. {0}",
