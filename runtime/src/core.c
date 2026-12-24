@@ -471,6 +471,12 @@ static void run_tls_callbacks(CPU *c, uint32_t reason)
 }
 
 /* Guest stack + TEB + implicit TLS block for the calling host thread. */
+#ifdef W64_LAZY_JIT
+extern const size_t w64_jit_cpu_bytes;
+#define CPU_BYTES w64_jit_cpu_bytes     /* room for the whole SeCpu, of which CPU is the front (cpu64.h) */
+#else
+#define CPU_BYTES sizeof(CPU)
+#endif
 void w64_thread_attach(CPU *c)
 {
     size_t stack_sz = 16u << 20;
@@ -499,6 +505,7 @@ void w64_thread_attach(CPU *c)
     memset(c, 0, sizeof *c);
     c->rsp = hi - 0x100;
     c->mxcsr = 0x1F80;
+    c->jit_self = c;
     t_cpu = c;
     pthread_mutex_lock(&g_slot_mu);
     t_reg = NULL;
@@ -516,7 +523,7 @@ void w64_thread_attach(CPU *c)
 CPU *w64_cpu(void)
 {
     if (!t_cpu) {
-        CPU *c = calloc(1, sizeof(CPU));
+        CPU *c = calloc(1, CPU_BYTES);
         w64_thread_attach(c);
         run_tls_callbacks(c, 2 /* DLL_THREAD_ATTACH */);
     }
@@ -931,7 +938,7 @@ int w64_run_entry(void)
 {
     if (getenv("W64_PROF")) { pthread_t th; pthread_create(&th, NULL, profiler, NULL); }
     if (getenv("W64_WATCH")) { pthread_t th; pthread_create(&th, NULL, watchdog, (void *)(intptr_t)atoi(getenv("W64_WATCH"))); }
-    CPU *c = calloc(1, sizeof(CPU));
+    CPU *c = calloc(1, CPU_BYTES);
     w64_thread_attach(c);
     run_tls_callbacks(c, 1 /* DLL_PROCESS_ATTACH */);
     w64_log("[run] entry %#llx", (unsigned long long)w64_entry);

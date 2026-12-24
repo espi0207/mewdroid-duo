@@ -257,6 +257,30 @@ struct quar {
 };
 #define CLS_BLK(c) HBLK((size_t)(c) << 4)
 static __thread struct quar *t_quar;
+/* The same by the thread's own pointer, which is in a register: asking for a __thread variable of a library is a call into
+ * the linker, and with some 6,000 malloc and free a frame it showed. Only the thread whose pointer is in a place reads or
+ * writes it; two that fall in the same place share nothing, the second goes by t_quar. */
+static struct { _Alignas(64) uintptr_t tp; struct quar *q; } g_quar_of[64];
+#define QUAR_TP()     ((uintptr_t)__builtin_thread_pointer())
+#define QUAR_PLACE(t) (((t) >> 12 ^ (t) >> 18) & 63)
+static inline struct quar *quar_now(void)
+{
+    uintptr_t t = QUAR_TP();
+    unsigned i = QUAR_PLACE(t);
+    return __atomic_load_n(&g_quar_of[i].tp, __ATOMIC_RELAXED) == t ? g_quar_of[i].q : t_quar;
+}
+static void quar_set(struct quar *q)
+{
+    uintptr_t t = QUAR_TP(), none = 0;
+    unsigned i = QUAR_PLACE(t);
+    t_quar = q;
+    if (q) {
+        if (__atomic_compare_exchange_n(&g_quar_of[i].tp, &none, t, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED) || none == t) g_quar_of[i].q = q;
+    } else if (__atomic_load_n(&g_quar_of[i].tp, __ATOMIC_RELAXED) == t) {
+        g_quar_of[i].q = NULL;
+        __atomic_store_n(&g_quar_of[i].tp, 0, __ATOMIC_RELEASE);
+    }
+}
 static pthread_key_t g_quar_key;
 static pthread_once_t g_quar_once = PTHREAD_ONCE_INIT;
 /* a block that leaves the ring: to the thread's cache or, if that is full, to everybody's */
@@ -284,25 +308,25 @@ static void quar_drop(void *p)
         else for (int k = 0; k < q->tc_n[c]; k++) free(q->tc[c][k]);
     }
     w64_pool_end(&q->piece);
-    if (t_quar == q) t_quar = NULL;
+    if (t_quar == q) quar_set(NULL);
     free(q);
 }
 static void quar_key_init(void) { pthread_key_create(&g_quar_key, quar_drop); }
 
 static struct quar *quar_mine(void)
 {
-    struct quar *q = t_quar;
+    struct quar *q = quar_now();
     if (q) return q;
     pthread_once(&g_quar_once, quar_key_init);
     if (!(q = calloc(1, sizeof *q))) return NULL;
-    t_quar = q;
+    quar_set(q);
     pthread_setspecific(g_quar_key, q);
     return q;
 }
 
 static void *tcache_get(size_t cls)
 {
-    struct quar *q = t_quar;
+    struct quar *q = quar_now();
     if (!q || !q->tc_n[cls]) return NULL;
     if (cls >= POOL_CLASSES) q->tc_total -= CLS_BLK(cls);
     return q->tc[cls][--q->tc_n[cls]];

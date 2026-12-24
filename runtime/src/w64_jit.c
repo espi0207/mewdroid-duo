@@ -34,7 +34,7 @@ typedef struct {
     void *host_continuation;
 } SeReturnPrediction64;
 
-typedef struct SeCpu SeCpu;
+typedef struct SeCpu SeCpu __attribute__((may_alias));     /* the same memory as a CPU */
 typedef int32_t (*SeDispatchFn64)(SeCpu *, uint64_t);
 typedef int32_t (*SeNtFn64)(SeCpu *);
 typedef int32_t (*SeCpuidFn64)(void *, uint32_t, uint32_t, uint32_t *);
@@ -79,6 +79,11 @@ _Static_assert(offsetof(SeCpu, dispatch) == 448, "SeCpu.dispatch offset mismatch
 _Static_assert(offsetof(SeCpu, gs_base) == 464, "SeCpu.gs_base offset mismatch");
 _Static_assert(offsetof(SeCpu, call_table) == 6688, "SeCpu.call_table offset mismatch");
 _Static_assert(offsetof(SeCpu, mxcsr) == 500, "SeCpu.mxcsr offset mismatch");
+/* CPU is the front of SeCpu (cpu64.h); what it has of its own goes where SeCpu keeps return predictions, which this translator does not use */
+_Static_assert(offsetof(CPU, rip) == offsetof(SeCpu, rip) && offsetof(CPU, xmm) == offsetof(SeCpu, xmm) && offsetof(CPU, mxcsr) == offsetof(SeCpu, mxcsr)
+               && offsetof(CPU, jit_self) == offsetof(SeCpu, execution_context) && offsetof(CPU, cf) == offsetof(SeCpu, return_predictions)
+               && sizeof(CPU) < offsetof(SeCpu, return_prediction_depth), "CPU is not the front of SeCpu");
+const size_t w64_jit_cpu_bytes = sizeof(SeCpu);
 
 /* Rust exports from jit/src/lib.rs */
 extern void w64_jit_set_eh_hook(void *eh_call_fn);
@@ -107,20 +112,24 @@ static void jit_log_cb(const char *msg)
 extern void dispatch(CPU *c, uint64_t target);
 
 /* ---- register sync between w64 CPU and Cranelift SeCpu ----
- * Twice for every call to the host, some 20,000 a frame in a fight. The flags stay out: no function gets or returns
- * anything in them (Win64), and nothing in the host reads them. */
+ * For a thread's own CPU both are the same memory and there is nothing to copy: it was done twice for every call to the
+ * host, some 20,000 a frame in a fight. Only a copy of a CPU (box_serve, mew_frame_hook) runs on an SeCpu apart. The flags
+ * stay out: no function gets or returns anything in them (Win64), and nothing in the host reads them. */
+#define SAME(sc, c) ((const void *)(sc) == (const void *)(c))
+static inline void flags_clear(SeCpu *sc) { sc->flags = 2; sc->defined_flags = 0x8D5; }
 static inline void sync_w64_to_se(SeCpu *sc, const CPU *c)
 {
+    flags_clear(sc);
+    if (SAME(sc, c)) return;
     memcpy(sc->r, &c->rax, 16 * sizeof(uint64_t));
     sc->rip = c->rip;
-    sc->flags = 2;
-    sc->defined_flags = 0x8D5;
     memcpy(sc->xmm, c->xmm, 16 * 16);
     sc->mxcsr = c->mxcsr ? c->mxcsr : 0x1F80u;
 }
 
 static inline void sync_se_to_w64(CPU *c, const SeCpu *sc)
 {
+    if (SAME(sc, c)) return;
     memcpy(&c->rax, sc->r, 16 * sizeof(uint64_t));
     c->rip = sc->rip;
     memcpy(c->xmm, sc->xmm, 16 * 16);
@@ -516,31 +525,36 @@ int w64_jit_setup(const char *userdir)
     return 0;
 }
 
-static __thread SeCpu *t_secpu;
-
-int w64_jit_dispatch(CPU *c, uint64_t target)
+static void secpu_init(SeCpu *sc, CPU *c)
 {
-    if (!g_jit_ready) return 0;
-    SeCpu *sc = t_secpu;
-    SeCpu local_sc;
-    if (!sc) {
-        sc = calloc(1, sizeof(SeCpu));
-        t_secpu = sc;
-    } else {
-        /* Nested host->guest callback (e.g. SDL audio callback, TLS callback, catch funclet):
-         * use a fresh frame-local SeCpu so outer SeCpu call_depth/error stay intact. */
-        memset(&local_sc, 0, offsetof(SeCpu, return_predictions));
-        sc = &local_sc;
-    }
     sc->dispatch = se_dispatch_bridge;
     sc->cpuid = se_cpuid_cb;
     sc->xgetbv = se_xgetbv_cb;
     sc->call_table = w64_jit_call_table();
     sc->call_limit = 16384;
     sc->step_limit = UINT64_MAX;
-    sc->error = SE_OK;
     sc->execution_context = c;
     sc->gs_base = (uint64_t)(uintptr_t)w64_teb;     /* the same for the whole life of the thread */
+}
+
+int w64_jit_dispatch(CPU *c, uint64_t target)
+{
+    if (!g_jit_ready) return 0;
+    SeCpu apart, *sc = (SeCpu *)c;
+    /* The host may be inside a call from the game already (an SDL callback, a TLS callback, a catch funclet): the depth and
+     * the error of that one are put back at the end. If an exception leaves through here, w64_jit_eh_call puts its own. */
+    int32_t error = SE_OK;
+    uint32_t depth = 0;
+    if (c->jit_self == c) {
+        if (!sc->dispatch) secpu_init(sc, c);
+        error = sc->error; depth = sc->call_depth;
+        sc->error = SE_OK; sc->call_depth = 0;
+        if (!sc->mxcsr) sc->mxcsr = 0x1F80u;
+    } else {
+        sc = &apart;
+        memset(sc, 0, offsetof(SeCpu, return_predictions));
+        secpu_init(sc, c);
+    }
     sync_w64_to_se(sc, c);
 
     int32_t rc = w64_jit_call(sc, target);
@@ -549,6 +563,7 @@ int w64_jit_dispatch(CPU *c, uint64_t target)
         w64_fatal(c, "[jit] execution error rc=%d err=%d target=%#llx rip=%#llx",
                   rc, sc->error, (unsigned long long)target, (unsigned long long)sc->rip);
     }
+    sc->error = error; sc->call_depth = depth;
     return 1;
 }
 #endif /* W64_LAZY_JIT */
