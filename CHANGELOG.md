@@ -12,12 +12,18 @@
   - Cause: the translator turned the instructions that work on 4, 8 or 16 numbers at once into code that did them one by one. The game scales its pictures with them while it loads.
   - Fix: some 90 of them are now one or a few NEON instructions. Each one gives the same as an x86-64 processor in 99,888 runs with ordinary and extreme data, on a PC and on an AYN Thor. In a fight the difference is small, about 2 %.
   - The game is translated again the first time, about 25 s on an AYN Thor.
+- **Half the work for the GPU in a fight**, and it looks the same: 304 ms of GPU a second before, 154 now (AYN Thor, the same fight; its scenery changes a little each time).
+  - The light on the floor was 45 % of it. It is a picture of only 12x12 points, but in a format that phone GPUs read very slowly (32 bits a channel). In 16 bits no pixel changes by more than one step of 255.
+- **Light effects**, in *More options*: no rays of light, film grain or dust, and simpler light on the floor and reflections in water. Off unless you choose it.
 - **Less work for the graphics driver in a fight.** Before each of its draws the game sets masks, stencil and blending again, nearly
   always to what they were: 6,300 calls a frame, and 4,600 of them no longer reach the driver. On an AYN Thor the driver does 17 %
   less work in the same fight; other GPUs are not measured yet (`runtime/src/gl_state.c`, `tools/gl_state_test.c`, #6).
 - **And sooner again**: some 41 s after pressing Play instead of 56, both measured the same way, and a third less work in the first minute (50 thousand million cycles instead of 79, AYN Thor).
   - The game's drawings are unpacked with [libdeflate](https://github.com/ebiggers/libdeflate) when they come whole. Anything it does not accept goes to miniz, as before (`tools/mew_inflate_test.c`).
   - They are compressed for the GPU sixteen pixels at a time. Every block is the same as before, to the last bit: 24 million of ten kinds compared on the device (`tools/mew_dxt_test.c`).
+- **Fixed: *Import PC save* rejected good saves on newer versions of Android**, with "Invalid save database: TEXT value in properties.data" (#10).
+  - Cause: the app checks a copy of the save, changed so that old versions of Android can read it. In that copy, newer versions of SQLite took the number of the Steam account, kept as text, for damage.
+  - Of 224 saves and copies tried with a new SQLite, 208 were rejected before and none now; one that is really damaged still is.
 - **Saves copied by hand are found.** The game only looks in one folder, and the README did not say which: a save loose in the app's
   folder, or in the folder named after your Steam account, was never seen. The start menu now offers to put it in a slot, and
   says where the saves are on the PC (#10). A copy of the game's is also offered for its own slot, not one taken from its date.
