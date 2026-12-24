@@ -18,6 +18,7 @@
 - **A damaged save no longer closes the game.** Its slot says *Error*, as on PC, and the other two work. Before, the app closed on pressing *Play* in the title screen, every time, until you deleted the file.
   - Cause: the game recovers from some errors with C++ exceptions, and the port could not read the tables that say where: they are in the format of Visual C++ 2019, and it only knew the one before. Any of those errors was the end.
   - Now an exception does what it does on Windows: it finds who catches it, destroys what the functions in between had alive, and goes on from there.
+- **The second screen draws less while nothing changes**: 9 frames per second in the title screen instead of 36, and none for what another view covers. What moves looks the same.
 - **Half the CPU for the sound.** The two loops where the sound engine spends most of its time run on the host: 88 million cycles per second in the title screen instead of 175. The result is the same to the last bit.
 
 ## MewDroid Duo 0.5.2

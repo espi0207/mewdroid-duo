@@ -1313,6 +1313,36 @@ setInterval(() => { if (!enCombate && !panel.classList.contains("equipando") && 
 
 // ----- cuidar el OLED: se atenúa a los X s (ajustes) y fuera de combate, a los 5 min, casi se apaga -----
 let quieto = null, dormir = null;
+// Lo que se repite sin fin (el logo que tiembla, la araña, el retrato que respira…) lo mueve este reloj, no el navegador:
+// mientras hay una animación en marcha, el navegador recompone la pantalla entera 60 veces por segundo aunque el dibujo
+// solo cambie cuatro. Las que van a saltos se ponen al día 15 veces por segundo y las suaves 30.
+const SINFIN = new Set(); let relojSF = 0, antesSF = 0, vueltaSF = 0;
+const seVe = e => (!panel.matches(".equipando, .resumiendo") || !!e.closest(".equipo, .resumen"))   // esas dos vistas tapan todo el combate
+  && (!e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+function cogerSF(a) {
+  if (!a.effect || !a.effect.target || a.effect.getTiming().iterations !== Infinity || a.playState !== "running") return;
+  const t = +a.currentTime || 0; a.pause(); a.currentTime = t;
+  SINFIN.add({ a, t, turno: SINFIN.size % 8, seve: true, saltos: /^step/.test((a.effect.getKeyframes()[0] || {}).easing || "") });
+}
+function andaSF() {
+  const ahora = performance.now(), pasa = Math.min(ahora - antesSF, 100); antesSF = ahora; vueltaSF++;
+  for (const m of SINFIN) {
+    if (m.a.playState !== "paused" || !m.a.effect.target.isConnected) { SINFIN.delete(m); continue; }
+    m.t += pasa;
+    if (vueltaSF % 8 === m.turno) m.seve = seVe(m.a.effect.target);
+    if (!m.seve) continue;
+    if (!m.saltos || vueltaSF & 1) m.a.currentTime = m.t;
+  }
+  if (!SINFIN.size) pararSF();
+}
+function pararSF() { clearInterval(relojSF); relojSF = 0; }
+function seguirSF() { if (!relojSF && SINFIN.size && !panel.classList.contains("atenuado")) { antesSF = performance.now(); relojSF = setInterval(andaSF, 1000 / 30); } }
+if (Element.prototype.getAnimations) {
+  document.addEventListener("animationstart", ev => { ev.target.getAnimations({ subtree: true }).forEach(cogerSF); seguirSF(); });
+  document.getAnimations().forEach(cogerSF); seguirSF();   // las que ya estaban en marcha
+  new MutationObserver(() => panel.classList.contains("atenuado") ? pararSF() : seguirSF()).observe(panel, { attributes: true, attributeFilter: ["class"] });
+}
+
 const despertar = () => { panel.classList.remove("atenuado", "dormido"); clearTimeout(quieto); clearTimeout(dormir);
   if (+AJ.aten) quieto = setTimeout(() => panel.classList.add("atenuado"), AJ.aten * 1000);
   dormir = setTimeout(() => { if (!enCombate) panel.classList.add("atenuado", "dormido"); }, 300000); };
