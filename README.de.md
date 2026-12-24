@@ -20,6 +20,7 @@ Neu dabei, wenn du möchtest:
 - **Mods direkt im Startmenü:** eine Bibliothek mit dem, was auf [GameBanana](https://gamebanana.com) veröffentlicht ist, mit dem
   Namen der Autoren; Mods aus einer ZIP-Datei; ausschalten oder entfernen. Bevor du mit anderen Mods spielst, werden deine
   Spielstände kopiert.
+- **Frühere Spielstände** im Startmenü: zurück zu jeder der Kopien, die das Spiel beim Spielen anlegt.
 
 Zwei Modi werden unterstützt:
 - **Clean-Room Lazy JIT (`--lazy`, Standard / empfohlen, die APK in den Releases):** Ein kleiner Übersetzer in Rust
@@ -106,16 +107,22 @@ Android-Zurück = Escape (Pausenmenü). Eine kompakte, verschiebbare & einklappb
 (im Launcher standardmäßig aktiv) macht Rechtsklick (`R` tippen = einmalig, `R` gedrückt halten =
 dauerhaft) und Mittelklick / Taktikansicht (`M` tippen) bequem mit einem Daumen nutzbar.
 
-Im Launcher stehen drei Render-Auflösungen zur Wahl: **Leistung (max. 1280 px Breite)** für
-flüssigen Regen & große Kämpfe auf Mittelklasse-/Mali-GPUs, **Standard (1920 px)** und **Volle
-Bildschirmauflösung** (schärfer, langsamer). Auf Android wird in `settings.txt` ein Sparprofil
-erzwungen (`texture_scale_big 0.5`, `curve_resolution 2.5`, kleinerer Sound-Cache, kein MSAA), weil
-manche Hersteller Vordergrund-Apps über rund 4 GB anonymem Speicher beenden. Spielstände liegen in
-`Android/data/io.github.espi0207.mewdroidduo/files/user/` und lassen sich direkt im Launcher vom PC importieren
-(`steamcampaign01..03.sav`) oder wieder exportieren.
+Das Startmenü spricht die Sprache, die du für das Spiel wählst (seine Texte gibt es auf Englisch, Spanisch und Deutsch), und
+setzt die Bildratengrenze, 30 oder 60; empfohlen sind 30. Mit **Spiel direkt öffnen** wird es übersprungen; langes Drücken auf
+das Symbol und dann **Optionen** bringt es zurück. Unter **Weitere Optionen** stehen die Bildgröße (960, 1280 oder 1920 px Breite
+oder alle Pixel des Displays), die Touch-Tasten, Spielstände, Spieldateien und Protokolle. Wenn du unter **Bilddetails** nichts
+anderes wählst, wird in `settings.txt` ein Sparprofil erzwungen (`texture_scale_big 0.5`, `curve_resolution 2.5`, kleinerer
+Sound-Cache, kein MSAA), weil manche Hersteller Vordergrund-Apps über rund 4 GB anonymem Speicher beenden. *Glatte Kanten*
+schaltet MSAA ein; *Wie auf dem PC* nimmt die Werte des PCs und braucht 1,2 GB mehr. Spielstände liegen in
+`Android/data/io.github.espi0207.mewdroidduo/files/user/` und lassen sich vom PC importieren (`steamcampaign01..03.sav`) oder
+unter **Weitere Optionen** exportieren.
 
 Die App nutzt das Internet nur für die Mod-Bibliothek, solange sie offen ist, und für dein Steam-Konto, falls du dich anmeldest.
 Der Schlüssel, den Steam ihr gibt, wird mit dem Keystore deines Geräts verschlüsselt, landet in keiner Sicherung und geht nur an Steam.
+
+Läuft das Spiel auf deinem Gerät langsam, schalte **Leistungsbericht** am Ende von **Weitere Optionen** ein, spiele die langsame
+Stelle ein, zwei Minuten, tippe dann auf **Protokoll exportieren** und hänge die Datei an ein Issue an. Er ist normalerweise aus
+und bremst das Spiel ein wenig, solange er an ist.
 
 ## Wie es funktioniert
 
