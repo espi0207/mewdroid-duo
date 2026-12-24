@@ -34,6 +34,9 @@ JIT (the original repository is no longer on GitHub). Without that work this pro
 - **No more drop to 8 fps on your turn.** On an AYN Thor with the lowest CPU profile, version 0.3.7 of the original port fell
   to 8 fps whenever it was the player's turn. Version 0.4.0 holds the 30 fps cap there. The first minute after loading a
   fight still runs at 24–27 fps.
+- **Your achievements, on your Steam account**, if you want: you approve a code in the Steam app and never type your password.
+- **Mods from the start menu.** A library with what is published on [GameBanana](https://gamebanana.com), with each author's name;
+  mods in a ZIP; and turning them off or removing them. Your saves are copied before you play with other mods.
 - **A start menu** with the language, the frame-rate cap and a switch for the second screen, usable with a gamepad.
 
 Two modes are supported:
@@ -155,6 +158,9 @@ kill foreground apps above ~4 GB of anonymous memory. Saves live in
 `Android/data/io.github.espi0207.mewdroidduo/files/user/` and can be imported from PC (`steamcampaign01..03.sav`)
 or exported from **More options**.
 
+The app only uses the internet for the mod library, while you have it open, and for your Steam account, if you sign in. The key that Steam
+gives it is encrypted with your device's Keystore, is left out of backups and only goes to Steam.
+
 If the game runs slowly on your device, turn on **Performance report** at the end of **More options**, play the slow
 part for a minute or two, then tap **Export log** and attach the file to an issue. Every 5 seconds it records whether the
 CPU or the GPU holds the frame rate back, which cores the game ran on and at what clock, the temperature state and the
@@ -172,7 +178,8 @@ free memory, plus a sampling profile of the game thread. It is off by default an
     every function into C; `tools/directcalls.py` and `tools/shadowcpu.py` make direct calls and
     keep the register file in locals for speed.
 - **Runtime** (`runtime/src`): PE loader at the preferred base, TEB/PEB/TLS, the kernel32 surface
-  the CRT and game use, Win32 GUI stubs, Steam API stubs (there is no Steam on Android),
+  the CRT and game use, Win32 GUI stubs, Steam API stubs (there is no Steam on Android;
+  if the player signs in, `android/native/steam/` sends the achievements to their account),
   Win64-varargs printf, host replacements for the hottest library code (miniz, stb_dxt).
 - **SDL**: the game links SDL 3.2.12 statically *with dynapi*; the runtime answers
   `SDL_DYNAPI_entry` and fills its jump table with thunks to the real SDL3 on Android.

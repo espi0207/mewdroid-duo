@@ -13,6 +13,11 @@ option) any later version** (see [`LICENSE`](LICENSE)). It comes without any war
 
 You can still take those parts under the MIT license, from the versions that had it: [`LICENSE-MIT.txt`](LICENSE-MIT.txt).
 
+## The Steam client is under version 3 only
+
+`android/native/steam/cm/` and the files that go with it come from **erofey88**'s isaac-repentance-plus-native-aarch64 v1.2, under the GNU GPL 3.0,
+with changes: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). An app that has them is, as a whole, under version 3 of the GPL.
+
 ## If you share your own version
 
 Please do, that is what the license is for. The GPL asks you to:
