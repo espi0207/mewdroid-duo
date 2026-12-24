@@ -105,12 +105,13 @@ static uint32_t errno_to_win(int e)
 }
 
 /* ------------------------------------------------------------------ file objects */
-typedef struct { int fd; int is_dir; int std; char path[1024]; } fobj_t;
+#include "w64_readahead.h"
+typedef struct { int fd; int is_dir; int std; w64_ra *ra; char path[1024]; } fobj_t;
 #define STD_IN  0x00000000F0000010ull
 #define STD_OUT 0x00000000F0000014ull
 #define STD_ERR 0x00000000F0000018ull
 
-static fobj_t g_std[3] = { { 0, 0, 1, "stdin" }, { 1, 0, 1, "stdout" }, { 2, 0, 1, "stderr" } };
+static fobj_t g_std[3] = { { 0, 0, 1, NULL, "stdin" }, { 1, 0, 1, NULL, "stdout" }, { 2, 0, 1, NULL, "stderr" } };
 
 static fobj_t *fobj(uint64_t h)
 {
@@ -118,6 +119,12 @@ static fobj_t *fobj(uint64_t h)
     if (h == STD_OUT) return &g_std[1];
     if (h == STD_ERR) return &g_std[2];
     return w64_handle_get(h, H_FILE);
+}
+
+static off_t fobj_seek(fobj_t *o, off_t d, uint32_t from)
+{
+    int w = from == 0 ? SEEK_SET : from == 1 ? SEEK_CUR : SEEK_END;
+    return o->ra ? w64_ra_seek(o->ra, d, w) : lseek(o->fd, d, w);
 }
 
 static uint64_t ft_from_ts(struct timespec ts) { return 116444736000000000ull + (uint64_t)ts.tv_sec * 10000000ull + (uint64_t)ts.tv_nsec / 100; }
@@ -218,6 +225,8 @@ static uint64_t open_file(const char *path, uint32_t access, uint32_t disp, uint
     if (fd < 0 && (of & O_ACCMODE) == O_RDWR && errno == EACCES) fd = open(path, (of & ~O_ACCMODE) | O_RDONLY | O_CLOEXEC, 0666);
     if (fd < 0) { w64_set_last_error(errno_to_win(errno)); return INVALID_HANDLE; }
     fobj_t *o = calloc(1, sizeof *o); o->fd = fd; snprintf(o->path, sizeof o->path, "%s", path);
+    o->ra = w64_ra_new(fd);
+    if (of & O_TRUNC) w64_ra_wrote();
     w64_set_last_error(exists && (disp == 2 || disp == 4) ? ERROR_ALREADY_EXISTS : 0);
     if (w64_trace) w64_log("[file] open %s -> fd %d", path, fd);
     return w64_handle_new(H_FILE, o);
@@ -254,7 +263,7 @@ static void ReadFile_(CPU *c)
         n = pread(o->fd, AP(1), AU(2), off);
         if (n >= 0) { wr64(ov, 0); wr64(ov + 8, (uint64_t)n); }
     } else {
-        n = read(o->fd, AP(1), AU(2));
+        n = o->ra ? w64_ra_read(o->ra, AP(1), AU(2)) : read(o->fd, AP(1), AU(2));
     }
     if (n < 0) { w64_set_last_error(errno_to_win(errno)); if (A(3)) wr32(A(3), 0); RET(0); }
     if (A(3)) wr32(A(3), (uint32_t)n);
@@ -277,6 +286,7 @@ static void WriteFile_(CPU *c)
         n = write(o->fd, AP(1), AU(2));
     }
     if (n < 0) { w64_set_last_error(errno_to_win(errno)); RET(0); }
+    if (!o->std) w64_ra_wrote();
     if (A(3)) wr32(A(3), (uint32_t)n);
     RET(1);
 }
@@ -286,7 +296,7 @@ static void SetFilePointer_(CPU *c)
     if (!o) RET(0xFFFFFFFFu);
     int64_t d = AI(1);
     if (A(2)) d = (int64_t)(((uint64_t)rd32(A(2)) << 32) | AU(1));
-    off_t r = lseek(o->fd, d, AU(3) == 0 ? SEEK_SET : AU(3) == 1 ? SEEK_CUR : SEEK_END);
+    off_t r = fobj_seek(o, d, AU(3));
     if (r < 0) { w64_set_last_error(131); RET(0xFFFFFFFFu); }
     if (A(2)) wr32(A(2), (uint32_t)((uint64_t)r >> 32));
     w64_set_last_error(0);
@@ -296,7 +306,7 @@ static void SetFilePointerEx_(CPU *c)
 {
     fobj_t *o = fobj(A(0));
     if (!o) RET(0);
-    off_t r = lseek(o->fd, (off_t)(int64_t)A(1), AU(3) == 0 ? SEEK_SET : AU(3) == 1 ? SEEK_CUR : SEEK_END);
+    off_t r = fobj_seek(o, (off_t)(int64_t)A(1), AU(3));
     if (r < 0) { w64_set_last_error(131); RET(0); }
     if (A(2)) wr64(A(2), (uint64_t)r);
     RET(1);
@@ -327,8 +337,10 @@ static void SetEndOfFile_(CPU *c)
 {
     fobj_t *o = fobj(A(0));
     if (!o) RET(0);
-    off_t p = lseek(o->fd, 0, SEEK_CUR);
-    RET(ftruncate(o->fd, p) == 0);
+    off_t p = fobj_seek(o, 0, 1);
+    int ok = ftruncate(o->fd, p) == 0;
+    w64_ra_wrote();
+    RET(ok);
 }
 static void FlushFileBuffers_(CPU *c) { fobj_t *o = fobj(A(0)); if (o && !o->std) fsync(o->fd); RET(1); }
 static void GetFileTime_(CPU *c)
@@ -592,7 +604,7 @@ static void CloseHandle_(CPU *c)
 {
     uint64_t h = A(0);
     fobj_t *o = w64_handle_get(h, H_FILE);
-    if (o) { close(o->fd); free(o); w64_handle_close(h); RET(1); }
+    if (o) { w64_ra_free(o->ra); close(o->fd); free(o); w64_handle_close(h); RET(1); }
     mapobj_t *m = w64_handle_get(h, H_MAPPING);
     if (m) { free(m); w64_handle_close(h); RET(1); }
     if (w64_close_waitable(h)) RET(1);

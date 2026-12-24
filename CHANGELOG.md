@@ -11,8 +11,9 @@
   - Cause: the translator turned the instructions that work on 4, 8 or 16 numbers at once into code that did them one by one. The game scales its pictures with them while it loads.
   - Fix: some 90 of them are now one or a few NEON instructions. Each one gives the same as an x86-64 processor in 99,888 runs with ordinary and extreme data, on a PC and on an AYN Thor. In a fight the difference is small, about 2 %.
   - The game is translated again the first time, about 25 s on an AYN Thor.
-- **The title screen comes up sooner**: 15.5 s after pressing Play instead of 18, with 68 s of CPU instead of 88 (AYN Thor, two and three starts), and some 300 MB less memory.
+- **The title screen comes up sooner**: 14.6 s after pressing Play instead of 18, with 67 s of CPU instead of 88 (AYN Thor, three starts of each), and some 300 MB less memory.
   - The game cuts all its drawings into triangles when it starts, with libtess2, a free library. That library is now compiled for ARM instead of translated. It gives the same triangles to the last bit: 24,000 random shapes, 13 million points, against the code of both versions of the game that the app knows (`tools/mew_tess_test.c`). In a version of the game with another libtess2 the app leaves it alone.
+  - The game reads its data file 4 KB at a time, some 200,000 reads. They now come out of blocks of up to 256 KB read in one go (`w64_readahead.c`).
   - The game's small blocks of memory no longer come from Android's allocator, where the threads that load waited for each other (`w64_pool.c`).
 - **A damaged save no longer closes the game.** Its slot says *Error*, as on PC, and the other two work. Before, the app closed on pressing *Play* in the title screen, every time, until you deleted the file.
   - Cause: the game recovers from some errors with C++ exceptions, and the port could not read the tables that say where: they are in the format of Visual C++ 2019, and it only knew the one before. Any of those errors was the end.
