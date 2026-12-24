@@ -79,9 +79,14 @@ final class ModLibrary {
         return s.codePointCount(0, s.length()) <= most ? s : s.substring(0, s.offsetByCodePoints(0, most - 1)).trim() + "…";
     }
 
+    /** Android's reader calls itself for each level, and an answer with enough of them would close the app. */
+    private static JSONObject parse(String s) throws JSONException {
+        try { return new JSONObject(s); } catch (StackOverflowError e) { throw new JSONException("too deep"); }
+    }
+
     static List<Item> read(String json) throws JSONException {
         List<Item> out = new ArrayList<>();
-        JSONArray a = new JSONObject(json).getJSONArray("_aRecords");
+        JSONArray a = parse(json).getJSONArray("_aRecords");
         for (int i = 0; i < a.length() && i < 100; i++) {
             JSONObject r = a.optJSONObject(i);
             if (r == null || r.optInt("_idRow") <= 0 || !r.optBoolean("_bHasFiles", true) || r.optBoolean("_bIsObsolete") || r.optBoolean("_bHasContentRatings") || !"show".equals(r.optString("_sInitialVisibility", "show"))) continue;      // nothing for adults only, nothing given up
@@ -124,7 +129,7 @@ final class ModLibrary {
     }
 
     static Offer readOffer(String json) throws JSONException {
-        JSONObject d = new JSONObject(json);
+        JSONObject d = parse(json);
         Offer o = new Offer();
         o.text = words(d.optString("_sDescription"), 220);
         if (o.text.isEmpty()) o.text = words(d.optString("_sText"), 220);

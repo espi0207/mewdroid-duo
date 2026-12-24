@@ -67,7 +67,7 @@ public class Launcher extends Activity {
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
     private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5;
 
-    private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn;
+    private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
     private ScrollView pages;
     private int page = PAGE_MAIN;
@@ -195,7 +195,8 @@ public class Launcher extends Activity {
         TextView title = text(getString(R.string.app_name), low ? 46 : 58, display, PAPER);
         title.setIncludeFontPadding(false);
         col.addView(title, below(6));
-        col.addView(text(getString(R.string.tagline), 15, body, SMOKE), below(2));
+        tagline = text(getString(R.string.tagline), 15, body, SMOKE);
+        col.addView(tagline, below(2));
 
         play = text(getString(R.string.btn_play), 24, display, PANEL);
         play.setGravity(Gravity.CENTER);
@@ -230,6 +231,11 @@ public class Launcher extends Activity {
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(col);
         return sv;
+    }
+
+    /** What is going on matters more than what the app is: the line under the name gives it its place. */
+    private void roomForStatus() {
+        tagline.setVisibility(status.getVisibility() == View.VISIBLE || importBtn.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
     }
 
     // ---------------------------------------------------------------- right: the pages
@@ -938,6 +944,7 @@ public class Launcher extends Activity {
         status.setText(msg);
         status.setTextColor(alert ? ALERT : SMOKE);
         status.setVisibility(msg == null || msg.isEmpty() ? View.GONE : View.VISIBLE);
+        roomForStatus();
     }
 
     private void refresh() {
@@ -945,6 +952,7 @@ public class Launcher extends Activity {
         play.setEnabled(ok);
         play.setAlpha(ok ? 1f : 0.4f);
         importBtn.setVisibility(ok ? View.GONE : View.VISIBLE);
+        roomForStatus();
         if (!ok) say(getString(R.string.status_no_data), true);
         else {
             String note = null;
