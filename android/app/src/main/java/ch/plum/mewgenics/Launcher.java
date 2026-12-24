@@ -66,7 +66,7 @@ public class Launcher extends Activity {
     // a painted door with its brass
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
-    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6;
+    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -245,7 +245,7 @@ public class Launcher extends Activity {
         page = which;
         if (which != PAGE_STEAM) stopAsking();
         saveStatus = dataInfo = clearJitBtn = null;
-        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : mainPage();
+        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : which == PAGE_LICENSES ? licensesPage() : mainPage();
         pages.removeAllViews();
         pages.addView(p);
         pages.scrollTo(0, 0);
@@ -254,7 +254,7 @@ public class Launcher extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY ? PAGE_MODS : page == PAGE_COPIES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
+        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY ? PAGE_MODS : page == PAGE_COPIES || page == PAGE_LICENSES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
     }
 
     private LinearLayout mainPage() {
@@ -428,6 +428,30 @@ public class Launcher extends Activity {
         p.addView(heading(R.string.hdr_about));
         p.addView(note(getString(Origin.ours(this) ? R.string.origin_ours : R.string.origin_other)));
         p.addView(note(getString(R.string.about, BuildConfig.VERSION_NAME, BuildConfig.LAZY_JIT ? "Lazy JIT" : "AOT")));
+        p.addView(row(getString(R.string.licenses_title), getString(R.string.licenses_help), arrow(0), v -> show(PAGE_LICENSES)));
+        return p;
+    }
+
+    /** What others wrote and is in the app, each with its license (assets/licenses.txt, made by tools/licenses.py). */
+    private LinearLayout licensesPage() {
+        LinearLayout p = subPage(R.string.licenses_title);
+        p.addView(note(getString(R.string.licenses_note)));
+        StringBuilder all = new StringBuilder();
+        try (java.io.Reader r = new java.io.InputStreamReader(getAssets().open("licenses.txt"), java.nio.charset.StandardCharsets.UTF_8)) {
+            char[] b = new char[8192];
+            for (int n; (n = r.read(b)) > 0; ) all.append(b, 0, n);
+        } catch (java.io.IOException e) { return p; }
+        for (String one : all.toString().split("\f")) {
+            String[] part = one.split("\n", 3);
+            if (part.length < 3) continue;
+            TextView[] words = { null };                          // only made if somebody wants to read it
+            LinearLayout box = column();
+            box.addView(row(part[0], part[1], null, v -> {
+                if (words[0] == null) { words[0] = note(part[2]); words[0].setTextIsSelectable(true); box.addView(words[0]); }
+                else words[0].setVisibility(words[0].getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            }));
+            p.addView(box);
+        }
         return p;
     }
 
@@ -441,7 +465,7 @@ public class Launcher extends Activity {
         LinearLayout p = subPage(R.string.row_steam);
         if (SteamAccount.in(this)) {
             int last = SteamAccount.last(this), n = SteamAccount.waiting(this);
-            p.addView(row(SteamAccount.name(this), getString(last == SteamAccount.SIGN_IN_AGAIN ? R.string.steam_again : last == SteamAccount.NOT_OWNED ? R.string.steam_not_owned : R.string.steam_on), new View(this), null));
+            p.addView(row(SteamAccount.name(this), getString(last == SteamAccount.SIGN_IN_AGAIN ? R.string.steam_again : last == SteamAccount.NOT_OWNED ? R.string.steam_not_owned : R.string.steam_on), null, null));
             if (n > 0) p.addView(note(getResources().getQuantityString(R.plurals.steam_waiting, n, n)));
             p.addView(note(getString(R.string.steam_rules)));
             p.addView(buttons(button(R.string.steam_out, v -> modWork(x -> {
@@ -758,7 +782,7 @@ public class Launcher extends Activity {
         back.setBackground(rowStates());
         back.setFocusable(true);
         back.setContentDescription(getString(R.string.back_from, getString(title)));
-        back.setOnClickListener(v -> show(title == R.string.lib_title ? PAGE_MODS : title == R.string.copies_title ? PAGE_MORE : PAGE_MAIN));
+        back.setOnClickListener(v -> show(title == R.string.lib_title ? PAGE_MODS : title == R.string.copies_title || title == R.string.licenses_title ? PAGE_MORE : PAGE_MAIN));
         back.addView(arrow(180));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(8);
@@ -778,7 +802,7 @@ public class Launcher extends Activity {
         r.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(18);
-        r.addView(control, lp);
+        if (control != null) r.addView(control, lp);
         if (click != null) {
             r.setBackground(rowStates());
             r.setFocusable(true);

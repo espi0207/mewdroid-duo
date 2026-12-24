@@ -189,4 +189,7 @@
     <string name="steam_rules">Von hier wird nie etwas aus deinem Konto entfernt.</string>
     <string name="origin_ours">Dies ist das Original, von espi0207 veröffentlicht und signiert.</string>
     <string name="origin_other">Diese Kopie wurde nicht von espi0207 veröffentlicht. Das Original samt Quellcode: github.com/espi0207/mewdroid-duo.</string>
+    <string name="licenses_title">Lizenzen</string>
+    <string name="licenses_help">Was andere geschrieben haben und in dieser App steckt</string>
+    <string name="licenses_note">Zum Lesen antippen.</string>
 </resources>

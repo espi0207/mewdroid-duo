@@ -32,7 +32,8 @@
 
 `jit/Cargo.lock` lists every crate that goes into the APK, with its exact version.
 
-The full license texts ship with each fetched source tree in `third_party/`.
+The full license texts ship with each fetched source tree in `third_party/`, and all of them are in the app: *More options*, *Licenses*
+(`android/app/src/main/assets/licenses.txt`, made by `tools/licenses.py`; to be made again when a component changes).
 
 ## Shipped in the app
 

@@ -6,7 +6,7 @@
 - Mods are now always loaded in the order of their names; before, it was the one the storage gave.
 - Before playing with other mods than the last time, the saves are copied to `backups`.
 - **New permission: internet**, for those two things. Without a Steam account and without opening the library, the app connects to nothing.
-- *About* says whether the app is the one published here.
+- *About* says whether the app is the one published here, and *Licenses* has the text of the license of everything that others wrote and is in the app.
 - **The game finishes loading in the background sooner**: 62 s after pressing Play instead of 109, and 11 s of CPU instead of 17.5 (AYN Thor, two starts of each).
   - Cause: the translator turned the instructions that work on 4, 8 or 16 numbers at once into code that did them one by one. The game scales its pictures with them while it loads.
   - Fix: some 90 of them are now one or a few NEON instructions. Each one gives the same as an x86-64 processor in 99,888 runs with ordinary and extreme data, on a PC and on an AYN Thor. In a fight the difference is small, about 2 %.

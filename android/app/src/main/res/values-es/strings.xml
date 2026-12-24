@@ -180,4 +180,7 @@
     <string name="steam_rules">Desde aquí nunca se quita nada de tu cuenta.</string>
     <string name="origin_ours">Esta es la original, publicada y firmada por espi0207.</string>
     <string name="origin_other">Esta copia no la ha publicado espi0207. La original, con su código: github.com/espi0207/mewdroid-duo.</string>
+    <string name="licenses_title">Licencias</string>
+    <string name="licenses_help">Lo que han escrito otras personas y va en esta app</string>
+    <string name="licenses_note">Toca una para leerla.</string>
 </resources>
