@@ -87,17 +87,29 @@ uint64_t *mew_strmap_find(const uint8_t *map, uint64_t *ret, const uint8_t *key,
  * 0x140d8a1f0: void gain(float *p, uint32_t n, float g), p[i] *= g.
  * 0x140d8add0: void mix(uint32_t frames, ?, ?, const float *in, float *out, const float m[4]), stereo into stereo:
  *   out[L] += in[R]*m[1] + in[L]*m[0];  out[R] += in[R]*m[3] + in[L]*m[2]
- * The same products and sums in the same order, four at a time, so the result is the same to the last bit. Nothing here may be
- * fused (-ffp-contract=off). */
+ * The same products and sums in the same order, four at a time, so the result is the same to the last bit
+ * (but a -0 can stay -0 where silence is added). Nothing here may be fused (-ffp-contract=off). */
 typedef float f4 __attribute__((vector_size(16)));
 static inline f4 ldf4(const float *p) { f4 v; memcpy(&v, p, 16); return v; }
 static inline void stf4(float *p, f4 v) { memcpy(p, &v, 16); }
+/* Nearly all the game hands over is silence: in a fight, 99 of 100 samples of the first and 97 of the second are +0 in blocks.
+ * Those are only read: +0 times a gain that is neither negative nor infinite is +0, and adding nothing changes nothing. */
+typedef uint64_t u2 __attribute__((vector_size(16)));
+static inline int quiet16(const float *p)
+{
+    u2 a, b, c, d;
+    memcpy(&a, p, 16); memcpy(&b, p + 4, 16); memcpy(&c, p + 8, 16); memcpy(&d, p + 12, 16);
+    a |= b | c | d;
+    return !(a[0] | a[1]);
+}
 
 void mew_snd_gain(float *p, uint32_t n, float g)
 {
     const f4 k = { g, g, g, g };
+    const int quiet = __builtin_isfinite(g) && !__builtin_signbit(g);
     uint32_t i = 0;
     for (; n - i >= 16; i += 16) {
+        if (quiet && quiet16(p + i)) continue;
         f4 a = ldf4(p + i) * k, b = ldf4(p + i + 4) * k, c = ldf4(p + i + 8) * k, d = ldf4(p + i + 12) * k;
         stf4(p + i, a); stf4(p + i + 4, b); stf4(p + i + 8, c); stf4(p + i + 12, d);
     }
@@ -117,7 +129,8 @@ int mew_snd_mix(uint32_t frames, const float *in, float *out, const float *m)
 #define MIX2(k) { f4 v = ldf4(in + 2 * i + (k)); \
                   stf4(out + 2 * i + (k), (__builtin_shufflevector(v, v, 1, 1, 3, 3) * kr + __builtin_shufflevector(v, v, 0, 0, 2, 2) * kl) \
                                           + ldf4(out + 2 * i + (k))); }
-    for (; n - i >= 8; i += 8) { MIX2(0) MIX2(4) MIX2(8) MIX2(12) }
+    const int quiet = __builtin_isfinite(ll) && __builtin_isfinite(lr) && __builtin_isfinite(rl) && __builtin_isfinite(rr);
+    for (; n - i >= 8; i += 8) { if (quiet && quiet16(in + 2 * i)) continue; MIX2(0) MIX2(4) MIX2(8) MIX2(12) }
     for (; n - i >= 2; i += 2) MIX2(0)
 #undef MIX2
     if (i < n) {

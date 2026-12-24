@@ -82,9 +82,9 @@ static float sample(void)
     return f;
 }
 /* the same bits; any NaN is as good as another (which one comes out depends on the order of the operands) */
-static int same(const float *a, const float *b, size_t n)
+static int same(const float *a, const float *b, size_t n, int zero)     /* zero: +0 and -0 are the same */
 {
-    for (size_t i = 0; i < n; i++) if (memcmp(a + i, b + i, 4) && !(a[i] != a[i] && b[i] != b[i])) return 0;
+    for (size_t i = 0; i < n; i++) if (memcmp(a + i, b + i, 4) && !(zero && a[i] == 0 && b[i] == 0) && !(a[i] != a[i] && b[i] != b[i])) return 0;
     return 1;
 }
 
@@ -162,6 +162,11 @@ int main(int argc, char **argv)
     for (int t = 0; t < 300000; t++) {
         uint32_t n = (uint32_t)(rnd() % 8 ? rnd() % 70 : rnd() % 1025), len = 2 * n + 64;
         for (uint32_t i = 0; i < 2 * len && i < S; i++) s0[i] = sample();
+        if (t & 2) for (uint32_t i = 0; i < 2 * len && i < S; ) {       /* silence, in stretches */
+            uint32_t k = 1 + (uint32_t)(rnd() % 90);
+            if (rnd() % 4) for (uint32_t j = i; j < i + k && j < S; j++) s0[j] = 0;
+            i += k;
+        }
         memcpy(s1, s0, sizeof s1); memcpy(s2, s0, sizeof s2);
         if (t & 1) {
             uint32_t off = (uint32_t)(rnd() % 8), head = (4 - off % 4) % 4;
@@ -178,7 +183,7 @@ int main(int argc, char **argv)
             if (!done) { left++; if (memcmp(s2, s0, sizeof s0)) sbad++; continue; }      /* w64_jit.c calls the game's */
         }
         st++;
-        if (!same(s1, s2, S) && sbad++ < 5) fprintf(stderr, "sound differs: %s, n %u\n", t & 1 ? "gain" : "mix", n);
+        if (!same(s1, s2, S, !(t & 1)) && sbad++ < 5) fprintf(stderr, "sound differs: %s, n %u\n", t & 1 ? "gain" : "mix", n);
     }
     printf("sound: %ld calls, %ld different, %ld left to the game\n", st, sbad, left);
     return bad != 0 || mbad != 0 || vbad != 0 || sbad != 0;

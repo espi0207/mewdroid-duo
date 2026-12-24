@@ -20,7 +20,8 @@
 - **Saves copied by hand are found.** The game only looks in one folder, and the README did not say which: a save loose in the app's
   folder, or in the folder named after your Steam account, was never seen. The start menu now offers to put it in a slot, and
   says where the saves are on the PC (#10). A copy of the game's is also offered for its own slot, not one taken from its date.
-- **Some 2 % less work in a fight**, and 4 % less in the sound (AYN Thor, 30 fps, three measures of each).
+- **Some 2 % less work in a fight**, and 17 % less in the sound (AYN Thor, 30 fps, three measures of each).
+  - Nearly all the sound the game multiplies and mixes, 97 of every 100 samples, is silence. It is no longer worked on (`tools/mew_natives_test.c`).
   - The game's registers were copied from one place to another and back in each call out of the game, some 20,000 a frame. Now both places are the same one.
   - `malloc` and `free` no longer ask the system which thread they are in (`tools/w64_pool_test.c`).
 - **A clean top screen in fights**, in the panel's settings: the menu, the portrait and the turn order leave the picture, since the
