@@ -32,8 +32,8 @@ JIT (the original repository is no longer on GitHub). Without that work this pro
 - **Seven languages:** English, Spanish, French, German, Italian, Portuguese and Russian. The panel follows the game's
   language and uses the game's own translation.
 - **No more drop to 8 fps on your turn.** On an AYN Thor with the lowest CPU profile, version 0.3.7 of the original port fell
-  to 8 fps whenever it was the player's turn. Version 0.4.0 holds the 30 fps cap there. The first minute after loading a
-  fight still runs at 24–27 fps.
+  to 8 fps whenever it was the player's turn. Now it holds the 30 fps cap there, from the first
+  seconds of the fight.
 - **Your achievements, on your Steam account**, if you want: you approve a code in the Steam app and never type your password.
 - **Mods from the start menu.** A library with what is published on [GameBanana](https://gamebanana.com), with each author's name;
   mods in a ZIP; and turning them off or removing them. Your saves are copied before you play with other mods.
