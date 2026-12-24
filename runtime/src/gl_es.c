@@ -445,10 +445,12 @@ static int es_tex_fix(int32_t *ifmt, uint32_t *fmt, uint32_t *type, int has_data
             if (*type != 0x140B && *type != 0x1406) *type = 0x140B;
         }
         break;
-    case 0x8814: /* RGBA32F: ground_lighting uses 12x12 RGBA32F with GL_LINEAR (incomplete without OES_texture_float_linear) */
+    case 0x8814: /* RGBA32F: the light on the floor in a fight, 12x12 points that every pixel of the screen reads eight times.
+                  * Phone GPUs read 32 bits a channel with GL_LINEAR very slowly, or not at all without OES_texture_float_linear:
+                  * it was 45 % of the GPU time of a fight on an AYN Thor. With 16 bits it is 7 %, and no pixel changes by more than 1/255. */
         *fmt = 0x1908;
         if (*type != 0x1406) *type = 0x1406; /* GL_FLOAT */
-        if (!g_float_lin) *ifmt = 0x881A;    /* RGBA16F accepts GL_FLOAT upload and is linearly filterable in core ES 3.0 */
+        *ifmt = 0x881A;    /* RGBA16F accepts GL_FLOAT upload and is linearly filterable in core ES 3.0 */
         break;
     case 0x881B: /* RGB16F: not color-renderable in ES */
         if (!has_data) {

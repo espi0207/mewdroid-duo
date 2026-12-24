@@ -31,6 +31,8 @@
     <string name="res_full">Pantalla completa</string>
     <string name="res_full_help">Todos los píxeles de la pantalla. La que más gráfica pide.</string>
 
+    <string name="effects_label">Efectos ligeros</string>
+    <string name="effects_help">Sin rayos de luz, grano ni motas, y con la luz del suelo y los reflejos del agua más sencillos. Para móviles que se calientan o van lentos. No cambia nada de la partida.</string>
     <string name="hdr_pictures">Detalle del dibujo</string>
     <string name="pic_light">Ligero</string>
     <string name="pic_light_help">El de siempre: el que menos memoria gasta y menos calienta.</string>

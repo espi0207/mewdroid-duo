@@ -31,6 +31,8 @@
     <string name="res_full">Full screen</string>
     <string name="res_full_help">Every pixel of the display. Needs the most GPU power.</string>
 
+    <string name="effects_label">Light effects</string>
+    <string name="effects_help">No rays of light, film grain or dust, and simpler light on the floor and reflections in water. For phones that get hot or run slowly. It does not change how you play.</string>
     <string name="hdr_pictures">Picture detail</string>
     <string name="pic_light">Light</string>
     <string name="pic_light_help">The usual one: the least memory and heat.</string>

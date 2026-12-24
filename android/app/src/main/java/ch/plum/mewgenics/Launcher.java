@@ -53,6 +53,7 @@ public class Launcher extends Activity {
     static final String PREFS = "mewgenics";
     static final String PREF_FULL_RES = "full_res";          // legacy boolean
     static final String PREF_PICTURES = "pictures";          // see pictures()
+    static final String PREF_EFFECTS = "light_effects";      // without the ones that cover the whole screen
     static final String PREF_RENDER_MODE = "render_mode";    // 3 = 960p Low, 0 = 1280p Perf, 1 = 1920p Std, 2 = Native
     static final String PREF_TOUCH_PILL = "touch_pill";      // floating R / M helper pill
     static final String PREF_PANEL = "second_screen_panel";  // companion panel on a second display (AOT only)
@@ -439,6 +440,7 @@ public class Launcher extends Activity {
         choices(p, new int[] { 0, 1, 2 }, new int[] { R.string.pic_light, R.string.pic_smooth, R.string.pic_pc },
                 new int[] { R.string.pic_light_help, R.string.pic_smooth_help, R.string.pic_pc_help }, pictures(this), canPc(this) ? 3 : 2,
                 kind -> prefs.edit().putInt(PREF_PICTURES, kind).apply());
+        p.addView(toggleRow(R.string.effects_label, getString(R.string.effects_help), prefs.getBoolean(PREF_EFFECTS, false), true, PREF_EFFECTS));
 
         p.addView(heading(R.string.hdr_touch));
         p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
@@ -1249,7 +1251,7 @@ public class Launcher extends Activity {
                 + "Device: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " (Android " + android.os.Build.VERSION.RELEASE + ", SDK " + android.os.Build.VERSION.SDK_INT + ", ABI " + abi + ")\n"
                 + "Render Resolution: " + resLabel + " | Renderer: OpenGL ES 3.x (SDL3)\n"
-                + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + " | Frame cap: " + frameCap()
+                + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_EFFECTS, false) ? ", light effects" : "") + " | Frame cap: " + frameCap()
                 + " | Performance report: " + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_PERF, false) ? "on" : "off") + "\n"
                 + "=============================\n";
     }

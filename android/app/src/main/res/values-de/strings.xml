@@ -31,6 +31,8 @@
     <string name="res_full">Voller Bildschirm</string>
     <string name="res_full_help">Alle Pixel des Displays. Braucht am meisten GPU-Leistung.</string>
 
+    <string name="effects_label">Leichte Effekte</string>
+    <string name="effects_help">Ohne Lichtstrahlen, Filmkorn und Staub, mit einfacherem Licht am Boden und einfacheren Spiegelungen im Wasser. Für Handys, die heiß werden oder langsam sind. Am Spiel selbst ändert sich nichts.</string>
     <string name="hdr_pictures">Bilddetails</string>
     <string name="pic_light">Leicht</string>
     <string name="pic_light_help">Wie bisher: am wenigsten Speicher und Wärme.</string>
