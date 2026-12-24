@@ -37,6 +37,7 @@ JIT (the original repository is no longer on GitHub). Without that work this pro
 - **Your achievements, on your Steam account**, if you want: you approve a code in the Steam app and never type your password.
 - **Mods from the start menu.** A library with what is published on [GameBanana](https://gamebanana.com), with each author's name;
   mods in a ZIP; and turning them off or removing them. Your saves are copied before you play with other mods.
+- **Earlier saves** in the start menu: go back to any of the copies the game makes as you play.
 - **A start menu** with the language, the frame-rate cap and a switch for the second screen, usable with a gamepad.
 
 Two modes are supported:

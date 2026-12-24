@@ -543,7 +543,6 @@ public class Launcher extends Activity {
         LinearLayout p = subPage(R.string.copies_title), in = column();
         p.addView(note(getString(R.string.copies_note)));
         p.addView(in);
-        in.addView(note(getString(R.string.lib_loading)));
         web.execute(() -> {
             java.util.List<SaveManager.Copy> l = SaveManager.copies(userDir(this));
             for (SaveManager.Copy c : l) SaveManager.look(this, c);
