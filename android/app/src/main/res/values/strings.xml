@@ -157,7 +157,7 @@
     <string name="mod_removed">Removed: %1$s</string>
     <string name="mod_added">Added: %1$s</string>
     <string name="mod_no_net">It could not be downloaded. Check the connection and try again.</string>
-    <string name="mods_none">None installed</string>
+    <string name="mods_none">A library to add from, and names for your cats.</string>
     <string name="mods_count">%1$d of %2$d on</string>
     <string name="row_mods">Mods</string>
     <string name="mods_empty">Mods you add are used the next time you press Play.</string>

@@ -157,7 +157,7 @@
     <string name="mod_removed">Entfernt: %1$s</string>
     <string name="mod_added">Hinzugefügt: %1$s</string>
     <string name="mod_no_net">Download nicht möglich. Prüfe die Verbindung und versuche es erneut.</string>
-    <string name="mods_none">Keine installiert</string>
+    <string name="mods_none">Eine Bibliothek und Namen für deine Katzen.</string>
     <string name="mods_count">%1$d von %2$d an</string>
     <string name="row_mods">Mods</string>
     <string name="mods_empty">Hinzugefügte Mods gelten, wenn du das nächste Mal auf Spielen drückst.</string>
