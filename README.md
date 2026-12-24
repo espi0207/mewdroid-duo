@@ -38,6 +38,8 @@ JIT (the original repository is no longer on GitHub). Without that work this pro
   You do not need it to play: without an account the game's folder is enough.
 - **Mods from the start menu.** A library with what is published on [GameBanana](https://gamebanana.com), with each author's name;
   mods in a ZIP; and turning them off or removing them. Your saves are copied before you play with other mods.
+  From [Nexus Mods](https://www.nexusmods.com/games/mewgenics/mods), download the mod as a ZIP and open it with MewDroid Duo.
+  Mods are made for the PC game: those that only change its data can work here, and those that need a Windows program (`.dll` or `.exe`) cannot.
 - **Earlier saves** in the start menu: go back to any of the copies the game makes as you play.
 - **A start menu** with the language, the frame-rate cap and a switch for the second screen, usable with a gamepad.
 

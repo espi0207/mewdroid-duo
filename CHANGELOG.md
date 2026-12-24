@@ -3,6 +3,7 @@
 ## MewDroid Duo 0.6.0
 - **Steam account: the achievements you earn reach it.** Start menu, *Steam account*. No password: Steam shows a code and you approve it in its app. The key it gives is encrypted with the device's Keystore, left out of backups and only sent to Steam. Achievements are only ever added, are kept while there is no connection, and only for an account that owns the game: any other is signed out at once and nothing of it is kept. Nobody needs it to play.
 - **Mod library in the start menu**, with what is published on GameBanana and the name of each author. Downloads come over https from its own servers, have to be the file the list describes, and are opened without trusting them: programs stay in the pack, no paths out of their folder, no endless files. Mods in a ZIP can be added too, turned off and removed.
+- **Mods from Nexus Mods**, where most of them are (#11). The *Mods* page opens theirs, and a ZIP downloaded with the browser opens with the app, which asks before adding it. If a file brings several mods, you say which. What needs a Windows program (`.dll`, `.exe`) is not added, or you are told that part of it may not work. RAR and 7z have to be made a ZIP first.
 - Mods are now always loaded in the order of their names; before, it was the one the storage gave.
 - Before playing with other mods than the last time, the saves are copied to `backups`.
 - **New permission: internet**, for those two things. Without a Steam account and without opening the library, the app connects to nothing.

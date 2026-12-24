@@ -20,7 +20,9 @@ Neu dabei, wenn du möchtest:
   Nur für ein Konto, das das Spiel hat. Zum Spielen brauchst du es nicht: Ohne Konto reicht der Ordner des Spiels.
 - **Mods direkt im Startmenü:** eine Bibliothek mit dem, was auf [GameBanana](https://gamebanana.com) veröffentlicht ist, mit dem
   Namen der Autoren; Mods aus einer ZIP-Datei; ausschalten oder entfernen. Bevor du mit anderen Mods spielst, werden deine
-  Spielstände kopiert.
+  Spielstände kopiert. Von [Nexus Mods](https://www.nexusmods.com/games/mewgenics/mods) lädst du den Mod als ZIP herunter und
+  öffnest ihn mit MewDroid Duo. Mods sind für das PC-Spiel gemacht: Solche, die nur seine Daten ändern, können hier laufen;
+  solche, die ein Windows-Programm (`.dll` oder `.exe`) brauchen, nicht.
 - **Frühere Spielstände** im Startmenü: zurück zu jeder der Kopien, die das Spiel beim Spielen anlegt.
 
 Zwei Modi werden unterstützt:
