@@ -10,8 +10,6 @@
     <string name="row_panel">Zweiter Bildschirm</string>
     <string name="row_panel_help">Karten, Zugreihenfolge und deine Katzen auf dem anderen Display.</string>
     <string name="row_panel_none">An diesem Gerät ist kein zweiter Bildschirm angeschlossen.</string>
-    <string name="row_away">Spiel auf dem anderen Display</string>
-    <string name="row_away_help">Zum Beispiel auf einem Fernseher, mit Karten und Zügen in deinen Händen.</string>
     <string name="row_direct">Spiel direkt öffnen</string>
     <string name="row_direct_help">Das Symbol überspringt dieses Menü. Zurück: Symbol lange drücken und Optionen wählen.</string>
     <string name="row_more">Weitere Optionen</string>

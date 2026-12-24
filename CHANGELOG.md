@@ -27,9 +27,6 @@
 - **A clean top screen in fights**, in the panel's settings: the menu, the portrait and the turn order leave the picture, since the
   panel already shows them. It is the game's own switch, found by Maximiliano Cortés for
   [MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS). Off unless you choose it, and everything is back if the panel goes away.
-- **The game on a TV, the cards and turns in your hands.** With a second display, *Game on the other display* sends the game there and
-  keeps the panel on the device. Plug the TV in or out while playing and both move by themselves. The idea is silentkin0's, from
-  [their version of our Isaac port](https://github.com/silentkin0/tboidroid-duo-screen-swap). Tried between the two screens of an AYN Thor, not yet on a TV.
 - **Earlier saves**, in *More options*: go back to a copy of a save.
   - The game makes copies by itself as you play, but on Android there was no way to use them. The list has the date, day, percentage and hours of each one. The app's own are there too: before importing a save, and before changing mods.
   - What the slot had is kept in the same list, so going back can be undone. A copy that cannot be read is shown as such and cannot be picked.

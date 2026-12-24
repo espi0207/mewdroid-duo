@@ -10,8 +10,6 @@
     <string name="row_panel">Segunda pantalla</string>
     <string name="row_panel_help">Cartas, orden de turnos y tus gatos en la otra pantalla.</string>
     <string name="row_panel_none">Este aparato no tiene una segunda pantalla conectada.</string>
-    <string name="row_away">Juego en la otra pantalla</string>
-    <string name="row_away_help">En una tele, por ejemplo, con las cartas y los turnos en tus manos.</string>
     <string name="row_direct">Abrir el juego directamente</string>
     <string name="row_direct_help">El icono se salta este menú. Para volver, mantén pulsado el icono y toca Opciones.</string>
     <string name="row_more">Más opciones</string>

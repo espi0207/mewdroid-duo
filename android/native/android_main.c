@@ -478,12 +478,6 @@ static void interfaz(uint64_t nv)
     *(volatile uint8_t *)(uintptr_t)(t + 0xb4) = q;
     w64_log("[panel] interfaz de arriba: %s", q ? "limpia" : "entera");
 }
-JNIEXPORT void JNICALL Java_ch_plum_mewgenics_MewActivity_nativeRenderSize(JNIEnv *e, jclass c, jint w, jint h)
-{
-    extern void w64_set_render_size(int w, int h);
-    (void)e; (void)c;
-    if (w >= 0 && h >= 0) w64_set_render_size(w, h);
-}
 JNIEXPORT void JNICALL Java_ch_plum_mewgenics_MewPanel_nativeLimpia(JNIEnv *e, jclass c, jboolean on)
 {
     (void)e; (void)c;

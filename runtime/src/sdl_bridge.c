@@ -182,34 +182,19 @@ static int force_fullscreen(void)
  * SurfaceView size so the compositor scales it up): SDL resets the buffer geometry to the
  * window size whenever it (re)creates the EGL surface, so it is set again here - after the
  * window is created and, checked every 60 frames, after a surface was recreated (resume). */
-static uint64_t g_render = ~0ull;       /* width << 32 | height, 0: the display's own */
-static void render_size(int *w, int *h)
-{
-    uint64_t v = __atomic_load_n(&g_render, __ATOMIC_RELAXED), first = ~0ull;
-    if (v == ~0ull) {
-        const char *rs = getenv("W64_RENDER_SIZE");
-        int a, b;
-        v = rs && sscanf(rs, "%dx%d", &a, &b) == 2 && a > 0 && b > 0 ? (uint64_t)a << 32 | (uint32_t)b : 0;
-        if (!__atomic_compare_exchange_n(&g_render, &first, v, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) v = first;
-    }
-    *w = (int)(v >> 32); *h = (int)(uint32_t)v;
-}
-/* The game has moved to another display (MewActivity.applyRenderScale). */
-void w64_set_render_size(int w, int h) { __atomic_store_n(&g_render, (uint64_t)(uint32_t)w << 32 | (uint32_t)h, __ATOMIC_RELAXED); }
 void w64_apply_render_size(SDL_Window *w)
 {
 #ifdef __ANDROID__
-    int rw, rh;
-    render_size(&rw, &rh);
-    static ANativeWindow *done;
-    static int dw, dh;
-    if (!w || (rw <= 0 && dw <= 0)) return;
+    static int rw = -1, rh;
+    if (rw < 0) { const char *rs = getenv("W64_RENDER_SIZE"); rw = 0; if (rs && sscanf(rs, "%dx%d", &rw, &rh) != 2) rw = 0; }
+    if (rw <= 0 || !w) return;
     ANativeWindow *nw = (ANativeWindow *)SDL_GetPointerProperty(SDL_GetWindowProperties(w), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, NULL);
     if (!nw) return;
     /* ANativeWindow_getWidth reports the SurfaceView's fixed size even while SDL's (0, 0)
      * geometry makes EGL allocate display-sized buffers, so apply once per native window */
-    if (nw == done && dw == rw && dh == rh) return;
-    done = nw; dw = rw; dh = rh;
+    static ANativeWindow *done;
+    if (nw == done) return;
+    done = nw;
     int cw = ANativeWindow_getWidth(nw), ch = ANativeWindow_getHeight(nw);
     int r = ANativeWindow_setBuffersGeometry(nw, rw, rh, 0);
     w64_log("[sdl] surface buffers %dx%d -> %dx%d (%d)", cw, ch, rw, rh, r);
@@ -310,10 +295,9 @@ static const SDL_DisplayMode *fix_mode(const SDL_DisplayMode *m, int k)
     t_mode[k] = *m;
     /* Android with a reduced render surface (MewActivity sets W64_RENDER_SIZE): the display
      * "is" that size for the game, like the window it gets */
-    static _Atomic int said = -1;
-    int rw, rh;
-    render_size(&rw, &rh);
-    if (said != rw) { said = rw; if (rw) w64_log("[sdl] render size %dx%d (display %dx%d)", rw, rh, m->w, m->h); }
+    static int rw = -1, rh;
+    if (rw < 0) { const char *rs = getenv("W64_RENDER_SIZE"); rw = 0; if (rs && sscanf(rs, "%dx%d", &rw, &rh) != 2) rw = 0;
+                  if (rw) w64_log("[sdl] render size %dx%d (display %dx%d)", rw, rh, m->w, m->h); }
     if (rw > 0) { t_mode[k].w = rw; t_mode[k].h = rh; t_mode[k].pixel_density = 1.0f; }
     if (t_mode[k].refresh_rate != 60.0f) {
         static int once;

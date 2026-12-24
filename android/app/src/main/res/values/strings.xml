@@ -10,8 +10,6 @@
     <string name="row_panel">Second screen</string>
     <string name="row_panel_help">Cards, turn order and your cats on the other display.</string>
     <string name="row_panel_none">This device has no second screen connected.</string>
-    <string name="row_away">Game on the other display</string>
-    <string name="row_away_help">On a TV, for example, with the cards and turns in your hands.</string>
     <string name="row_direct">Open the game directly</string>
     <string name="row_direct_help">The icon skips this menu. To come back, long-press the icon and tap Options.</string>
     <string name="row_more">More options</string>

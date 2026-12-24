@@ -19,8 +19,8 @@ translation; the panel's own labels use the same terms. Russian is drawn with th
   play (about 8 seconds on the Thor, 66 MB). They contain game art and text, so they are not in this repository and not in the APK.
 
 ## Set up
-Install, choose your game files and tap Play. The start menu has a **Second screen** switch; with a TV or a
-monitor, **Game on the other display** sends the game there and keeps the panel on the device. The drawings are made again if your game files or your mods change.
+Install, choose your game files and tap Play. The start menu has a **Second screen** switch; turn it off when the second
+display is a TV or a monitor. The drawings are made again if your game files or your mods change.
 
 An AOT build does not carry the generator: with the app installed and opened once, run
 `tools/panel_push.sh /path/to/steamapps/common/Mewgenics` on the PC (needs Rust and adb).
@@ -35,8 +35,8 @@ The panel gives "End turn" the F5 key in the game's `settings.txt` if it has no 
 | `tools/mew_*_patch.py` | The same hooks for the AOT build, written into the lifted C (`tools/regen.sh` runs them after the lift) |
 | `android/native/android_main.c` | Hooks; reads the active character and all units from game memory; moves cats in and out of the adventure box on the game's own thread |
 | `Prepare.java` | Before the first start: translates the game's code and makes the panel's files, with a progress bar |
-| `PanelBack.java` | A black screen under the panel. Without it, whatever was on that display kept drawing unseen: on the Thor, a front end with an animated wallpaper took more than half a core. With the game on the other display, the panel itself |
-| `MewPanel.java` | A WebView, in a `Presentation` or in `PanelBack`; four times a second passes combat log lines and live data to the page, and sends key presses back |
+| `PanelBack.java` | A black screen under the panel. Without it, whatever was on that display kept drawing unseen: on the Thor, a front end with an animated wallpaper took more than half a core |
+| `MewPanel.java` | `Presentation` with a WebView; four times a second passes combat log lines and live data to the page, and sends key presses back |
 | `MewSave.java` | Reads a **copy** of the save the game has open, read-only, whenever it changes (cats, rooms, family, adventure team) |
 | `panel-web/` | The page itself. Its own texts are written in Spanish in the code and translated in `textos-<language>.js`; `tools/check_panel_texts.py` (needs Node.js) checks that none is missing |
 | `panelkit/` | Rust crate, also a command-line tool: reads `resources.gpak`, its SWF drawings and its data files, and writes icons, portraits, cat parts and poses, paper and signs, the fonts and the tables in seven languages. It does the same as the Python and JPEXS FFDec tools it replaces; the texts and the cat art came out identical |

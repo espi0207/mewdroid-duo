@@ -26,8 +26,7 @@ import java.io.File;
 import java.nio.charset.Charset;
 
 /**
- * Panel de la pantalla de abajo (consolas con dos pantallas, como la AYN Thor), versión 4. Con el juego en una tele, en la
- * del propio aparato.
+ * Panel de la pantalla de abajo (consolas con dos pantallas, como la AYN Thor), versión 4.
  *
  * Es una página (files/panel/index.html) que se ve en un WebView. Unas 4 veces por segundo este código le pasa:
  *  - las líneas de combate del registro del juego (quién empieza turno, qué habilidad usa, quién cae…), y
@@ -37,21 +36,7 @@ import java.nio.charset.Charset;
  * El paquete files/panel/ lleva dibujos y textos del juego: lo hace la app en el aparato con la copia de cada cual
  * (Prepare, panelkit); no va dentro del APK. Si falta, no hay panel y el lanzador lo dice (ver displayFor).
  */
-final class MewPanel {
-    /** El panel en una segunda pantalla. La del propio aparato no admite una Presentation: allí lo lleva PanelBack. */
-    static final class Window extends Presentation {
-        private final MewPanel panel;
-        Window(MewActivity act, Display d) { super(act, d); panel = new MewPanel(act); }
-        @Override protected void onCreate(Bundle b) {
-            super.onCreate(b);
-            // Que tocar el panel no le quite el foco (ni el teclado) al juego.
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            setContentView(panel.open(getContext()));
-        }
-        @Override protected void onStart() { super.onStart(); panel.start(); }
-        @Override protected void onStop() { panel.stop(); super.onStop(); }
-    }
-
+final class MewPanel extends Presentation {
     static native byte[] nativePollLog();
     static native String nativeLive();
     static native void nativeCaja(long id);
@@ -98,20 +83,10 @@ final class MewPanel {
      * La pantalla donde va el panel, o null si no toca: hace falta la versión del juego para la que están hechos los
      * enganches, una segunda pantalla, el paquete copiado y la casilla del lanzador puesta.
      */
-    static Display displayFor(android.app.Activity ctx) { return wanted(ctx) ? findSecondDisplay(ctx) : null; }
-
-    /** ¿Puede haber panel, y está puesto en el menú? */
-    static boolean wanted(android.app.Activity ctx) {
-        return GameImporter.knownBuild(Launcher.gameDir(ctx)) && installed(ctx)
-                && ctx.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_PANEL, true);
-    }
-
-    /** La pantalla para el juego cuando no va en la del aparato: de varias, la última en llegar (la tele, en una consola de dos). */
-    static Display findAwayDisplay(Context ctx) {
-        Display best = null;
-        for (Display d : ctx.getSystemService(DisplayManager.class).getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION))
-            if (best == null || d.getDisplayId() > best.getDisplayId()) best = d;
-        return best != null ? best : findSecondDisplay(ctx);
+    static Display displayFor(android.app.Activity ctx) {
+        if (!GameImporter.knownBuild(Launcher.gameDir(ctx)) || !installed(ctx)) return null;
+        if (!ctx.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE).getBoolean(Launcher.PREF_PANEL, true)) return null;
+        return findSecondDisplay(ctx);
     }
 
     /** La segunda pantalla, o null si el aparato solo tiene una. */
@@ -151,14 +126,20 @@ final class MewPanel {
         return panelLanguage(java.util.Locale.getDefault().getLanguage());   // primer arranque
     }
 
-    MewPanel(MewActivity act) { this.act = act; }
+    MewPanel(MewActivity act, Display display) {
+        super(act, display);
+        this.act = act;
+    }
 
     @SuppressLint({ "SetJavaScriptEnabled", "AddJavascriptInterface" })
-    WebView open(Context where) {
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        // Que tocar el panel no le quite el foco (ni el teclado) al juego.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         File dir = dir(act);
         try { Prepare.page(act, dir); } catch (java.io.IOException e) { Log.w("Mewgenics", "panel: " + e); }
         File index = new File(dir, "index.html");
-        web = new WebView(where);
+        web = new WebView(getContext());
         web.setBackgroundColor(Color.BLACK);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
@@ -175,21 +156,23 @@ final class MewPanel {
             @Override public void onPageFinished(WebView v, String url) { ready = true; lastLive = null; lastCaja = ""; lastToggles = -1; saveSeen = -1; told = false; }
             @Override public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest r) { return true; }
         });
+        setContentView(web);
         web.loadUrl(index.toURI() + "#" + language(act));
-        return web;
     }
 
-    void start() {
+    @Override protected void onStart() {
+        super.onStart();
         running = true;
         if (nativeOk && clean) try { nativeLimpia(true); } catch (Throwable ignored) { }
         ui.removeCallbacks(tick);
         ui.post(tick);
     }
 
-    void stop() {
+    @Override protected void onStop() {
         running = false;
         if (nativeOk) try { nativeLimpia(false); } catch (Throwable ignored) { }     // sin panel, arriba tiene que estar todo
         ui.removeCallbacks(tick);
+        super.onStop();
     }
 
     // ---- Bucle: registro + memoria del juego → página ------------------------------------------
