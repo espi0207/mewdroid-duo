@@ -152,9 +152,10 @@ middle-click / tactical view (tap `M` to toggle) effortless with one thumb.
 The start menu speaks the language you pick for the game (its texts are in English, Spanish and German) and sets the
 frame-rate cap, 30 or 60; 30 is recommended. Turn on **Open the game directly** to skip it; a long press on the icon,
 then **Options**, brings it back. **More options** has the picture size (960, 1280 or 1920 px wide, or the full
-display), the touch buttons, saves, game files and logs. On Android a low-memory profile is forced in `settings.txt`
-(`texture_scale_big 0.5`, `curve_resolution 2.5`, smaller sound cache, no MSAA), because some vendors
-kill foreground apps above ~4 GB of anonymous memory. Saves live in
+display), the touch buttons, saves, game files and logs. Unless you choose otherwise in **Picture detail**, a low-memory
+profile is forced in `settings.txt` (`texture_scale_big 0.5`, `curve_resolution 2.5`, smaller sound cache, no MSAA),
+because some vendors kill foreground apps above ~4 GB of anonymous memory. *Smooth edges* turns MSAA on; *As on PC*
+puts back the values of the PC and takes 1.2 GB more. Saves live in
 `Android/data/io.github.espi0207.mewdroidduo/files/user/` and can be imported from PC (`steamcampaign01..03.sav`)
 or exported from **More options**.
 

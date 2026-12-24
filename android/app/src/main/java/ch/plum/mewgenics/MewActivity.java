@@ -71,6 +71,8 @@ public class MewActivity extends SDLActivity {
     @Override protected void onCreate(Bundle b) {
         if (MewPanel.displayFor(this) != null) GameSettings.endTurnKey(Launcher.userDir(this));
         boolean perf = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_PERF, false);
+        try { android.system.Os.setenv("W64_PICTURES", new String[] { "light", "smooth", "pc" }[Launcher.pictures(this)], true); }
+        catch (Exception e) { Log.w("mew", "setenv W64_PICTURES", e); }
         perfEnv(perf);   // before SDL starts the game thread, which reads them once
         super.onCreate(b);
         try { SteamAccount.play(this); } catch (UnsatisfiedLinkError e) { Log.w("mew", "steam", e); }

@@ -30,6 +30,14 @@
     <string name="res_std_help">Hasta 1920 px de ancho. Nítida y rápida.</string>
     <string name="res_full">Pantalla completa</string>
     <string name="res_full_help">Todos los píxeles de la pantalla. La que más gráfica pide.</string>
+
+    <string name="hdr_pictures">Detalle del dibujo</string>
+    <string name="pic_light">Ligero</string>
+    <string name="pic_light_help">El de siempre: el que menos memoria gasta y menos calienta.</string>
+    <string name="pic_smooth">Bordes suaves</string>
+    <string name="pic_smooth_help">Sin escalones en los gatos, las letras y los marcos. Pide más a la GPU.</string>
+    <string name="pic_pc">Como en PC</string>
+    <string name="pic_pc_help">Bordes suaves, dibujos a tamaño completo y curvas más redondas. Necesita 12 GB de memoria o más.</string>
     <string name="touch_pill_label">Botones de ratón en pantalla</string>
 
     <string name="btn_play">Jugar</string>

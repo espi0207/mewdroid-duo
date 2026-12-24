@@ -30,6 +30,14 @@
     <string name="res_std_help">Bis 1920 px Breite. Scharf und schnell.</string>
     <string name="res_full">Voller Bildschirm</string>
     <string name="res_full_help">Alle Pixel des Displays. Braucht am meisten GPU-Leistung.</string>
+
+    <string name="hdr_pictures">Bilddetails</string>
+    <string name="pic_light">Leicht</string>
+    <string name="pic_light_help">Wie bisher: am wenigsten Speicher und Wärme.</string>
+    <string name="pic_smooth">Glatte Kanten</string>
+    <string name="pic_smooth_help">Keine Treppchen an Katzen, Schrift und Rahmen. Fordert die GPU stärker.</string>
+    <string name="pic_pc">Wie auf dem PC</string>
+    <string name="pic_pc_help">Glatte Kanten, Zeichnungen in voller Größe und rundere Kurven. Braucht mindestens 12 GB Speicher.</string>
     <string name="touch_pill_label">Maustasten auf dem Bildschirm</string>
 
     <string name="btn_play">Spielen</string>

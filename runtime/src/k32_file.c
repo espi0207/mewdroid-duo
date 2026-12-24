@@ -151,11 +151,21 @@ static int lowmem(void)
 }
 static void settings_defaults(const char *path)
 {
-    /* values forced on every start; none of them is in the game's settings menu */
-    static const char *keys[][2] = {
+    /* values forced on every start; none of them is in the game's settings menu. W64_PICTURES, from the
+     * start menu: "smooth" adds the game's antialiasing, "pc" has all the values the game itself starts with, for devices
+     * with memory to spare (1.2 GB more) */
+    static const char *const small[][2] = {
         { "texture_scale_big", "0.5" }, { "curve_resolution", "2.5" }, { "soundeffect_cache_size_mb", "64" },
         { "antialias", "0" }, { NULL, NULL }
+    }, *const smooth[][2] = {
+        { "texture_scale_big", "0.5" }, { "curve_resolution", "2.5" }, { "soundeffect_cache_size_mb", "64" },
+        { "antialias", "4" }, { NULL, NULL }
+    }, *const pc[][2] = {
+        { "texture_scale_big", "1" }, { "curve_resolution", "5" }, { "soundeffect_cache_size_mb", "200" },
+        { "antialias", "4" }, { NULL, NULL }
     };
+    const char *kind = getenv("W64_PICTURES");
+    const char *const (*keys)[2] = kind && !strcmp(kind, "pc") ? pc : kind && !strcmp(kind, "smooth") ? smooth : small;
     static char buf[65536], out[66000];
     FILE *f = fopen(path, "rb");
     size_t n = 0, o = 0;
@@ -189,7 +199,8 @@ static void settings_defaults(const char *path)
     if (!f) return;
     fwrite(out, 1, o, f);
     fclose(f);
-    w64_log("[lowmem] %s: texture_scale_big 0.5, curve_resolution 2.5, soundeffect_cache 64 MB, antialias 0", path);
+    w64_log("[lowmem] %s: pictures %s: texture_scale_big %s, curve_resolution %s, soundeffect_cache %s MB, antialias %s", path,
+            keys == pc ? "as on PC" : keys == smooth ? "with smooth edges" : "light", keys[0][1], keys[1][1], keys[2][1], keys[3][1]);
 }
 
 static uint64_t open_file(const char *path, uint32_t access, uint32_t disp, uint32_t flags)

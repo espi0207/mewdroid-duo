@@ -30,6 +30,14 @@
     <string name="res_std_help">Up to 1920 px wide. Sharp and quick.</string>
     <string name="res_full">Full screen</string>
     <string name="res_full_help">Every pixel of the display. Needs the most GPU power.</string>
+
+    <string name="hdr_pictures">Picture detail</string>
+    <string name="pic_light">Light</string>
+    <string name="pic_light_help">The usual one: the least memory and heat.</string>
+    <string name="pic_smooth">Smooth edges</string>
+    <string name="pic_smooth_help">No jagged lines on cats, letters and frames. Asks more of the GPU.</string>
+    <string name="pic_pc">As on PC</string>
+    <string name="pic_pc_help">Smooth edges, full-size drawings and rounder curves. Needs 12 GB of memory or more.</string>
     <string name="touch_pill_label">Mouse buttons on screen</string>
 
     <string name="btn_play">Play</string>

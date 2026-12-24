@@ -52,6 +52,7 @@ public class Launcher extends Activity {
 
     static final String PREFS = "mewgenics";
     static final String PREF_FULL_RES = "full_res";          // legacy boolean
+    static final String PREF_PICTURES = "pictures";          // see pictures()
     static final String PREF_RENDER_MODE = "render_mode";    // 3 = 960p Low, 0 = 1280p Perf, 1 = 1920p Std, 2 = Native
     static final String PREF_TOUCH_PILL = "touch_pill";      // floating R / M helper pill
     static final String PREF_PANEL = "second_screen_panel";  // companion panel on a second display (AOT only)
@@ -355,28 +356,52 @@ public class Launcher extends Activity {
         return p;
     }
 
+    /** One choice among several, a row each. Those from number `usable` on are shown but cannot be chosen on this device. */
+    private void choices(LinearLayout p, int[] values, int[] labels, int[] helps, int current, int usable, java.util.function.IntConsumer chosen) {
+        final RadioButton[] dots = new RadioButton[values.length];
+        for (int i = 0; i < values.length; i++) {
+            final int value = values[i], me = i;
+            dots[i] = new RadioButton(this);
+            dots[i].setButtonTintList(new ColorStateList(new int[][] { { android.R.attr.state_checked }, { } }, new int[] { BRASS, SMOKE }));
+            dots[i].setClickable(false);
+            dots[i].setFocusable(false);
+            dots[i].setChecked(value == current);
+            LinearLayout r = row(getString(labels[i]), getString(helps[i]), dots[i], v -> {
+                chosen.accept(value);
+                for (int k = 0; k < dots.length; k++) dots[k].setChecked(k == me);
+            });
+            if (i >= usable) {
+                dots[i].setAlpha(0.4f);
+                r.setOnClickListener(null);
+                r.setClickable(false);
+                r.setFocusable(false);
+            }
+            p.addView(r);
+        }
+    }
+
+    /** How the game draws: 0 light, 1 smooth edges, 2 as on PC. */
+    static int pictures(Context c) {
+        int k = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(PREF_PICTURES, 0);
+        return k == 2 && !canPc(c) ? 1 : k < 0 || k > 2 ? 0 : k;
+    }
+
+    /** With the pictures of the PC the game takes 5.4 GB: only with 12 GB of memory, which Android reports as a bit over 11. */
+    static boolean canPc(Context c) { return ramMb(c) >= 10800; }
+
     private LinearLayout morePage() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         LinearLayout p = subPage(R.string.row_more);
 
         p.addView(heading(R.string.hdr_render_res));
-        final int[] modes = { 3, 0, 1, 2 };
-        final int[] labels = { R.string.res_low, R.string.res_perf, R.string.res_std, R.string.res_full };
-        final int[] helps = { R.string.res_low_help, R.string.res_perf_help, R.string.res_std_help, R.string.res_full_help };
-        final RadioButton[] dots = new RadioButton[modes.length];
-        int cur = getRenderMode(prefs);
-        for (int i = 0; i < modes.length; i++) {
-            final int mode = modes[i], me = i;
-            dots[i] = new RadioButton(this);
-            dots[i].setButtonTintList(new ColorStateList(new int[][] { { android.R.attr.state_checked }, { } }, new int[] { BRASS, SMOKE }));
-            dots[i].setClickable(false);
-            dots[i].setFocusable(false);
-            dots[i].setChecked(mode == cur);
-            p.addView(row(getString(labels[i]), getString(helps[i]), dots[i], v -> {
-                prefs.edit().putInt(PREF_RENDER_MODE, mode).putBoolean(PREF_FULL_RES, mode == 2).apply();
-                for (int k = 0; k < dots.length; k++) dots[k].setChecked(k == me);
-            }));
-        }
+        choices(p, new int[] { 3, 0, 1, 2 }, new int[] { R.string.res_low, R.string.res_perf, R.string.res_std, R.string.res_full },
+                new int[] { R.string.res_low_help, R.string.res_perf_help, R.string.res_std_help, R.string.res_full_help }, getRenderMode(prefs), 4,
+                mode -> prefs.edit().putInt(PREF_RENDER_MODE, mode).putBoolean(PREF_FULL_RES, mode == 2).apply());
+
+        p.addView(heading(R.string.hdr_pictures));
+        choices(p, new int[] { 0, 1, 2 }, new int[] { R.string.pic_light, R.string.pic_smooth, R.string.pic_pc },
+                new int[] { R.string.pic_light_help, R.string.pic_smooth_help, R.string.pic_pc_help }, pictures(this), canPc(this) ? 3 : 2,
+                kind -> prefs.edit().putInt(PREF_PICTURES, kind).apply());
 
         p.addView(heading(R.string.hdr_touch));
         p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
@@ -1052,7 +1077,7 @@ public class Launcher extends Activity {
                 + "Device: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " (Android " + android.os.Build.VERSION.RELEASE + ", SDK " + android.os.Build.VERSION.SDK_INT + ", ABI " + abi + ")\n"
                 + "Render Resolution: " + resLabel + " | Renderer: OpenGL ES 3.x (SDL3)\n"
-                + "Chip: " + chip() + " | RAM: " + ramMb() + " MB | Frame cap: " + frameCap()
+                + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + " | Frame cap: " + frameCap()
                 + " | Performance report: " + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_PERF, false) ? "on" : "off") + "\n"
                 + "=============================\n";
     }
@@ -1062,8 +1087,8 @@ public class Launcher extends Activity {
         return android.os.Build.HARDWARE;
     }
 
-    private long ramMb() {
-        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+    private static long ramMb(Context c) {
+        android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(ACTIVITY_SERVICE);
         android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
         if (am != null) am.getMemoryInfo(mi);
         return mi.totalMem / (1024 * 1024);
