@@ -12,7 +12,8 @@
 
 #define F(n) { #n, offsetof(MewBuild, n) }
 static const struct { const char *name; size_t at; } fn[] = {
-    F(malloc), F(jmp_malloc), F(realloc), F(free), F(jmp_free), F(strmap_find), F(memcmp), F(memmove), F(dxt5), F(tinfl), F(snd_gain), F(snd_mix) };
+    F(malloc), F(jmp_malloc), F(realloc), F(free), F(jmp_free), F(strmap_find), F(memcmp), F(memmove), F(dxt5), F(tinfl), F(snd_gain), F(snd_mix),
+    F(tess_add), F(tess_run), F(tess_out), F(tess_mono), F(tess_sweep), F(tess_check), F(tess_cross) };
 enum { N = sizeof fn / sizeof *fn };
 static uint64_t get(const MewBuild *b, int i) { return *(const uint64_t *)((const char *)b + fn[i].at); }
 static int bad;
@@ -53,6 +54,8 @@ int main(int argc, char **argv)
                 p[3] ^= 1;
                 mew_find_natives(d + ra, rs, base, &got);
                 check(get(&got, i) == 0, "changed function is left out", fn[i].name);
+                if (!strncmp(fn[i].name, "tess_", 5)) check(!got.tess_add && !got.tess_run, "another libtess2 is left to the game", fn[i].name);
+                else check(got.tess_add == known->tess_add && got.tess_run == known->tess_run, "the rest is still found", fn[i].name);
                 p[3] = keep;
             }
         }

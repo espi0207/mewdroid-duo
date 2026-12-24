@@ -8,6 +8,7 @@
 | SDL dynapi function list (generated thunks) | `runtime/src/sdl_thunks.c` | zlib (© Sam Lantinga) |
 | OpenGL API registry `gl.xml` (generated thunks) | `runtime/src/gl_thunks.c` | Apache-2.0 (© The Khronos Group Inc.) |
 | pcrecomp runtime headers (`cpu64.h`, `eh64.c/.h`), adapted | `runtime/include/` | MIT (© sp00nz) |
+| [libtess2](https://github.com/memononen/libtess2) fc52516, with one sum written in another order | `runtime/libtess2/` | SGI Free Software License B 2.0 (© Silicon Graphics, Inc.; refactored by Mikko Mononen), text in the folder |
 | Gradle wrapper | `android/gradlew`, `android/gradle/wrapper/` | Apache-2.0 (© Gradle Inc.) |
 
 ## Fetched at build time (`tools/fetch_deps.sh`) and linked into the APK

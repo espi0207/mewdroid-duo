@@ -8,7 +8,8 @@ function, data) and a hash of the others. No code of the game is written out. Ev
 agree, or it stops. Addresses come from runtime/src/mew_build.c, in the order of the executables there. Needs objdump."""
 import re, struct, subprocess, sys
 
-NAMES = ['malloc', 'realloc', 'free', 'strmap_find', 'memcmp', 'memmove', 'dxt5', 'tinfl', 'snd_gain', 'snd_mix']
+NAMES = ['malloc', 'realloc', 'free', 'strmap_find', 'memcmp', 'memmove', 'dxt5', 'tinfl', 'snd_gain', 'snd_mix',
+         'tess_add', 'tess_run', 'tess_out', 'tess_mono', 'tess_sweep', 'tess_check', 'tess_cross']
 BASE = 0x140000000
 src = open(__file__.rsplit('/', 2)[0] + '/runtime/src/mew_build.c').read()
 

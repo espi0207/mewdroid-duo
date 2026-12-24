@@ -25,12 +25,25 @@ static const struct { size_t at; uint32_t len, first; uint64_t hash; int nskip; 
       3720, 3791, 3799, 3878, 3898, 4612, 4620 } },
     { offsetof(MewBuild, snd_gain), 368, 0x00d2c60f, 0xbb9968b4d756f281ull, 0, { 0 } },
     { offsetof(MewBuild, snd_mix), 505, 0x38ec8348, 0x2f2ed6f73bef12b6ull, 0, { 0 } },
+    { offsetof(MewBuild, tess_add), 304, 0x48575640, 0xcae00203169ca891ull, 4, { 29, 115, 138, 195 } },
+    { offsetof(MewBuild, tess_run), 439, 0x48c48b48, 0x8b767ba694e2648eull, 11, { 192, 222, 230, 256, 263, 293, 322, 347,
+      362, 416, 434 } },
+    { offsetof(MewBuild, tess_out), 1027, 0x245c8948, 0x96dfb7a471322997ull, 3, { 409, 860, 965 } },
+    { offsetof(MewBuild, tess_mono), 742, 0x245c8948, 0x846cc70018256d0bull, 3, { 408, 595, 666 } },
+    { offsetof(MewBuild, tess_sweep), 1230, 0x245c8948, 0xfcc0bf72b0f90764ull, 24, { 105, 124, 175, 208, 293, 350, 387,
+      455, 545, 573, 651, 659, 686, 709, 718, 909, 925, 949, 958, 1098, 1134, 1145, 1172, 1225 } },
+    { offsetof(MewBuild, tess_check), 1543, 0x48c48b48, 0x8561c3bff6bb7303ull, 23, { 189, 273, 310, 450, 660, 681, 709,
+      755, 812, 828, 895, 919, 938, 980, 1015, 1046, 1075, 1171, 1296, 1443, 1498, 1515, 1538 } },
+    { offsetof(MewBuild, tess_cross), 1203, 0x245c8948, 0x25d57339beb0e447ull, 12, { 182, 222, 287, 298, 346, 450, 467,
+      499, 853, 864, 1019, 1036 } },
     /* the two null guards (w64_jit.c), not counted in the result. Found by ysosrsss in 1.1.21239; elsewhere they may be missing */
     { offsetof(MewBuild, hooks[MEW_MAKE_SOUND]), 590, 0x245c8948, 0x0e1b611b00ea1eadull, 16, { 43, 48, 81, 87, 96, 185, 217,
       312, 355, 388, 467, 483, 495, 511, 538, 551 } },
     { offsetof(MewBuild, hooks[MEW_PLAY_SOUND]), 984, 0x48c48b48, 0x2032a352f4a2a3d2ull, 25, { 67, 128, 149, 183, 219, 254,
       267, 291, 296, 312, 323, 371, 406, 419, 443, 448, 495, 552, 632, 661, 678, 831, 914, 925, 980 } },
 };
+
+#define IS_TESS(k) (k_sig[k].at >= offsetof(MewBuild, tess_add) && k_sig[k].at <= offsetof(MewBuild, tess_cross))
 
 static uint64_t code_hash(const uint8_t *p, uint32_t len, const uint16_t *skip, int nskip)
 {
@@ -67,7 +80,10 @@ int mew_find_natives(const uint8_t *text, size_t len, uint64_t va, MewBuild *out
             if (w == k_sig[k].first && k_sig[k].len <= len - i
                 && code_hash(text + i, k_sig[k].len, k_sig[k].skip, k_sig[k].nskip) == k_sig[k].hash) { at[k] = va + i; seen[k]++; }
     }
-    for (int k = 0; k < NSIG; k++) if (seen[k] == 1) {
+    /* libtess2: the host's gives the same bits as this version of it only; with any of them different, the game keeps its own */
+    int tess = 1;
+    for (int k = 0; k < NSIG; k++) if (IS_TESS(k) && seen[k] != 1) tess = 0;
+    for (int k = 0; k < NSIG; k++) if (seen[k] == 1 && (tess || !IS_TESS(k))) {
         memcpy((char *)out + k_sig[k].at, &at[k], 8);
         if (k_sig[k].at >= sizeof out->hooks) n++;      /* hooks come first in MewBuild */
     }

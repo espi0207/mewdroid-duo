@@ -18,6 +18,8 @@ const MewBuild mew_stable = {
     .malloc = 0x140d6d1f8, .jmp_malloc = 0x140d4cb40, .realloc = 0x140d6d17c, .free = 0x140d6d140, .jmp_free = 0x140d4cb24,
     .strmap_find = 0x140124df0, .memcmp = 0x140dabee0, .memmove = 0x140dab860,
     .snd_gain = 0x140d8a1f0, .snd_mix = 0x140d8add0,
+    .tess_add = 0x140a73a80, .tess_run = 0x140a73bb0, .tess_out = 0x140a734c0, .tess_mono = 0x140a72790,
+    .tess_sweep = 0x140b8d3e0, .tess_check = 0x140b8c000, .tess_cross = 0x140b8aef0,
 };
 
 /* Butch Jobs, Steam build 27561992. Component IDs come from DeriveComponentWithBoilerplate RTTI. */
@@ -36,6 +38,8 @@ static const MewBuild butch_jobs = {
     .malloc = 0x140d99508, .jmp_malloc = 0x140d78e50, .realloc = 0x140d9948c, .free = 0x140d99450, .jmp_free = 0x140d78e34,
     .strmap_find = 0x14012a200, .memcmp = 0x140dd81f0, .memmove = 0x140dd7b70,
     .snd_gain = 0x140db6500, .snd_mix = 0x140db70e0,
+    .tess_add = 0x140a94900, .tess_run = 0x140a94a30, .tess_out = 0x140a94340, .tess_mono = 0x140a93610,
+    .tess_sweep = 0x140bb96f0, .tess_check = 0x140bb8310, .tess_cross = 0x140bb7200,
 };
 
 const MewBuild *mew_identify(uint64_t base, uint32_t size, uint32_t entry_rva, uint32_t timestamp)

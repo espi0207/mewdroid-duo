@@ -8,6 +8,7 @@
 #define _GNU_SOURCE
 #include "w64.h"
 #include "mew_build.h"
+#include "mew_tess.h"
 #include "eh64.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -369,7 +370,69 @@ static int32_t nat_snd_mix(SeCpu *sc)
         return g_guest_mix(sc);
     return nat_ret(sc);
 }
-enum { NAT_MALLOC, NAT_REALLOC, NAT_GAIN, NAT_MIX, NAT_COUNT = 10 };
+/* libtess2 (mew_tess.c). The fields of the game's object that somebody looks at, or that say what to do: */
+enum { TESS_FAILED = 0x08, TESS_NORMAL = 0x0c, TESS_CDT = 0x40, TESS_REVERSE = 0x44, TESS_RULE = 0x48, TESS_POINTS = 0x70,
+       TESS_VERT = 0x78, TESS_IDX = 0x80, TESS_NVERT = 0x88, TESS_ELEM = 0x90, TESS_NELEM = 0x98, TESS_ALLOC = 0xa0,
+       TESS_FREE = 0xb0, TESS_USER = 0xb8 };
+/* A function of the game from inside a replacement: below the shadow space of the caller, with a return address of its own. */
+static uint64_t guest_fn(SeCpu *sc, uint64_t fn, uint64_t a, uint64_t b)
+{
+    uint64_t rsp = sc->r[4], rip = sc->rip;
+    sc->r[1] = a;
+    sc->r[2] = b;
+    sc->r[4] = rsp - 0x30;
+    wr64(sc->r[4], 0xE5E2FFD0ull);                      /* RET_HOST in eh64.c */
+    w64_jit_call(sc, fn);
+    sc->r[4] = rsp;
+    sc->rip = rip;
+    return sc->r[0];
+}
+static int32_t nat_tess_add(SeCpu *sc)
+{
+    uint64_t t = sc->r[1];
+    int32_t n = (int32_t)rd32(sc->r[4] + 0x28);
+    if (!mew_tess_add(t, rd32(t + TESS_POINTS), (int)rd32(t + TESS_CDT), (int)rd32(t + TESS_REVERSE), (const float *)(uintptr_t)sc->r[8], n))
+        wr32(t + TESS_FAILED, 1);
+    else if (n > 0) wr32(t + TESS_POINTS, rd32(t + TESS_POINTS) + (uint32_t)n);
+    return nat_ret(sc);
+}
+/* a copy of n bytes in the memory that the game gave to this object, usually an arena of its own */
+static int tess_give(SeCpu *sc, uint64_t t, unsigned field, const void *from, uint32_t n)
+{
+    uint64_t p = guest_fn(sc, rd64(t + TESS_ALLOC), rd64(t + TESS_USER), n);
+    wr64(t + field, p);
+    if (p) memcpy((void *)(uintptr_t)p, from, n);
+    return p != 0;
+}
+static int32_t nat_tess_run(SeCpu *sc)
+{
+    static const unsigned old[3] = { TESS_VERT, TESS_ELEM, TESS_IDX };
+    uint64_t t = sc->r[1], normal = rd64(sc->r[4] + 0x30);
+    uint32_t points = rd32(t + TESS_POINTS);
+    struct mew_tess_result r;
+    float to[3];
+    for (int i = 0; i < 3; i++) if (rd64(t + old[i])) {
+        guest_fn(sc, rd64(t + TESS_FREE), rd64(t + TESS_USER), rd64(t + old[i]));
+        wr64(t + old[i], 0);
+    }
+    wr32(t + TESS_POINTS, 0);
+    wr32(t + TESS_RULE, 0);
+    if (normal) memcpy((void *)(uintptr_t)(t + TESS_NORMAL), (const void *)(uintptr_t)normal, sizeof to);
+    memcpy(to, (const void *)(uintptr_t)(t + TESS_NORMAL), sizeof to);
+    int ok = mew_tess_run(t, points, to, &r) && !rd32(t + TESS_FAILED);
+    if (ok) {
+        wr32(t + TESS_NELEM, (uint32_t)r.nelements);
+        ok = tess_give(sc, t, TESS_ELEM, r.elements, (uint32_t)r.nelements * 12u);
+        if (ok) wr32(t + TESS_NVERT, (uint32_t)r.nvertices);
+        ok = ok && tess_give(sc, t, TESS_VERT, r.vertices, (uint32_t)r.nvertices * 8u)
+                && tess_give(sc, t, TESS_IDX, r.indices, (uint32_t)r.nvertices * 4u);
+        if (!ok) wr32(t + TESS_FAILED, 1);
+    }
+    mew_tess_done();
+    sc->r[0] = (uint64_t)ok;
+    return nat_ret(sc);
+}
+enum { NAT_MALLOC, NAT_REALLOC, NAT_GAIN, NAT_MIX, NAT_COUNT = 12 };
 static const struct { size_t va; SeNtFn64 fn; } k_natives[NAT_COUNT] = {
     [NAT_MALLOC] = { offsetof(MewBuild, malloc), nat_malloc },
     [NAT_REALLOC] = { offsetof(MewBuild, realloc), nat_realloc },
@@ -381,6 +444,8 @@ static const struct { size_t va; SeNtFn64 fn; } k_natives[NAT_COUNT] = {
     { offsetof(MewBuild, strmap_find), nat_strmap_find },
     { offsetof(MewBuild, memcmp), nat_memcmp },
     { offsetof(MewBuild, memmove), nat_memmove },
+    { offsetof(MewBuild, tess_add), nat_tess_add },             /* both or none: mew_find.c */
+    { offsetof(MewBuild, tess_run), nat_tess_run },
 };
 static uint64_t native_va(int i) { return *(const uint64_t *)((const char *)mew_fast + k_natives[i].va); }   /* 0: not in this build */
 /* before w64_jit_init: translated code calls these through the table, where install_natives puts the replacement */
@@ -404,7 +469,7 @@ static void install_natives(void)
         if (i == NAT_MIX) g_guest_mix = game;
         if (game) n++;
     }
-    if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy, the string-map find and the sound mix run on the host");
+    if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy, the string-map find, the sound mix and the triangles of the drawings run on the host");
     else w64_log("[jit] %d of %d fast functions run on the host", n, NAT_COUNT);
 }
 
