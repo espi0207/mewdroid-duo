@@ -11,6 +11,10 @@
   - Cause: the translator turned the instructions that work on 4, 8 or 16 numbers at once into code that did them one by one. The game scales its pictures with them while it loads.
   - Fix: some 90 of them are now one or a few NEON instructions. Each one gives the same as an x86-64 processor in 99,888 runs with ordinary and extreme data, on a PC and on an AYN Thor. In a fight the difference is small, about 2 %.
   - The game is translated again the first time, about 25 s on an AYN Thor.
+- **Earlier saves**, in *More options*: go back to a copy of a save.
+  - The game makes copies by itself as you play, but on Android there was no way to use them. The list has the date, day, percentage and hours of each one. The app's own are there too: before importing a save, and before changing mods.
+  - What the slot had is kept in the same list, so going back can be undone. A copy that cannot be read is shown as such and cannot be picked.
+- Importing a save asks to close the game first if it is still open. It would have written its own save over the imported one.
 - **Picture detail**, in *More options*. On an AYN Thor, in a fight at 30 fps:
   - *Light*, the one there was: 4.2 GB of memory in all, GPU 37 % busy.
   - *Smooth edges*: the game's antialiasing, so no jagged lines. The same memory, GPU 47 % busy.

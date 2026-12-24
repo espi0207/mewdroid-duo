@@ -101,6 +101,26 @@
     <string name="save_export_ok">Slot %1$d (%2$s) exportiert!</string>
     <string name="save_export_failed">Export fehlgeschlagen: %1$s</string>
 
+    <string name="copies_title">Frühere Spielstände</string>
+    <string name="copies_help">Zu einer Kopie eines Spielstands zurückkehren.</string>
+    <string name="copies_note">Das Spiel legt beim Spielen Kopien an, die App vor dem Importieren eines Spielstands und beim Wechsel der Mods. Wähle eine aus, um sie zurückzuholen.</string>
+    <string name="copies_none">Noch keine Kopien. Das Spiel legt sie beim Spielen an.</string>
+    <string name="copies_slot">Slot %1$d</string>
+    <string name="copy_what">Tag %1$d · %2$d %% · %3$d Std. %4$d Min.</string>
+    <string name="copy_away">im Abenteuer</string>
+    <string name="copy_import">vor dem Importieren</string>
+    <string name="copy_mods">vor dem Wechsel der Mods</string>
+    <string name="copy_return">vor dem Zurückkehren</string>
+    <string name="copy_bad">Nicht lesbar</string>
+    <string name="copy_ask">Slot %1$d auf den Stand vom %2$s bringen?</string>
+    <string name="copy_ask_more">Der jetzige Stand des Slots bleibt in dieser Liste, falls du es dir anders überlegst.</string>
+    <string name="copy_yes">Zurückholen</string>
+    <string name="copy_done">Slot %1$d ist wieder auf dem alten Stand.</string>
+    <string name="copy_failed">Konnte nicht zurückgeholt werden: %1$s</string>
+    <string name="close_game">Das Spiel ist geöffnet</string>
+    <string name="close_game_more">Es muss zuerst geschlossen werden, sonst überschreibt es den Spielstand. Was du darin nicht gespeichert hast, geht verloren.</string>
+    <string name="close_game_yes">Spiel schließen</string>
+
     <string name="hdr_diagnostics">Diagnose</string>
     <string name="btn_copy_log">Protokoll kopieren</string>
     <string name="perf_label">Leistungsbericht</string>

@@ -92,6 +92,26 @@
     <string name="save_err_write">No se ha podido escribir el archivo de destino.</string>
     <string name="save_export_ok">Ranura %1$d (%2$s) exportada.</string>
     <string name="save_export_failed">No se ha podido exportar: %1$s</string>
+
+    <string name="copies_title">Partidas anteriores</string>
+    <string name="copies_help">Vuelve a una copia de una partida.</string>
+    <string name="copies_note">El juego hace copias mientras juegas, y la aplicación antes de importar una partida o cuando cambias de mods. Elige una para recuperarla.</string>
+    <string name="copies_none">Aún no hay copias. El juego las hace mientras juegas.</string>
+    <string name="copies_slot">Ranura %1$d</string>
+    <string name="copy_what">Día %1$d · %2$d %% · %3$d h %4$d min</string>
+    <string name="copy_away">de aventura</string>
+    <string name="copy_import">antes de importar</string>
+    <string name="copy_mods">antes de cambiar de mods</string>
+    <string name="copy_return">antes de volver atrás</string>
+    <string name="copy_bad">No se puede leer</string>
+    <string name="copy_ask">¿Dejar la ranura %1$d como estaba el %2$s?</string>
+    <string name="copy_ask_more">Lo que hay ahora en la ranura se guarda en esta lista, por si cambias de idea.</string>
+    <string name="copy_yes">Recuperarla</string>
+    <string name="copy_done">La ranura %1$d vuelve a estar como entonces.</string>
+    <string name="copy_failed">No se ha podido recuperar: %1$s</string>
+    <string name="close_game">El juego está abierto</string>
+    <string name="close_game_more">Tiene que cerrarse antes, o escribiría encima de la partida. Se pierde lo que no hayas guardado en él.</string>
+    <string name="close_game_yes">Cerrar el juego</string>
     <string name="hdr_diagnostics">Si algo falla</string>
     <string name="btn_copy_log">Copiar el registro</string>
     <string name="perf_label">Informe de rendimiento</string>

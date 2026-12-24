@@ -146,9 +146,7 @@ final class Mods {
             File dir = new File(f.getParentFile(), "backups"), to = new File(dir, f.getName() + ".before_mods_" + when + ".sav");
             dir.mkdirs();
             try { SaveManager.copyFile(f, to); } catch (IOException e) { ok = false; android.util.Log.w("MewDroid", "copy of the saves", e); }
-            String mine = f.getName() + ".before_mods_";
-            File[] old = dir.listFiles((d, n) -> n.startsWith(mine));
-            if (old != null && old.length > 5) { java.util.Arrays.sort(old); for (int k = 0; k < old.length - 5; k++) old[k].delete(); }
+            SaveManager.keepLast(dir, f.getName() + ".before_mods_", 5);
         }
         if (ok) p.edit().putString(PREF_LAST, s.toString()).apply();
     }

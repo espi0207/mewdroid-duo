@@ -86,13 +86,26 @@ final class SaveManager {
     }
 
     static Result importSave(Context ctx, ContentResolver cr, Uri srcUri, File userDir, int slotIndex) {
+        return put(ctx, () -> cr.openInputStream(srcUri), userDir, slotIndex, ".pre_import_", R.string.save_import_ok, R.string.save_import_failed);
+    }
+
+    /** Puts an earlier copy back in its slot. What the slot had is kept first, so this can be undone the same way. */
+    static Result restore(Context ctx, Copy c, File userDir) {
+        Result r = put(ctx, () -> new FileInputStream(c.file), userDir, c.slot, ".before_return_", R.string.copy_done, R.string.copy_failed);
+        if (r.ok) keepLast(new File(savesDir(userDir), "backups"), SLOT_FILES[c.slot] + ".before_return_", 5);
+        return r;
+    }
+
+    private interface Source { InputStream open() throws IOException; }
+
+    private static Result put(Context ctx, Source from, File userDir, int slotIndex, String tag, int okText, int failText) {
         File dir = savesDir(userDir);
         dir.mkdirs();
         File target = slotFile(userDir, slotIndex);
         File tmp = new File(dir, target.getName() + ".import_tmp");
         File work = new File(ctx.getCacheDir(), target.getName() + ".import");
         try {
-            try (InputStream in = cr.openInputStream(srcUri)) {
+            try (InputStream in = from.open()) {
                 if (in == null) return new Result(false, ctx.getString(R.string.save_err_open));
                 byte[] hdr = new byte[16];
                 int hread = readFully(in, hdr);
@@ -129,7 +142,7 @@ final class SaveManager {
                 File bakDir = new File(dir, "backups");
                 bakDir.mkdirs();
                 String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date());
-                File bak = new File(bakDir, target.getName() + ".pre_import_" + ts + ".sav");
+                File bak = new File(bakDir, target.getName() + tag + ts + ".sav");
                 copyFile(target, bak);
             }
 
@@ -145,14 +158,84 @@ final class SaveManager {
                     return new Result(false, ctx.getString(R.string.save_err_overwrite));
                 }
             }
-            return new Result(true, ctx.getString(R.string.save_import_ok,
+            return new Result(true, ctx.getString(okText,
                     slotIndex + 1, target.getName()));
         } catch (Exception e) {
             tmp.delete();
-            return new Result(false, ctx.getString(R.string.save_import_failed, e.getMessage()));
+            return new Result(false, ctx.getString(failText, e.getMessage()));
         } finally {
             SQLiteDatabase.deleteDatabase(work);
         }
+    }
+
+    /** One of the copies in the saves' "backups" folder: the game makes some by itself, and the app others. */
+    static final class Copy {
+        final File file;
+        final int slot;
+        final long when;
+        final int why;                                      // a text of the app, 0 for the game's own
+        long day = -1, percent = -1, frames = -1;           // -1: it could not be read
+        boolean away;
+        Copy(File file, int slot, long when, int why) { this.file = file; this.slot = slot; this.when = when; this.why = why; }
+        boolean readable() { return day >= 0; }
+    }
+
+    private static final java.util.regex.Pattern OF_GAME = java.util.regex.Pattern.compile("steamcampaign0([1-3])_(\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d)\\.savbackup"),
+            OF_APP = java.util.regex.Pattern.compile("steamcampaign0([1-3])\\.sav\\.(pre_import|before_mods|before_return)_(\\d{8})[-_](\\d{6})\\.sav");
+
+    /** Every copy there is, the newest first, without opening them. The date is the one in the name: the file's own is lost
+     *  when somebody moves the folder to another device. The game writes it in UTC, the clock this port gives it. */
+    static java.util.List<Copy> copies(File userDir) {
+        java.util.List<Copy> l = new java.util.ArrayList<>();
+        File[] all = new File(savesDir(userDir), "backups").listFiles();
+        if (all == null) return l;
+        SimpleDateFormat game = new SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ROOT), app = new SimpleDateFormat("yyyyMMddHHmmss", Locale.ROOT);
+        game.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        for (File f : all) {
+            if (!f.isFile() || f.length() == 0) continue;
+            java.util.regex.Matcher g = OF_GAME.matcher(f.getName()), a = OF_APP.matcher(f.getName());
+            try {
+                if (g.matches()) l.add(new Copy(f, g.group(1).charAt(0) - '1', game.parse(g.group(2)).getTime(), 0));
+                else if (a.matches()) l.add(new Copy(f, a.group(1).charAt(0) - '1', app.parse(a.group(3) + a.group(4)).getTime(),
+                        a.group(2).equals("pre_import") ? R.string.copy_import : a.group(2).equals("before_mods") ? R.string.copy_mods : R.string.copy_return));
+            } catch (java.text.ParseException e) { /* not a name of ours */ }
+        }
+        l.sort((x, y) -> Long.compare(y.when, x.when));
+        return l;
+    }
+
+    /** Reads what a copy has, on a copy of it. */
+    static void look(Context ctx, Copy c) {
+        File work = new File(ctx.getCacheDir(), "earlier.db");
+        try {
+            MewSave.readableCopy(c.file, work);
+            long day = 0, percent = 0, frames = 0, away = 0;
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(work.getPath(), null, SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+                 Cursor q = db.rawQuery("select key, data from properties where key in ('current_day', 'save_file_percent', 'savefile_timer', 'on_adventure')", null)) {
+                while (q.moveToNext()) {
+                    long v = q.getLong(1);
+                    switch (q.getString(0)) {
+                    case "current_day": day = v; break;
+                    case "save_file_percent": percent = v; break;
+                    case "savefile_timer": frames = v; break;
+                    default: away = v;
+                    }
+                }
+            }
+            c.percent = percent; c.frames = frames; c.away = away != 0; c.day = Math.max(0, day);
+        } catch (IOException | RuntimeException e) {
+            android.util.Log.w("MewDroid", "copy " + c.file.getName() + ": " + e);
+        } finally {
+            SQLiteDatabase.deleteDatabase(work);
+        }
+    }
+
+    /** Leaves the last `n` files of that kind. Their names end in the date, so by name is by age. */
+    static void keepLast(File dir, String start, int n) {
+        File[] old = dir.listFiles((d, name) -> name.startsWith(start));
+        if (old == null || old.length <= n) return;
+        java.util.Arrays.sort(old);
+        for (int k = 0; k < old.length - n; k++) old[k].delete();
     }
 
     static Result exportSave(Context ctx, ContentResolver cr, File userDir, int slotIndex, Uri dstUri) {

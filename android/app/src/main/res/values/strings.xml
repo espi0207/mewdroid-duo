@@ -101,6 +101,26 @@
     <string name="save_export_ok">Slot %1$d (%2$s) exported!</string>
     <string name="save_export_failed">Export failed: %1$s</string>
 
+    <string name="copies_title">Earlier saves</string>
+    <string name="copies_help">Go back to a copy of a save.</string>
+    <string name="copies_note">The game makes copies as you play, and the app before it imports a save or you change mods. Pick one to put it back.</string>
+    <string name="copies_none">There are no copies yet. The game makes them as you play.</string>
+    <string name="copies_slot">Slot %1$d</string>
+    <string name="copy_what">Day %1$d · %2$d %% · %3$d h %4$d min</string>
+    <string name="copy_away">on an adventure</string>
+    <string name="copy_import">before importing</string>
+    <string name="copy_mods">before changing mods</string>
+    <string name="copy_return">before going back</string>
+    <string name="copy_bad">It cannot be read</string>
+    <string name="copy_ask">Put back slot %1$d as it was on %2$s?</string>
+    <string name="copy_ask_more">What the slot has now is kept in this list, in case you change your mind.</string>
+    <string name="copy_yes">Put it back</string>
+    <string name="copy_done">Slot %1$d is back as it was.</string>
+    <string name="copy_failed">It could not be put back: %1$s</string>
+    <string name="close_game">The game is open</string>
+    <string name="close_game_more">It has to close first, or it would write over the save. What you have not saved in it is lost.</string>
+    <string name="close_game_yes">Close the game</string>
+
     <string name="hdr_diagnostics">Diagnostics</string>
     <string name="btn_copy_log">Copy log</string>
     <string name="perf_label">Performance report</string>

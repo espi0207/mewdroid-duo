@@ -66,7 +66,7 @@ public class Launcher extends Activity {
     // a painted door with its brass
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
-    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5;
+    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -245,7 +245,7 @@ public class Launcher extends Activity {
         page = which;
         if (which != PAGE_STEAM) stopAsking();
         saveStatus = dataInfo = clearJitBtn = null;
-        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_STEAM ? steamPage() : mainPage();
+        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : mainPage();
         pages.removeAllViews();
         pages.addView(p);
         pages.scrollTo(0, 0);
@@ -254,7 +254,7 @@ public class Launcher extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY ? PAGE_MODS : PAGE_MAIN); else super.onBackPressed();
+        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY ? PAGE_MODS : page == PAGE_COPIES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
     }
 
     private LinearLayout mainPage() {
@@ -410,6 +410,7 @@ public class Launcher extends Activity {
         saveStatus = note("");
         p.addView(saveStatus);
         p.addView(buttons(button(R.string.btn_import_save, v -> pickSaveImport()), button(R.string.btn_export_save, v -> pickSaveExportSlot())));
+        p.addView(row(getString(R.string.copies_title), getString(R.string.copies_help), arrow(0), v -> show(PAGE_COPIES)));
 
         p.addView(heading(R.string.hdr_game_data));
         dataInfo = note("");
@@ -533,6 +534,71 @@ public class Launcher extends Activity {
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(ColorFilter f) { }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    // ---------------------------------------------------------------- earlier saves
+
+    /** The copies of the saves, by slot, each with what tells it from the others. */
+    private LinearLayout copiesPage() {
+        LinearLayout p = subPage(R.string.copies_title), in = column();
+        p.addView(note(getString(R.string.copies_note)));
+        p.addView(in);
+        in.addView(note(getString(R.string.lib_loading)));
+        web.execute(() -> {
+            java.util.List<SaveManager.Copy> l = SaveManager.copies(userDir(this));
+            for (SaveManager.Copy c : l) SaveManager.look(this, c);
+            ui.post(() -> {
+                if (isDestroyed() || in.getParent() != p) return;
+                in.removeAllViews();
+                if (l.isEmpty()) in.addView(note(getString(R.string.copies_none)));
+                for (int slot = 0; slot < SaveManager.SLOT_FILES.length; slot++) {
+                    boolean first = true;
+                    for (SaveManager.Copy c : l) {
+                        if (c.slot != slot) continue;
+                        if (first) in.addView(heading(getString(R.string.copies_slot, slot + 1)));
+                        first = false;
+                        LinearLayout r = row(when(c), what(c), arrow(0), v -> askReturn(c));
+                        if (!c.readable()) { r.setOnClickListener(null); r.setClickable(false); r.setFocusable(false); r.setAlpha(0.5f); }
+                        in.addView(r);
+                    }
+                }
+            });
+        });
+        return p;
+    }
+
+    private String when(SaveManager.Copy c) {
+        return android.text.format.DateUtils.formatDateTime(this, c.when, android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_TIME
+                | android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY | android.text.format.DateUtils.FORMAT_ABBREV_ALL);
+    }
+
+    private String what(SaveManager.Copy c) {
+        if (!c.readable()) return getString(R.string.copy_bad);
+        String s = getString(R.string.copy_what, c.day, c.percent, c.frames / 216000, c.frames / 3600 % 60);
+        if (c.away) s += " · " + getString(R.string.copy_away);
+        return c.why == 0 ? s : s + " · " + getString(c.why);
+    }
+
+    private void askReturn(SaveManager.Copy c) {
+        ask(new AlertDialog.Builder(this).setTitle(getString(R.string.copy_ask, c.slot + 1, when(c)))
+                .setMessage(what(c) + "\n\n" + getString(R.string.copy_ask_more)).setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.copy_yes, (d, w) -> withGameClosed(() -> new Thread(() -> {
+                    SaveManager.Result r = SaveManager.restore(this, c, userDir(this));
+                    ui.post(() -> { if (isDestroyed()) return; if (page == PAGE_COPIES) show(PAGE_COPIES); say(r.message, !r.ok); });
+                }, "save-return").start())));
+    }
+
+    /** The game keeps the save it opened in memory and would write it over whatever is put in its place. */
+    private void withGameClosed(Runnable then) {
+        java.util.List<Integer> open = new java.util.ArrayList<>();
+        java.util.List<android.app.ActivityManager.RunningAppProcessInfo> l = getSystemService(android.app.ActivityManager.class).getRunningAppProcesses();
+        if (l != null) for (android.app.ActivityManager.RunningAppProcessInfo q : l) if (q.processName.endsWith(":game")) open.add(q.pid);
+        if (open.isEmpty()) { then.run(); return; }
+        ask(new AlertDialog.Builder(this).setTitle(R.string.close_game).setMessage(R.string.close_game_more).setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.close_game_yes, (d, w) -> {
+                    for (int pid : open) android.os.Process.killProcess(pid);
+                    ui.postDelayed(then, 400);
+                }));
     }
 
     // ---------------------------------------------------------------- mods
@@ -693,7 +759,7 @@ public class Launcher extends Activity {
         back.setBackground(rowStates());
         back.setFocusable(true);
         back.setContentDescription(getString(R.string.back_from, getString(title)));
-        back.setOnClickListener(v -> show(title == R.string.lib_title ? PAGE_MODS : PAGE_MAIN));
+        back.setOnClickListener(v -> show(title == R.string.lib_title ? PAGE_MODS : title == R.string.copies_title ? PAGE_MORE : PAGE_MAIN));
         back.addView(arrow(180));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(8);
@@ -770,8 +836,10 @@ public class Launcher extends Activity {
         return v;
     }
 
-    private TextView heading(int s) {
-        TextView t = text(getString(s), 19, display, BRASS);
+    private TextView heading(int s) { return heading(getString(s)); }
+
+    private TextView heading(String s) {
+        TextView t = text(s, 19, display, BRASS);
         t.setPadding(dp(14), dp(24), dp(14), dp(4));
         t.setAccessibilityHeading(true);
         return t;
@@ -1156,14 +1224,16 @@ public class Launcher extends Activity {
         ask(new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.dlg_import_title, name))
                 .setItems(items, (d, which) -> {
-                    say(getString(R.string.status_importing_slot, which + 1), false);
-                    new Thread(() -> {
-                        SaveManager.Result r = SaveManager.importSave(this, getContentResolver(), srcUri, userDir(this), which);
-                        ui.post(() -> {
-                            refresh();
-                            say(r.message, !r.ok);
-                        });
-                    }, "save-import").start();
+                    withGameClosed(() -> {
+                        say(getString(R.string.status_importing_slot, which + 1), false);
+                        new Thread(() -> {
+                            SaveManager.Result r = SaveManager.importSave(this, getContentResolver(), srcUri, userDir(this), which);
+                            ui.post(() -> {
+                                refresh();
+                                say(r.message, !r.ok);
+                            });
+                        }, "save-import").start();
+                    });
                 })
                 .setNegativeButton(R.string.btn_cancel, null));
     }
