@@ -15,6 +15,7 @@
   - *Light*, the one there was: 4.2 GB of memory in all, GPU 37 % busy.
   - *Smooth edges*: the game's antialiasing, so no jagged lines. The same memory, GPU 47 % busy.
   - *As on PC*: the values the game itself starts with, with full-size drawings and rounder curves. 5.4 GB, GPU 47 % busy. Only on devices with 12 GB or more.
+- The mouse buttons on screen (R and M) step aside while you use a controller, and come back when you touch the screen. They covered the end of the tutorial's texts.
 - **The title screen comes up sooner**: 14.6 s after pressing Play instead of 18, with 67 s of CPU instead of 88 (AYN Thor, three starts of each), and some 300 MB less memory.
   - The game cuts all its drawings into triangles when it starts, with libtess2, a free library. That library is now compiled for ARM instead of translated. It gives the same triangles to the last bit: 24,000 random shapes, 13 million points, against the code of both versions of the game that the app knows (`tools/mew_tess_test.c`). In a version of the game with another libtess2 the app leaves it alone.
   - The game reads its data file 4 KB at a time, some 200,000 reads. They now come out of blocks of up to 256 KB read in one go (`w64_readahead.c`).

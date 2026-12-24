@@ -11,6 +11,8 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -332,6 +334,33 @@ public class MewActivity extends SDLActivity {
         d.setCornerRadius(dp(10));
         tv.setBackground(d);
         tv.setTextColor(fgColor);
+    }
+
+    // With a controller in hand the mouse buttons only cover the game's text (its dialogs reach that edge): they go away
+    // with the first button or stick, and come back with the first touch. Not while one of them is on: it has to be seen.
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN && (KeyEvent.isGamepadButton(e.getKeyCode()) || e.isFromSource(InputDevice.SOURCE_DPAD))) showPill(false);
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (e.isFromSource(InputDevice.SOURCE_CLASS_JOYSTICK) && (pushed(e, MotionEvent.AXIS_X) || pushed(e, MotionEvent.AXIS_Y)
+                || pushed(e, MotionEvent.AXIS_Z) || pushed(e, MotionEvent.AXIS_RZ)
+                || pushed(e, MotionEvent.AXIS_HAT_X) || pushed(e, MotionEvent.AXIS_HAT_Y))) showPill(false);
+        return super.dispatchGenericMotionEvent(e);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) showPill(true);
+        return super.dispatchTouchEvent(e);
+    }
+
+    private static boolean pushed(MotionEvent e, int axis) { return Math.abs(e.getAxisValue(axis)) > 0.5f; }
+
+    private void showPill(boolean on) {
+        if (pill == null || on == (pill.getVisibility() == View.VISIBLE)) return;
+        if (!on && (safeGetMouseMode() != 0 || safeGetMiddleHold())) return;
+        pill.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
     }
 
     private void syncPillState() {
