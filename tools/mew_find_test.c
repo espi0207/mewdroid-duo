@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Finds the game's hot functions by their bytes, without knowing the build (mew_find_natives):
  *   gcc -O1 -fsanitize=undefined,address -DW64_LAZY_JIT -Iruntime/src -o /tmp/find tools/mew_find_test.c runtime/src/mew_find.c runtime/src/mew_build.c
  *   /tmp/find ref/Mewgenics.exe ref/beta/Mewgenics.exe */

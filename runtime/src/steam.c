@@ -57,6 +57,10 @@ static iface_t *g_if[64];
 static int g_nif;
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 
+/* The game gives an achievement: 1 new, 0 the account had it, -1 not taken. Set by who has a Steam account to send it to
+ * (android/native/steam); with nobody there the game is told no, as always. */
+int (*w64_steam_achievement)(const char *name);
+
 static uint64_t g_seen[1024];
 static int g_nseen;
 
@@ -106,6 +110,14 @@ static void method(CPU *c)
         else if (k == 15) r = 0;                              /* GetCurrentBetaName: false */
         else if (k == 19) r = 1;                              /* BIsAppInstalled */
         else if (k == 20) sret = 1;                           /* GetAppOwner */
+    }
+    else if (!strncmp(ifn, "STEAMUSERSTATS_INTERFACE_VERSION013", 35)) {
+        /* All the game calls: SetAchievement(name) and StoreStats(). Nothing here can take one away. */
+        if (k == 6 && w64_steam_achievement && c->rdx) {
+            int got = w64_steam_achievement((const char *)(uintptr_t)c->rdx);
+            if (got > 0) w64_log("[steam] achievement %.63s", (const char *)(uintptr_t)c->rdx);
+            r = got >= 0;
+        } else if (k == 9) r = w64_steam_achievement != 0;
     }
     if (sret) { wr64(c->rdx, steamid); r = c->rdx; }
     if (!dup) w64_log("[steam] %s (rdx %#llx r8 %#llx) -> %#llx%s", n, (unsigned long long)c->rdx, (unsigned long long)c->r8,

@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Sums up the adventure events (data/events/*.gon): for every option, its button, the statistic it tests and, in a few
 //! words, what can happen if it goes well or badly (the usual and the rare).
 

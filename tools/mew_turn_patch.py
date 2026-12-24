@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Engancha el inicio de turno para investigar el panel v4 (AYN Thor).
 
 Inserta una llamada a mew_turn_hook(rcx) al principio de L_00014010A9B0, la función que escribe

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Checks that every Spanish text of the panel (T`…` in panel.js, fixed text in index.html) has its translation in
 every textos-<lang>.js, with the same gaps {0}, {1}…"""
 import html.parser, json, os, re, subprocess, sys

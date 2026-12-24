@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Calls and jumps between functions, on a small PE made here: which ones go straight to the callee, and what the
 //! callee and the caller may count on. Every test runs in a forked child: the engine is one per process.
 

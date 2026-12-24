@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Windows ignores case in file names, most Linux file systems do not. */
 #define _GNU_SOURCE
 #include <dirent.h>

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Writes the table of runtime/src/mew_find.c: how to know the game's hot functions in a build nobody has listed.
     tools/mew_signatures.py ref/Mewgenics.exe ref/beta/Mewgenics.exe
 Per function: its length, which bytes to ignore (addresses that move between builds: calls and jumps that leave the

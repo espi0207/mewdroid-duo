@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Makes what the second-screen panel draws and says, on the player's device and from their own copy of the game
 //! (resources.gpak): pictures, vector art, lettering and texts. Nothing of this comes with the app or the repository.
 

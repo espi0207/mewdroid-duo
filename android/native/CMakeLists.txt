@@ -60,6 +60,13 @@ endif()
 file(GLOB RT_SOURCES CONFIGURE_DEPENDS ${ROOT}/runtime/src/*.c)
 add_library(main SHARED ${CMAKE_CURRENT_SOURCE_DIR}/android_main.c ${RT_SOURCES} ${ROOT}/runtime/include/eh64.c
     ${ROOT}/runtime/src/glsl_xlate.cpp ${GUEST_OBJS})
+# the Steam account: achievements (android/native/steam, with its own licence in cm/LICENSE)
+set(ST ${CMAKE_CURRENT_SOURCE_DIR}/steam)
+file(GLOB STEAM_SOURCES CONFIGURE_DEPENDS ${ST}/*.c ${ST}/cm/*.c)
+target_sources(main PRIVATE ${STEAM_SOURCES})
+set_source_files_properties(${STEAM_SOURCES} PROPERTIES COMPILE_DEFINITIONS
+    "_GNU_SOURCE;STEAM_MEWDROID=1;TLS_CLASS=\"ch/plum/mewgenics/SteamTls\""
+    INCLUDE_DIRECTORIES "${ST};${ST}/cm")
 target_include_directories(main PRIVATE ${ROOT}/runtime/include ${ROOT}/runtime/src ${EXTRA_INC}
     ${ROOT}/third_party/glslang-14.3.0 ${ROOT}/third_party/SPIRV-Cross-vulkan-sdk-1.4.304.0)
 if(W64_LAZY_JIT)
@@ -68,7 +75,7 @@ endif()
 # -fsigned-char: plain char is unsigned on arm64 but signed on the x86 host the runtime is developed on.
 target_compile_options(main PRIVATE $<$<COMPILE_LANGUAGE:C>:-O2 -g -fwrapv -fno-strict-aliasing -ffp-contract=off -fsigned-char -Wno-unused-function>
     $<$<COMPILE_LANGUAGE:CXX>:-O2 -std=c++17>)
-target_link_libraries(main PRIVATE SDL3::SDL3-shared glslang glslang-default-resource-limits SPIRV spirv-cross-glsl spirv-cross-core log android m)
+target_link_libraries(main PRIVATE SDL3::SDL3-shared glslang glslang-default-resource-limits SPIRV spirv-cross-glsl spirv-cross-core log android m z)
 if(W64_LAZY_JIT)
   target_link_libraries(main PRIVATE "${MEW_JIT_LIB}" dl)
 endif()

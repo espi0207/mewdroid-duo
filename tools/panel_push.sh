@@ -1,4 +1,6 @@
 #!/bin/sh
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Second screen for an AOT build: makes its drawings and texts from your own resources.gpak on the PC and copies them to
 # the device (the Lazy JIT build does this by itself). Needs Rust and adb.
 #   tools/panel_push.sh <resources.gpak | Mewgenics folder> [adb serial]        APP_ID=<id> for another app id

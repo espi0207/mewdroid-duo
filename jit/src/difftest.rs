@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Differential test: straight-line pieces of a real x86-64 program run natively and through the JIT, from the same
 //! random registers, and must end with the same ones. Needs an x86-64 host and `MEW_EXE=/path/to/Mewgenics.exe`;
 //! without it the test does nothing (the repository has no game code).

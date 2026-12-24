@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Direct calls between translated functions. Translated ahead of time, a call to a known function is a plain `bl` (or
 //! `call rel32`) with its distance left open; loading the cache fills it in, once every function has its place. A call
 //! the host has a say in - the callee is replaced, skipped, has C++ landing pads or is not in the cache - goes to a

@@ -5,6 +5,8 @@
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- the mod library, only while it is open, and Steam, only for who signs in -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- gives the buttons back to the game after opening the black screen under the panel (PanelBack) -->
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <!-- allowNativeHeapPointerTagging=false: the recompiled x86-64 code sees heap pointers as

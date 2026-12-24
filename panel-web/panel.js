@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 // Panel de la pantalla de abajo (v4) con datos en directo.
 // MewPanel.java llama a mew.recibir(lineas, vivo) unas 4 veces por segundo:
 //   lineas: texto nuevo del registro de combate del juego (BEGIN TURN, Trigger Ability, character died…)

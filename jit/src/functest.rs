@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Differential test of whole functions: thousands of functions of the real program, with everything they call, run
 //! natively and through the JIT from the same registers and memory, and must leave the same registers and memory. The
 //! translated side goes the way of the app: the whole program translated to a cache file, which `w64_jit_init` loads.

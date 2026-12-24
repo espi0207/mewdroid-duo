@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The words events.rs writes about events, in the panel's other languages, keyed by its English text.
 //! Game terms follow the game's own text in each language (data/text/combined.csv): K.O. / Ohnmacht / KO / inconsciente /
 //! вырубает, trouble / Störung / disturbo / transtorno / недуг, familier / Begleiter / famiglio / familiar / фамильяр…

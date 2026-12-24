@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 /* The game's own functions (run as x86-64 code on the PC) against runtime/src/mew_natives.c, on random inputs:
  *   gcc -O1 -fsanitize=undefined -DW64_LAZY_JIT -Iruntime/src -o /tmp/natives tools/mew_natives_test.c runtime/src/mew_natives.c runtime/src/mew_build.c
  *   /tmp/natives ref/Mewgenics.exe

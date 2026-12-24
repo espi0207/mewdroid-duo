@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Engancha el registro del juego para el panel de la pantalla de abajo (AYN Thor).
 
 Inserta una llamada a mew_log_hook(rdx) al principio de L_000140952760, la función por la que

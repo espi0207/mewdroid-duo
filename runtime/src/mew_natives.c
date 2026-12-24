@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Hot functions of Mewgenics (addresses of 1.1.21239; mew_build.c has those of each build) on the host; w64_jit.c (install_natives) calls them straight
  * from translated code. tools/mew_natives_test.c runs the game's own bytes on x86-64 against each of them.
  *

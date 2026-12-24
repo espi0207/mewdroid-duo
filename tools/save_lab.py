@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Partidas de prueba: copia una partida (.sav) y le cambia cosas para probar el panel en situaciones concretas.
 
 Nunca toca el archivo de origen: escribe uno nuevo. Formato de los gatos en docs/second-screen.md y MewSave.java:

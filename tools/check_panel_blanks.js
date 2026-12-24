@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 // check_panel_blanks.js <panel folder>...: no text of the game may reach the second screen with a raw {blank}.
 // Reads the datos-<language>.js that the app generates and passes every description through the panel's own textoJuego.
 const fs = require("fs"), path = require("path"), vm = require("vm");

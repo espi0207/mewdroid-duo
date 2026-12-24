@@ -73,6 +73,7 @@ public class MewActivity extends SDLActivity {
         boolean perf = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_PERF, false);
         perfEnv(perf);   // before SDL starts the game thread, which reads them once
         super.onCreate(b);
+        try { SteamAccount.play(this); } catch (UnsatisfiedLinkError e) { Log.w("mew", "steam", e); }
         SharedPreferences prefs = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
         if (perf) {
             perfThread = new android.os.HandlerThread("mew-perf");
@@ -168,6 +169,7 @@ public class MewActivity extends SDLActivity {
 
     @Override protected void onPause() {
         super.onPause();
+        try { SteamAccount.pause(this); } catch (UnsatisfiedLinkError e) { Log.w("mew", "steam", e); }
         resumed = false;
         displays().unregisterDisplayListener(displayListener);
         hidePanel();

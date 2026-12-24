@@ -952,18 +952,21 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     {
         char md[1100], arg[4096] = "";
         snprintf(md, sizeof md, "%s/mods", w64_gamedir);
-        DIR *d = opendir(md);
-        if (d) {
-            struct dirent *e; int n = 0;
-            while ((e = readdir(d))) {
+        /* por orden de nombre: si dos mods tocan lo mismo, que gane siempre el mismo (readdir los da como caigan) */
+        struct dirent **v; int cuantos = scandir(md, &v, NULL, alphasort), n = 0;
+        if (cuantos >= 0) {
+            for (int i = 0; i < cuantos; i++) {
+                struct dirent *e = v[i];
                 if (e->d_name[0] == '.' || e->d_name[0] == '_' || strchr(e->d_name, ' ')) continue;
                 char full[1400]; struct stat st;
                 snprintf(full, sizeof full, "%s/%s", md, e->d_name);
                 if (stat(full, &st) || !S_ISDIR(st.st_mode)) continue;
                 size_t l = strlen(arg);
+                if (l + strlen(e->d_name) + 40 > sizeof arg) { w64_log("[mods] no cabe %s", e->d_name); continue; }
                 snprintf(arg + l, sizeof arg - l, "%sC:\\Game\\mods\\%s", n++ ? " " : "-modpaths ", e->d_name);
             }
-            closedir(d);
+            for (int i = 0; i < cuantos; i++) free(v[i]);
+            free(v);
             if (n) { setenv("W64_ARGS", arg, 1); w64_log("[mods] %s", arg); }
         }
     }

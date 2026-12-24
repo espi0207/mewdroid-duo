@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What changes a cat's statistics outside battle (what the game adds to those of the save): class, passives, disorders,
 //! items and body parts. Battle triggers do not count.
 //!

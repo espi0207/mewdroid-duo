@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! panelkit <resources.gpak or the folder it is in> <output folder> [mods folder]
 //! The same the app does on the device, for working on the panel from a computer. Never publish the output.
 

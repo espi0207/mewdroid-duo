@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 /* The functions of the game that run on the host (w64_jit.c, hle_libs.c), found by their code, for a Mewgenics.exe that
  * mew_identify does not list: another patch or beta. Without this such a build silently ran without any of them (issue #5).
  * A function counts only if all of its code is the same, leaving out the addresses that move between builds, and it is

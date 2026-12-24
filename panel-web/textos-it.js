@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 // Italian texts of the panel: Spanish text in the code → Italian. {0}, {1}… are filled in by T`…` (panel.js).
 // Same keys as textos-en.js. Game terms follow the game's own text in this language (data/text/combined.csv).
 const TX = {

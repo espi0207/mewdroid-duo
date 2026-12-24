@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The game's text files: GON (`key value`, `key { … }`, `key [ … ]`) and the translations in combined.csv.
 
 use serde_json::{Map, Value};

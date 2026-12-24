@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Paints a frame of a drawing, as the Flash player would, and the few picture operations the panel needs.
 
 use crate::swf::{mul, Cx, Gradient, Kind, Matrix, Paint as SwfPaint, Part, Seg, Swf, ONE};

@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Panel de la segunda pantalla. Todo son objetos del propio juego: papel roto, celo, carteles, chapas de collar, tinta
    negra gorda y el color de la clase (--g0…--g15, la fila de la paleta con la que el juego tiñe sus menús).
    Se anima solo con transform y opacity. WebView de la Thor: Chrome 109 (sin color-mix ni CSS posterior). */

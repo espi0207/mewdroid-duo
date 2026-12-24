@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Vector art for the panel: the player's cats, their 2D animations and the game's interface pieces.
 //!
 //! The game draws cats and menus in greys and tints them with a row of textures/palette.png, so this keeps the greys as

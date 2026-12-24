@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SWF: as much as it takes to read the game's drawings (names, frames, shapes, bitmaps and glyphs).
 
 use std::collections::{BTreeMap, HashMap};

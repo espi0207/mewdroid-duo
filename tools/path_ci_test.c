@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 /* Windows file names on a host file system: any case finds the file, and a file that is not there costs little.
  *   gcc -O1 -Iruntime/src -o /tmp/pci tools/path_ci_test.c runtime/src/path_ci.c && /tmp/pci <empty folder>
  * On Android /sdcard ignores case by itself, a PC's disk does not: run it on both. With a second argument it measures. */

@@ -1,0 +1,153 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+package ch.plum.mewgenics;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Log;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.util.Arrays;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+/**
+ * The player's own Steam account, so that the achievements the game gives reach it. The password is never typed here nor
+ * seen: Steam shows a code, the player's Steam app approves it, and what comes back is a key for this device alone, which
+ * the player can take away from Steam whenever they like.
+ *
+ * That key is as good as being signed in. It is kept encrypted with another one that lives in the device's Keystore and
+ * cannot be taken out of it, in a folder that goes in no backup; it is never written to the log, and it is sent to nobody
+ * but Steam.
+ */
+final class SteamAccount {
+    static final int APP = 686060;
+    static final int OFF = 0, BUSY = 1, OK = 2, NO_NET = 3, SIGN_IN_AGAIN = 4, NOT_OWNED = 5;
+    private static final String TAG = "MewDroid", ALIAS = "steam-session", NAME = "steam_name", CIPHER = "AES/GCM/NoPadding";
+
+    private SteamAccount() { }
+
+    static native String begin(String device);
+    static native String[] poll();
+    static native void forget();
+    static native byte[] squares(String url);
+    private static native int revoke(String account, String token);
+    private static native boolean start(int app, String account, String token, String device, String list);
+    private static native void hurry();
+    private static native int state();
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(Launcher.PREFS, Context.MODE_PRIVATE); }
+    private static File file(Context c) { return new File(c.getNoBackupFilesDir(), "steam-session"); }
+    private static File list(Context c) { return new File(c.getNoBackupFilesDir(), "steam-waiting.txt"); }
+    /** One digit. A file of its own: the game runs in another process, and two of them writing the same preferences undo each other. */
+    private static File state(Context c) { return new File(c.getNoBackupFilesDir(), "steam-state"); }
+    /** As it will show in the account's list of devices. */
+    static String device() { return "MewDroid Duo (" + Build.MODEL.replaceAll("[^ -~]", "").trim() + ")"; }
+
+    private static SecretKey key(boolean make) throws GeneralSecurityException, IOException {
+        KeyStore s = KeyStore.getInstance("AndroidKeyStore");
+        s.load(null);
+        SecretKey k = (SecretKey) s.getKey(ALIAS, null);
+        if (k != null || !make) return k;
+        KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        g.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
+        return g.generateKey();
+    }
+
+    /** The account's number and its key, or null. One that cannot be read any more (another device, a wiped Keystore) is dropped. */
+    private static String[] session(Context c) {
+        File f = file(c);
+        if (!f.exists()) return null;
+        byte[] clear = null;
+        try {
+            byte[] b = Files.readAllBytes(f.toPath());
+            SecretKey k = key(false);
+            if (k == null || b.length < 13 || b.length > 8192) throw new GeneralSecurityException("no key");
+            Cipher x = Cipher.getInstance(CIPHER);
+            x.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, b, 0, 12));
+            x.updateAAD(c.getPackageName().getBytes(StandardCharsets.UTF_8));
+            clear = x.doFinal(b, 12, b.length - 12);
+            String[] s = new String(clear, StandardCharsets.UTF_8).split("\n");
+            return s.length == 2 && s[0].matches("\\d{17}") ? s : null;
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            Log.w(TAG, "steam: the session cannot be read: " + e.getClass().getSimpleName());
+            if (e instanceof GeneralSecurityException) f.delete();
+            return null;
+        } finally { if (clear != null) Arrays.fill(clear, (byte) 0); }
+    }
+
+    static boolean keep(Context c, String account, String name, String token) {
+        byte[] clear = (account + "\n" + token).getBytes(StandardCharsets.UTF_8);
+        File f = file(c), t = new File(f.getPath() + ".new");
+        try {
+            Cipher x = Cipher.getInstance(CIPHER);
+            x.init(Cipher.ENCRYPT_MODE, key(true));
+            x.updateAAD(c.getPackageName().getBytes(StandardCharsets.UTF_8));
+            byte[] b = x.doFinal(clear), iv = x.getIV();
+            if (iv.length != 12) throw new GeneralSecurityException("iv");
+            try (FileOutputStream o = new FileOutputStream(t)) { o.write(iv); o.write(b); o.getFD().sync(); }
+            if (!t.renameTo(f)) throw new IOException("rename");
+            prefs(c).edit().putString(NAME, name).apply();
+            state(c).delete();
+            return true;
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            Log.w(TAG, "steam: the session cannot be kept: " + e.getClass().getSimpleName());
+            t.delete();
+            return false;
+        } finally { Arrays.fill(clear, (byte) 0); }
+    }
+
+    static boolean in(Context c) { return file(c).exists(); }
+    static String name(Context c) { return prefs(c).getString(NAME, "Steam"); }
+    /** How it went the last time: OK, SIGN_IN_AGAIN... */
+    static int last(Context c) {
+        try { byte[] b = Files.readAllBytes(state(c).toPath()); return b.length == 1 && b[0] >= '0' && b[0] <= '5' ? b[0] - '0' : OFF; }
+        catch (IOException none) { return OFF; }
+    }
+
+    /** Achievements the game has given and Steam does not have yet. */
+    static int waiting(Context c) {
+        try { return Math.max(0, Files.readAllLines(list(c).toPath()).size() - 1); }
+        catch (IOException | RuntimeException none) { return 0; }
+    }
+
+    /** Tells Steam, and forgets it here whatever Steam says. False: it is still in the account's list of devices. */
+    static boolean leave(Context c) {
+        String[] s = session(c);
+        boolean told = s != null && revoke(s[0], s[1]) == 0;
+        file(c).delete();
+        try { KeyStore k = KeyStore.getInstance("AndroidKeyStore"); k.load(null); k.deleteEntry(ALIAS); } catch (GeneralSecurityException | IOException e) { Log.w(TAG, "steam: " + e.getClass().getSimpleName()); }
+        prefs(c).edit().remove(NAME).apply();
+        state(c).delete();
+        return told;
+    }
+
+    // ---- while the game runs ---------------------------------------------------------------------------------------
+
+    private static boolean on;
+    /** Before the game starts. */
+    static void play(Context c) {
+        String[] s = session(c);
+        on = s != null && start(APP, s[0], s[1], device(), list(c).getPath());
+    }
+    /** The game goes to the background: what is waiting goes now. */
+    static void pause(Context c) {
+        if (!on) return;
+        hurry();
+        int s = state() & 255;
+        if (s >= OK) try { Files.write(state(c).toPath(), new byte[] { (byte) ('0' + s) }); } catch (IOException e) { Log.w(TAG, "steam: " + e.getClass().getSimpleName()); }
+    }
+}

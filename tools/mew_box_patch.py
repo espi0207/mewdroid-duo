@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Enganches para mandar gatos a la caja de aventura desde el panel de abajo (AYN Thor).
 
 - L_0001401FACC0 (virtual 10 de glaiel::HouseCat, se llama en cada fotograma por cada gato de casa):

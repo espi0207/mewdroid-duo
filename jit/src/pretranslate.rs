@@ -1,3 +1,5 @@
+// MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Translate the whole game at once, with every core, before the first start: no waiting and no stutter later.
 //! The list of functions comes from the program itself: its unwind table, and every other address that the code calls
 //! or that a table of pointers names.

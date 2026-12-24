@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 // Dibuja los gatos de la partida con sus propias piezas, pelaje y colores, y los mueve con las animaciones 2D del juego.
 // Los datos salen de arte/ (panelkit/src/art.rs): cada pieza en grises; aquí se tiñen con la fila de la paleta del gato.
 // Cada parte se pinta una sola vez en un lienzo pequeño; animar es recolocar esos lienzos, así que cuesta muy poco.

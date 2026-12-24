@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Dibuja panel-web/terreno.svg: la tierra que hay bajo la colina del título (fondo del panel sin partida cargada).
 Dibujo propio, sin nada del juego. Siempre sale igual (semilla fija).  uso: tools/terreno_titulo.py"""
 import math, os, random

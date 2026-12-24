@@ -1,3 +1,5 @@
+/* MewDroid Duo, Copyright (C) 2026 espi0207 <https://github.com/espi0207/mewdroid-duo>
+ * SPDX-License-Identifier: GPL-3.0-or-later */
 // English texts of the panel: Spanish text in the code → English. {0}, {1}… are filled in by T`…` (panel.js).
 // One file per language (textos-<lang>.js), all with the same keys; tools/check_panel_texts.py checks them.
 // Game terms (Downed, Retired, Examine, Tactical View…) follow the game's own English text.
