@@ -21,8 +21,8 @@ final class CatNames {
     static final String FOLDER = "mewdroid_names";
     /** Of every hundred names drawn, how many are ours, all of them together. */
     static final int SHARE = 3;
-    /** The names: for any cat, only for males, only for females. */
-    static final String[][] OURS = { {}, {}, {} };
+    /** The names: for any cat, only for males, only for females. They are of people who have helped with this port, and each has said yes. */
+    static final String[][] OURS = { { "LocalWeirdo" }, {}, {} };
 
     // the lists, and how many names the game has in each: English, then the languages with lists of their own
     private static final String[] LISTS = { "neutral", "male", "female" };
