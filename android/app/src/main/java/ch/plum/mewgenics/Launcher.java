@@ -56,6 +56,7 @@ public class Launcher extends Activity {
     static final String PREF_RENDER_MODE = "render_mode";    // 3 = 960p Low, 0 = 1280p Perf, 1 = 1920p Std, 2 = Native
     static final String PREF_TOUCH_PILL = "touch_pill";      // floating R / M helper pill
     static final String PREF_PANEL = "second_screen_panel";  // companion panel on a second display (AOT only)
+    static final String PREF_AWAY = "game_on_second";        // the game on the other display, the panel on this one
     static final String PREF_SKIP_MENU = "skip_menu";        // the icon opens the game straight away
     static final String PREF_PERF = "performance_report";    // CPU / GPU / memory measurements in runtime.log
     /** Long-press shortcut "Options" (publishOptionsShortcut): always shows the menu. */
@@ -276,6 +277,10 @@ public class Launcher extends Activity {
                     : !BuildConfig.LAZY_JIT && !MewPanel.installed(this) ? R.string.panel_push : R.string.row_panel_help;
             p.addView(toggleRow(R.string.row_panel, getString(help), second && prefs.getBoolean(PREF_PANEL, true), second, PREF_PANEL));
             p.addView(line());
+            if (second) {
+                p.addView(toggleRow(R.string.row_away, getString(R.string.row_away_help), prefs.getBoolean(PREF_AWAY, false), true, PREF_AWAY));
+                p.addView(line());
+            }
         }
         p.addView(row(getString(R.string.row_steam), getString(SteamAccount.in(this) ? R.string.row_steam_in : R.string.row_steam_help),
                 SteamAccount.in(this) ? withArrow(text(SteamAccount.name(this), 17, strong, BRASS)) : arrow(0), v -> show(PAGE_STEAM)));
@@ -1185,7 +1190,7 @@ public class Launcher extends Activity {
         i.putExtra(PREF_RENDER_MODE, getRenderMode(prefs));
         i.putExtra(PREF_TOUCH_PILL, prefs.getBoolean(PREF_TOUCH_PILL, true));
         gameLaunched = true;
-        startActivity(i);
+        MewActivity.startGame(this, i);
     }
 
     private String buildDiagnosticHeader() {

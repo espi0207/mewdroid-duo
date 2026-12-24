@@ -35,19 +35,27 @@ public class MewActivity extends SDLActivity {
     static native boolean nativeGetMiddleHold();
     private static native int nativeFrames();
     private static native void nativeDiag(String line);
+    private static native void nativeRenderSize(int w, int h);      // 0, 0: the display's own
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView btnRight, btnMid, btnFold;
     private LinearLayout pill;
     private boolean folded;
-    private MewPanel panel;
+    private MewPanel.Window panel;
     private boolean resumed;
+    private int renderMode = 1;
     /** La segunda pantalla puede aparecer o irse con el juego abierto (funda, cable, plegado). */
     private final android.hardware.display.DisplayManager.DisplayListener displayListener =
             new android.hardware.display.DisplayManager.DisplayListener() {
-        @Override public void onDisplayAdded(int id) { if (resumed) showPanel(); }
+        @Override public void onDisplayAdded(int id) {
+            if (!resumed) return;
+            showPanel();
+            // a TV plugged in takes the game, if that is what was chosen; unplugged, Android brings the game back to the device
+            if (!away()) ui.postDelayed(() -> { if (!away() && resumed) startGame(MewActivity.this, new android.content.Intent(MewActivity.this, MewActivity.class)); }, 1500);
+        }
         @Override public void onDisplayRemoved(int id) {
             if (panel != null && panel.getDisplay().getDisplayId() == id) { hidePanel(); if (resumed) showPanel(); }
+            moved();
         }
         @Override public void onDisplayChanged(int id) { }
     };
@@ -71,7 +79,7 @@ public class MewActivity extends SDLActivity {
     }
 
     @Override protected void onCreate(Bundle b) {
-        if (MewPanel.displayFor(this) != null) GameSettings.endTurnKey(Launcher.userDir(this));
+        if (MewPanel.wanted(this) && (away() || MewPanel.displayFor(this) != null)) GameSettings.endTurnKey(Launcher.userDir(this));
         boolean perf = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_PERF, false);
         try { android.system.Os.setenv("W64_PICTURES", new String[] { "light", "smooth", "pc" }[Launcher.pictures(this)], true); }
         catch (Exception e) { Log.w("mew", "setenv W64_PICTURES", e); }
@@ -84,7 +92,7 @@ public class MewActivity extends SDLActivity {
             perfThread.start();
             new Handler(perfThread.getLooper()).postDelayed(perfTask, 5000);
         }
-        int renderMode = getIntent() != null && getIntent().hasExtra(Launcher.PREF_RENDER_MODE)
+        renderMode = getIntent() != null && getIntent().hasExtra(Launcher.PREF_RENDER_MODE)
                 ? getIntent().getIntExtra(Launcher.PREF_RENDER_MODE, 1)
                 : Launcher.getRenderMode(prefs);
         boolean showPill = getIntent() != null && getIntent().hasExtra(Launcher.PREF_TOUCH_PILL)
@@ -92,6 +100,7 @@ public class MewActivity extends SDLActivity {
                 : prefs.getBoolean(Launcher.PREF_TOUCH_PILL, true);
         keepBarsHidden();
         applyRenderScale(renderMode);
+        at = getWindowManager().getDefaultDisplay().getDisplayId();
         if (showPill) {
             installMousePill(prefs);
         }
@@ -203,17 +212,21 @@ public class MewActivity extends SDLActivity {
 
     private void applyRenderScale(int mode) {
         if (mSurface == null) return;
-        if (mode == 2) return; // Native full resolution
+        int frames = gameFrames();              // not 0: the game is running, and has come to another display
+        if (mode == 2) { if (frames != 0) mSurface.getHolder().setSizeFromLayout(); return; } // Native full resolution
         int cap = (mode == 3) ? RENDER_LOW : ((mode == 0) ? RENDER_PERF : RENDER_MAX);
         DisplayMetrics dm = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
         int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
-        if (w <= cap) return;
+        if (w <= cap) {
+            if (frames != 0) { nativeRenderSize(0, 0); mSurface.getHolder().setSizeFromLayout(); }
+            return;
+        }
         int sw = cap, sh = Math.round((float) h * cap / w);
         Log.i("Mewgenics", "render surface " + sw + "x" + sh + " (display " + w + "x" + h + ", mode " + mode + ")");
         mSurface.setLayoutParams(new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (frames != 0) nativeRenderSize(sw, sh); else nativeSetenv("W64_RENDER_SIZE", sw + "x" + sh);
         mSurface.getHolder().setFixedSize(sw, sh);
-        nativeSetenv("W64_RENDER_SIZE", sw + "x" + sh);
     }
 
     private void installMousePill(SharedPreferences prefs) {
@@ -396,12 +409,51 @@ public class MewActivity extends SDLActivity {
         return (android.hardware.display.DisplayManager) getSystemService(DISPLAY_SERVICE);
     }
 
-    private void showPanel() {
+    /** Is the game on another display than the device's own? */
+    @SuppressWarnings("deprecation")
+    private boolean away() { return getWindowManager().getDefaultDisplay().getDisplayId() != android.view.Display.DEFAULT_DISPLAY; }
+
+    /** Opens the game, or moves the one that is open, to the display chosen in the menu. */
+    static void startGame(android.app.Activity from, android.content.Intent game) {
+        boolean other = from.getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_AWAY, false);
+        android.view.Display d = other ? MewPanel.findAwayDisplay(from) : null;
+        if (d == null) { if (!(from instanceof MewActivity)) from.startActivity(game); return; }
+        try {
+            from.startActivity(game, android.app.ActivityOptions.makeBasic().setLaunchDisplayId(d.getDisplayId()).toBundle());
+        } catch (RuntimeException e) {                 // a display that takes no activities
+            Log.w("Mewgenics", "game on the other display: " + e);
+            if (!(from instanceof MewActivity)) from.startActivity(game);
+        }
+    }
+
+    // The game changed displays: its picture takes the shape of the new one, and the panel goes to the one it left.
+    private int at = -1;
+    private final Runnable place = () -> {
+        int now = getWindowManager().getDefaultDisplay().getDisplayId();
+        if (at != -1 && at != now) applyRenderScale(renderMode);
+        at = now;
+        showPanel();
+    };
+    private void moved() { ui.removeCallbacks(place); ui.postDelayed(place, 700); }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        moved();
+    }
+
+    void showPanel() {
+        if (!resumed) return;
+        if (away()) {
+            hidePanel();
+            if (MewPanel.wanted(this)) PanelBack.hold(this);
+            return;
+        }
+        if (PanelBack.holding()) { PanelBack.close(); moved(); return; }
         if (panel != null && panel.isShowing()) return;
         try {
             android.view.Display d = MewPanel.displayFor(this);
             if (d == null) return;
-            panel = new MewPanel(this, d);
+            panel = new MewPanel.Window(this, d);
             panel.show();
             PanelBack.open(this, d);
         } catch (Throwable t) {
