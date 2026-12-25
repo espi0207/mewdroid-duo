@@ -1,5 +1,11 @@
 # Changelog
 
+## MewDroid Duo 0.6.1
+- **Fixed: the game closed when it saved, and then said that the save was corrupt.** It happened with a save copied in from outside, over a cable or with some file managers. If you have one like that, update and open it: it loads again, as it was the last time it could be saved.
+  - Cause: Android may leave such a file so that the app can read it and not write it. The app opened it for reading and told the game that all was well. At its next save, after a fight or when choosing a passive, the game closed, and the journal it left half way kept the save from loading.
+  - Fix: a file that cannot be written is replaced, before the game opens it, by a copy of the same bytes that can (`runtime/src/w64_own.c`, `tools/w64_own_test.c`). It has been in the port since its first version.
+- If it is the folder of the saves that cannot be written, the start menu says so before you play.
+
 ## MewDroid Duo 0.6.0
 - **Steam account: the achievements you earn reach it.** Start menu, *Steam account*. No password: Steam shows a code and you approve it in its app. The key it gives is encrypted with the device's Keystore, left out of backups and only sent to Steam. Achievements are only ever added, are kept while there is no connection, and only for an account that owns the game: any other is signed out at once and nothing of it is kept. Nobody needs it to play.
 - **Mod library in the start menu**, with what is published on GameBanana and the name of each author. Downloads come over https from its own servers, have to be the file the list describes, and are opened without trusting them: programs stay in the pack, no paths out of their folder, no endless files. Mods in a ZIP can be added too, turned off and removed.

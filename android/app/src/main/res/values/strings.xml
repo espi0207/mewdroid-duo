@@ -121,6 +121,9 @@
     <string name="copy_ask_more">What the slot has now is kept in this list, in case you change your mind.</string>
     <string name="copy_yes">Put it back</string>
     <string name="copy_done">Slot %1$d is back as it was.</string>
+    <string name="saves_locked">The game cannot save</string>
+    <string name="saves_locked_more">The app cannot write to this folder, so nothing you play would be saved:\n\n%1$s\n\nIt was probably made by another app or over a cable. Keep a copy of what is in it, delete it with the app that made it, and add your save with Import PC save.</string>
+    <string name="saves_locked_play">Play without saving</string>
     <string name="copy_failed">It could not be put back: %1$s</string>
     <string name="close_game">The game is open</string>
     <string name="close_game_more">It has to close first, or it would write over the save. What you have not saved in it is lost.</string>

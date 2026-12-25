@@ -121,6 +121,9 @@
     <string name="copy_ask_more">Der jetzige Stand des Slots bleibt in dieser Liste, falls du es dir anders überlegst.</string>
     <string name="copy_yes">Zurückholen</string>
     <string name="copy_done">Slot %1$d ist wieder auf dem alten Stand.</string>
+    <string name="saves_locked">Das Spiel kann nicht speichern</string>
+    <string name="saves_locked_more">Die App kann nicht in diesen Ordner schreiben, daher würde nichts gespeichert:\n\n%1$s\n\nWahrscheinlich wurde er von einer anderen App oder über ein Kabel angelegt. Sichere den Inhalt, lösche den Ordner mit der App, die ihn angelegt hat, und füge deinen Spielstand mit „PC-Spielstand importieren“ hinzu.</string>
+    <string name="saves_locked_play">Ohne Speichern spielen</string>
     <string name="copy_failed">Konnte nicht zurückgeholt werden: %1$s</string>
     <string name="close_game">Das Spiel ist geöffnet</string>
     <string name="close_game_more">Es muss zuerst geschlossen werden, sonst überschreibt es den Spielstand. Was du darin nicht gespeichert hast, geht verloren.</string>

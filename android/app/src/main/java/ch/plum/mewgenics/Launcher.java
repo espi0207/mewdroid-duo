@@ -123,7 +123,7 @@ public class Launcher extends Activity {
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         if (b == null && prefs.getBoolean(PREF_SKIP_MENU, false) && sentMod() == null && !ACTION_OPTIONS.equals(getIntent().getAction())
-                && GameImporter.installed(gameDir(this)) && !Prepare.running() && !Prepare.needed(this)) {
+                && GameImporter.installed(gameDir(this)) && !Prepare.running() && !Prepare.needed(this) && SaveManager.locked(userDir(this)) == null) {
             startGame();
             finish();
             return;
@@ -244,7 +244,7 @@ public class Launcher extends Activity {
         plate.addState(new int[0], new Plate(BRASS, 0));
         play.setBackground(plate);
         play.setFocusable(true);
-        play.setOnClickListener(v -> { if (Prepare.needed(this)) prepare(true); else startGame(); });
+        play.setOnClickListener(v -> { if (Prepare.needed(this)) prepare(true); else play(); });
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60));
         plp.topMargin = dp(low ? 14 : 20);
         col.addView(play, plp);
@@ -1121,7 +1121,7 @@ public class Launcher extends Activity {
             boolean ok = Boolean.TRUE.equals(Prepare.takeResult());
             refresh();
             if (!ok) say(getString(R.string.status_prepare_failed), true);
-            else if (playWhenReady) startGame();
+            else if (playWhenReady) play();
             else { say(getString(R.string.status_ready), false); play.requestFocus(); }
             playWhenReady = false;
         }
@@ -1225,6 +1225,14 @@ public class Launcher extends Activity {
         } catch (RuntimeException ignored) {
             // a launcher without shortcuts, or the rate limit: the menu is still one tap away with the switch off
         }
+    }
+
+    /** The game plays on when it cannot save, and closes at the first try. Better to say it before. */
+    private void play() {
+        File no = SaveManager.locked(userDir(this));
+        if (no == null) { startGame(); return; }
+        ask(new AlertDialog.Builder(this).setTitle(R.string.saves_locked).setMessage(getString(R.string.saves_locked_more, no.getPath()))
+                .setPositiveButton(R.string.btn_cancel, null).setNegativeButton(R.string.saves_locked_play, (d, w) -> startGame()));
     }
 
     private void startGame() {

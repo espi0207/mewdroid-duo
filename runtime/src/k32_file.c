@@ -105,6 +105,7 @@ static uint32_t errno_to_win(int e)
 }
 
 /* ------------------------------------------------------------------ file objects */
+#include "w64_own.h"
 #include "w64_readahead.h"
 typedef struct { int fd; int is_dir; int std; w64_ra *ra; char path[1024]; } fobj_t;
 #define STD_IN  0x00000000F0000010ull
@@ -233,7 +234,14 @@ static uint64_t open_file(const char *path, uint32_t access, uint32_t disp, uint
     }
     if (of & O_CREAT) mkdirs_for(path);
     int fd = open(path, of | O_CLOEXEC, 0666);
-    if (fd < 0 && (of & O_ACCMODE) == O_RDWR && errno == EACCES) fd = open(path, (of & ~O_ACCMODE) | O_RDONLY | O_CLOEXEC, 0666);
+    if (fd < 0 && wr && exists && (errno == EACCES || errno == EPERM)) {
+        /* A save that somebody copied in from outside may be readable and not writable. Opened for reading, the game plays on
+         * and dies at its next save, and the journal it leaves keeps that save from loading again. */
+        int e = w64_own(path);
+        w64_log("[file] %s cannot be written: %s", path, e ? strerror(e) : "replaced by a copy that can");
+        fd = open(path, of | O_CLOEXEC, 0666);
+        if (fd < 0 && (of & O_ACCMODE) == O_RDWR && errno == EACCES) fd = open(path, O_RDONLY | O_CLOEXEC);
+    }
     if (fd < 0) { w64_set_last_error(errno_to_win(errno)); return INVALID_HANDLE; }
     fobj_t *o = calloc(1, sizeof *o); o->fd = fd; snprintf(o->path, sizeof o->path, "%s", path);
     o->ra = w64_ra_new(fd);

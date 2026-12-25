@@ -59,6 +59,14 @@ final class SaveManager {
         return p != null ? p : "save.sav";
     }
 
+    /** The folder, on the way to the saves, that the app cannot write to, or null: one that somebody made from outside. A save that is
+     *  locked by itself is dealt with by the runtime (w64_own.c); in a locked folder there is nothing it can do. */
+    static File locked(File userDir) {
+        for (File d = savesDir(userDir); d != null && d.getPath().startsWith(userDir.getPath()); d = d.getParentFile())
+            if (d.exists() && !d.canWrite()) return d;
+        return null;
+    }
+
     /** Guess target slot (0..2) from filename like steamcampaign02.sav, defaulting to 0. */
     static int guessSlot(String filename) {
         if (filename == null) return 0;

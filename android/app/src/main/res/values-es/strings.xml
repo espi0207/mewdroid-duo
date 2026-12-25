@@ -113,6 +113,9 @@
     <string name="copy_ask_more">Lo que hay ahora en la ranura se guarda en esta lista, por si cambias de idea.</string>
     <string name="copy_yes">Recuperarla</string>
     <string name="copy_done">La ranura %1$d vuelve a estar como entonces.</string>
+    <string name="saves_locked">El juego no puede guardar</string>
+    <string name="saves_locked_more">La app no puede escribir en esta carpeta, así que no se guardaría nada de lo que juegues:\n\n%1$s\n\nSeguramente la creó otra app o se copió por cable. Guarda una copia de lo que tiene, bórrala con la app que la creó y añade tu partida con Importar partida del PC.</string>
+    <string name="saves_locked_play">Jugar sin guardar</string>
     <string name="copy_failed">No se ha podido recuperar: %1$s</string>
     <string name="close_game">El juego está abierto</string>
     <string name="close_game_more">Tiene que cerrarse antes, o escribiría encima de la partida. Se pierde lo que no hayas guardado en él.</string>
