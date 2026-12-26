@@ -24,10 +24,6 @@ import org.libsdl.app.SDLActivity;
 
 /** Runs the recompiled game: SDL3 hosts the window, input and audio; libmain.so is the game. */
 public class MewActivity extends SDLActivity {
-    /** Longest side of the render surface for Ultra-Perf / Performance / Standard presets. */
-    static final int RENDER_LOW = 960;
-    static final int RENDER_PERF = 1280;
-    static final int RENDER_MAX = 1920;
 
     static native void nativeSetMouseMode(int mode);
     static native int nativeGetMouseMode();
@@ -94,6 +90,7 @@ public class MewActivity extends SDLActivity {
                 : prefs.getBoolean(Launcher.PREF_TOUCH_PILL, true);
         keepBarsHidden();
         applyRenderScale(renderMode);
+        matchScreenRate();
         if (showPill) {
             installMousePill(prefs);
         }
@@ -203,16 +200,40 @@ public class MewActivity extends SDLActivity {
         });
     }
 
+    /** 45 and 90 frames a second need a screen rate that suits them (FrameRate), and Android is asked for it: phones keep
+     *  games at 60 Hz otherwise. The rate set in the system's settings is the limit, whatever the app asks. */
+    private void matchScreenRate() {
+        final int cap;
+        try { cap = Integer.parseInt(GameSettings.get(Launcher.userDir(this), GameSettings.FRAME_CAP)); }
+        catch (NumberFormatException e) { return; }                   // none yet: the game starts at 30
+        android.view.Display d = getWindowManager().getDefaultDisplay();
+        java.util.List<android.view.Display.Mode> same = Launcher.sameSizeModes(d);
+        int i = FrameRate.pick(cap, Launcher.rates(same));
+        if (i < 0) return;
+        final float rate = same.get(i).getRefreshRate();
+        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.preferredDisplayModeId = same.get(i).getModeId();
+        getWindow().setAttributes(lp);
+        Log.i("Mewgenics", "frame cap " + cap + ": asked for " + rate + " Hz (now " + d.getRefreshRate() + ")");
+        if (mSurface == null || android.os.Build.VERSION.SDK_INT < 30) return;
+        mSurface.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
+            @Override public void surfaceCreated(android.view.SurfaceHolder h) { }
+            @Override public void surfaceDestroyed(android.view.SurfaceHolder h) { }
+            @Override public void surfaceChanged(android.view.SurfaceHolder h, int f, int w, int t) {
+                try { h.getSurface().setFrameRate(rate, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT); }
+                catch (RuntimeException e) { Log.w("Mewgenics", "screen rate", e); }
+            }
+        });
+    }
+
     private void applyRenderScale(int mode) {
         if (mSurface == null) return;
-        if (mode == 2) return; // Native full resolution
-        int cap = (mode == 3) ? RENDER_LOW : ((mode == 0) ? RENDER_PERF : RENDER_MAX);
         DisplayMetrics dm = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
-        int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
-        if (w <= cap) return;
-        int sw = cap, sh = Math.round((float) h * cap / w);
-        Log.i("Mewgenics", "render surface " + sw + "x" + sh + " (display " + w + "x" + h + ", mode " + mode + ")");
+        int[] size = RenderSize.of(mode, dm.widthPixels, dm.heightPixels);
+        if (size == null) return;                                     // the screen's own
+        int sw = size[0], sh = size[1];
+        Log.i("Mewgenics", "render surface " + sw + "x" + sh + " (display " + dm.widthPixels + "x" + dm.heightPixels + ", mode " + mode + ")");
         mSurface.setLayoutParams(new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         mSurface.getHolder().setFixedSize(sw, sh);
         nativeSetenv("W64_RENDER_SIZE", sw + "x" + sh);

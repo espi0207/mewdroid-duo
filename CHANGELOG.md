@@ -1,5 +1,13 @@
 # Changelog
 
+## MewDroid Duo 0.6.2
+- **45 and 90 frames per second**, besides 30 and 60 (issue #12). 90 shows up only on a screen that can show it, and the app asks Android for the rate that suits each; the one set in the system's settings is the limit.
+  - The speed of the game does not change: it moves in 60 steps a second, and above that it draws what lies between two of them.
+- **Two smaller pictures**, up to 854 and 720 px wide, under *More options* (issue #12). Small text is hard to read in both.
+- **Fixed: striped rays of light** at the start of some fights. The game looks for a texture by a name that is changed for OpenGL ES, did not find it, and drew the rays with whatever image was at hand (`runtime/src/gl_es.c`).
+- **Fixed: a whitish picture** after closing the text keyboard with a button. Android was tinting the game as if it were a selected button.
+- **The second screen knows more about mods**: the classes, abilities, passives, characters and status effects they add show up with their own names, texts and drawings.
+
 ## MewDroid Duo 0.6.1
 - **Fixed: the game closed when it saved, and then said that the save was corrupt.** It happened with a save copied in from outside, over a cable or with some file managers. If you have one like that, update and open it: it loads again, as it was the last time it could be saved.
   - Cause: Android may leave such a file so that the app can read it and not write it. The app opened it for reading and told the game that all was well. At its next save, after a fight or when choosing a passive, the game closed, and the journal it left half way kept the save from loading.

@@ -5,7 +5,7 @@
 
     <string name="row_language">Sprache</string>
     <string name="row_fps">Bilder pro Sekunde</string>
-    <string name="row_fps_help">30 wird empfohlen: gleichmäßig, kühler und schont den Akku.</string>
+    <string name="row_fps_help">30 wird empfohlen: gleichmäßig, kühler und schont den Akku. 45 passt am besten zu 90-Hz-Displays. 90 braucht ein schnelles Gerät und mindestens 90 Hz in den Systemeinstellungen.</string>
     <string name="fps_value">%1$d Bilder pro Sekunde</string>
     <string name="row_panel">Zweiter Bildschirm</string>
     <string name="row_panel_help">Karten, Zugreihenfolge und deine Katzen auf dem anderen Display.</string>
@@ -22,6 +22,10 @@
     <string name="about">MewDroid Duo %1$s (%2$s). Basiert auf mewgenics-android von zwaetschge (MIT). © 2026 espi0207 und Mitwirkende, freie Software unter der GNU GPL 3 oder später, ohne jede Gewährleistung: github.com/espi0207/mewdroid-duo. Schrift: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics ist © Glaiel Games / Edmund McMillen und Tyler Glaiel. Dieses Projekt steht in keiner Verbindung zu ihnen und enthält keine Spieldateien: Du brauchst deine eigene Kopie.</string>
 
     <string name="hdr_render_res">Bildgröße</string>
+    <string name="res_min">Minimal</string>
+    <string name="res_min_help">Bis 720 px Breite. Am schnellsten und am wenigsten scharf: Der kleinste Text ist kaum lesbar.</string>
+    <string name="res_854">Kleiner</string>
+    <string name="res_854_help">Bis 854 px Breite. Schneller und weniger scharf: Kleiner Text ist schwerer zu lesen.</string>
     <string name="res_low">Sehr niedrig</string>
     <string name="res_low_help">Bis 960 px Breite. Am besten für Einsteiger-GPUs.</string>
     <string name="res_perf">Niedrig</string>

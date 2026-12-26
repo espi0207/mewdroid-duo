@@ -17,6 +17,8 @@ final class GameSettings {
     private static final String FAKE_ID = "76561197960265729";
 
     static final String LANGUAGE = "current_language", FRAME_CAP = "framerate_cap";
+    /** The game moves in 60 steps a second; with this it draws what lies between two of them, and without it repeats the last one. */
+    static final String IN_BETWEEN = "unlock_framerate";
     /** The game's language codes, and each language's own name. */
     static final String[] CODES = { "en", "sp", "fr", "de", "it", "pt-br", "ru", "ko", "ja", "zh-cn" };
     static final String[] NAMES = { "English", "Español", "Français", "Deutsch", "Italiano", "Português (Brasil)",

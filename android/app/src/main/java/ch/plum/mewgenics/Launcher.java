@@ -54,7 +54,7 @@ public class Launcher extends Activity {
     static final String PREF_FULL_RES = "full_res";          // legacy boolean
     static final String PREF_PICTURES = "pictures";          // see pictures()
     static final String PREF_EFFECTS = "light_effects";      // without the ones that cover the whole screen
-    static final String PREF_RENDER_MODE = "render_mode";    // 3 = 960p Low, 0 = 1280p Perf, 1 = 1920p Std, 2 = Native
+    static final String PREF_RENDER_MODE = "render_mode";    // RenderSize's numbers
     static final String PREF_TOUCH_PILL = "touch_pill";      // floating R / M helper pill
     static final String PREF_PANEL = "second_screen_panel";  // companion panel on a second display (AOT only)
     static final String PREF_SKIP_MENU = "skip_menu";        // the icon opens the game straight away
@@ -304,7 +304,11 @@ public class Launcher extends Activity {
         TextView lang = text(GameSettings.name(GameSettings.language(userDir(this))), 17, strong, BRASS);
         p.addView(row(getString(R.string.row_language), null, withArrow(lang), v -> show(PAGE_LANGUAGE)));
         p.addView(line());
-        p.addView(row(getString(R.string.row_fps), getString(R.string.row_fps_help), fpsPicker(), null));
+        LinearLayout fps = row(getString(R.string.row_fps), getString(R.string.row_fps_help), null, null);
+        LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        under.topMargin = dp(8);                                      // up to four of them beside the words would leave no room for these
+        ((LinearLayout) fps.getChildAt(0)).addView(fpsPicker(), under);
+        p.addView(fps);
         p.addView(line());
         {
             boolean second = MewPanel.findSecondDisplay(this) != null;
@@ -330,9 +334,24 @@ public class Launcher extends Activity {
         return p;
     }
 
+    /** The rates of a screen at the size it has now. */
+    static java.util.List<android.view.Display.Mode> sameSizeModes(android.view.Display d) {
+        android.view.Display.Mode now = d.getMode();
+        java.util.List<android.view.Display.Mode> same = new java.util.ArrayList<>();
+        for (android.view.Display.Mode m : d.getSupportedModes())
+            if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()) same.add(m);
+        return same;
+    }
+
+    static float[] rates(java.util.List<android.view.Display.Mode> modes) {
+        float[] r = new float[modes.size()];
+        for (int i = 0; i < r.length; i++) r[i] = modes.get(i).getRefreshRate();
+        return r;
+    }
+
     private View fpsPicker() {
         LinearLayout seg = new LinearLayout(this);
-        final int[] caps = { 30, 60 };
+        final int[] caps = FrameRate.caps(rates(sameSizeModes(getWindowManager().getDefaultDisplay())));
         final TextView[] b = new TextView[caps.length];
         Runnable paint = () -> {
             String now = frameCap();
@@ -355,8 +374,13 @@ public class Launcher extends Activity {
             b[i].setGravity(Gravity.CENTER);
             b[i].setFocusable(true);
             b[i].setContentDescription(getString(R.string.fps_value, caps[i]));
-            b[i].setOnClickListener(x -> { GameSettings.put(userDir(this), GameSettings.FRAME_CAP, v); paint.run(); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(64), dp(48));
+            final boolean over60 = caps[i] > 60;
+            b[i].setOnClickListener(x -> {
+                GameSettings.put(userDir(this), GameSettings.FRAME_CAP, v);
+                if (over60) GameSettings.put(userDir(this), GameSettings.IN_BETWEEN, "true");
+                paint.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1);
             if (i > 0) lp.leftMargin = dp(8);
             seg.addView(b[i], lp);
         }
@@ -432,8 +456,9 @@ public class Launcher extends Activity {
         LinearLayout p = subPage(R.string.row_more);
 
         p.addView(heading(R.string.hdr_render_res));
-        choices(p, new int[] { 3, 0, 1, 2 }, new int[] { R.string.res_low, R.string.res_perf, R.string.res_std, R.string.res_full },
-                new int[] { R.string.res_low_help, R.string.res_perf_help, R.string.res_std_help, R.string.res_full_help }, getRenderMode(prefs), 4,
+        choices(p, new int[] { RenderSize.SMALLEST, RenderSize.SMALLER, RenderSize.LOWEST, RenderSize.LOW, RenderSize.STANDARD, RenderSize.FULL },
+                new int[] { R.string.res_min, R.string.res_854, R.string.res_low, R.string.res_perf, R.string.res_std, R.string.res_full },
+                new int[] { R.string.res_min_help, R.string.res_854_help, R.string.res_low_help, R.string.res_perf_help, R.string.res_std_help, R.string.res_full_help }, getRenderMode(prefs), 6,
                 mode -> prefs.edit().putInt(PREF_RENDER_MODE, mode).putBoolean(PREF_FULL_RES, mode == 2).apply());
 
         p.addView(heading(R.string.hdr_pictures));
@@ -1251,8 +1276,7 @@ public class Launcher extends Activity {
     private String buildDiagnosticHeader() {
         String abi = android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "?";
         int mode = getRenderMode(getSharedPreferences(PREFS, MODE_PRIVATE));
-        String resLabel = mode == 3 ? "960px Low"
-                : (mode == 0 ? "1280px Perf" : (mode == 2 ? "Full native" : "1920px Std"));
+        String resLabel = mode == RenderSize.FULL ? "the screen's" : "up to " + RenderSize.width(mode) + " px wide";
         return "=== Mewgenics Diagnostics ===\n"
                 + "App: " + BuildConfig.VERSION_NAME + " (versionCode=" + BuildConfig.VERSION_CODE
                 + ", mode=" + (BuildConfig.LAZY_JIT ? "Lazy JIT" : "AOT") + ")\n"

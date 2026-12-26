@@ -325,6 +325,22 @@ static void es_glGetUniformLocation(CPU *c)
     RET((uint32_t)loc);
 }
 
+/* The game does not ask for `noise` by name: it goes through the list of uniforms and keeps what it knows. `_noise` it does not
+ * know, so the sampler stayed on unit 0 and the rays of light were striped with whatever image was there (a palette). */
+static void es_glGetActiveUniform(CPU *c)
+{
+    if (!w64_gles) DESKTOP("glGetActiveUniform");
+    HOST(p, "glGetActiveUniform", void (*)(uint32_t, uint32_t, int32_t, int32_t *, int32_t *, uint32_t *, char *));
+    int32_t *len = (int32_t *)(uintptr_t)A(3);
+    char *name = (char *)(uintptr_t)A(6);
+    p(AU(0), AU(1), AI(2), len, (int32_t *)(uintptr_t)A(4), (uint32_t *)(uintptr_t)A(5), name);
+    if (name && AI(2) >= 7 && !strcmp(name, "_noise")) {
+        memcpy(name, "noise", 6);
+        if (len) *len = 5;
+    }
+    RETV();
+}
+
 static uint32_t es_rb_fmt(uint32_t ifmt)
 {
     init_es_caps();
@@ -972,6 +988,7 @@ static void es_glTexBufferRange(CPU *c)
 static const w64_export_t es_exports[] = {
     { "OPENGL32.dll", "glBindFramebuffer", es_glBindFramebuffer },
     { "OPENGL32.dll", "glGetUniformLocation", es_glGetUniformLocation },
+    { "OPENGL32.dll", "glGetActiveUniform", es_glGetActiveUniform },
     { "OPENGL32.dll", "glRenderbufferStorage", es_glRenderbufferStorage },
     { "OPENGL32.dll", "glRenderbufferStorageMultisample", es_glRenderbufferStorageMultisample },
     { "OPENGL32.dll", "glCopyTexSubImage2D", es_glCopyTexSubImage2D },

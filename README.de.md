@@ -111,8 +111,8 @@ Android-Zurück = Escape (Pausenmenü). Eine kompakte, verschiebbare & einklappb
 dauerhaft) und Mittelklick / Taktikansicht (`M` tippen) bequem mit einem Daumen nutzbar.
 
 Das Startmenü spricht die Sprache, die du für das Spiel wählst (seine Texte gibt es auf Englisch, Spanisch und Deutsch), und
-setzt die Bildratengrenze, 30 oder 60; empfohlen sind 30. Mit **Spiel direkt öffnen** wird es übersprungen; langes Drücken auf
-das Symbol und dann **Optionen** bringt es zurück. Unter **Weitere Optionen** stehen die Bildgröße (960, 1280 oder 1920 px Breite
+setzt die Bildratengrenze, 30, 45 oder 60, auf schnelleren Displays auch 90; empfohlen sind 30. Mit **Spiel direkt öffnen** wird es übersprungen; langes Drücken auf
+das Symbol und dann **Optionen** bringt es zurück. Unter **Weitere Optionen** stehen die Bildgröße (720, 854, 960, 1280 oder 1920 px Breite
 oder alle Pixel des Displays), die Touch-Tasten, Spielstände, Spieldateien und Protokolle. Wenn du unter **Bilddetails** nichts
 anderes wählst, wird in `settings.txt` ein Sparprofil erzwungen (`texture_scale_big 0.5`, `curve_resolution 2.5`, kleinerer
 Sound-Cache, kein MSAA), weil manche Hersteller Vordergrund-Apps über rund 4 GB anonymem Speicher beenden. *Glatte Kanten*

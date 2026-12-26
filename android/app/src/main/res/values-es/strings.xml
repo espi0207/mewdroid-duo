@@ -5,7 +5,7 @@
 
     <string name="row_language">Idioma</string>
     <string name="row_fps">Fotogramas por segundo</string>
-    <string name="row_fps_help">Se recomienda 30: va estable, se calienta menos y gasta menos batería.</string>
+    <string name="row_fps_help">Se recomienda 30: va estable, se calienta menos y gasta menos batería. 45 queda mejor en pantallas de 90 Hz. 90 pide un aparato potente y tener la pantalla a 90 Hz o más en los ajustes del sistema.</string>
     <string name="fps_value">%1$d fotogramas por segundo</string>
     <string name="row_panel">Segunda pantalla</string>
     <string name="row_panel_help">Cartas, orden de turnos y tus gatos en la otra pantalla.</string>
@@ -22,6 +22,10 @@
     <string name="about">MewDroid Duo %1$s (%2$s). Basado en mewgenics-android, de zwaetschge (MIT). © 2026 espi0207 y colaboradores, software libre con licencia GNU GPL 3 o posterior, sin ninguna garantía: github.com/espi0207/mewdroid-duo. Letra: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics es © Glaiel Games / Edmund McMillen y Tyler Glaiel. Este proyecto no tiene relación con ellos y no incluye archivos del juego: necesitas tu propia copia.</string>
 
     <string name="hdr_render_res">Tamaño de imagen</string>
+    <string name="res_min">Mínima</string>
+    <string name="res_min_help">Hasta 720 px de ancho. La más ligera y la menos nítida: el texto más pequeño casi no se lee.</string>
+    <string name="res_854">Extra baja</string>
+    <string name="res_854_help">Hasta 854 px de ancho. Más ligera y menos nítida: el texto pequeño cuesta más de leer.</string>
     <string name="res_low">Muy baja</string>
     <string name="res_low_help">Hasta 960 px de ancho. La mejor para gráficas sencillas.</string>
     <string name="res_perf">Baja</string>
