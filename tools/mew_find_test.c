@@ -38,6 +38,7 @@ int main(int argc, char **argv)
 
         check(mew_find_natives(d + ra, rs, base, &got) == N, "all found", argv[a]);
         for (int i = 0; i < N; i++) check(get(&got, i) == get(known, i), "same address as the table", fn[i].name);
+        check(got.hooks[MEW_CLASSES] == known->hooks[MEW_CLASSES], "the list of classes", argv[a]);
         check(!got.character_vt && !got.hooks[0], "nothing but these functions is filled in", argv[a]);
 
         /* another build: everything 0x1f50 further on, as in the report of issue #5 */

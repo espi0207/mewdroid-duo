@@ -30,7 +30,7 @@ const TECLAS_HUECO = ["W", "E", "R", "T", "2", "3"];
 const bonito = id => id.replace(/^wp_/, "").replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
 
 function habilidad(h, tecla) {
-  if (!h || !h.id) return null;
+  if (!h || !h.id || h.id === "None") return null;   // «None»: el juego lo pone a quien no tiene ataque
   const d = HAB[h.id] || [bonito(h.id), "", null, null];
   return { id: h.id, nombre: d[0] || bonito(h.id), desc: d[1] || "", ic: d[2] ? `img/ab/${d[2]}.png` : null, emb: d[4], el: d[5] || [],
            mana: d[3] === "X" ? "X" : Math.max(0, h.m | 0), tecla, cl: CLASES[d[6]] ? d[6] : "", falta: h.f | 0, gris: h.g };
@@ -193,44 +193,49 @@ function nuevoTurnoDe(u) {
   enCombate = true;
   panel.classList.remove("resumiendo", "equipando");
   elegida = armada = -1; manaAntes = -1;
-  const a = vivo.ahora, mio = a.clave === "PLAYER_CAT_NAME";
+  const a = vivo.ahora, mio = conCartas(a);
   pintar();
   const r = mio ? $("#mano") : $("#enemigoF");   // se reparten las cartas / cae el retrato del enemigo
   r.classList.remove("reparte", "entra"); void r.offsetWidth; r.classList.add(mio ? "reparte" : "entra"); setTimeout(() => r.classList.remove("reparte", "entra"), 900);
-  if (mio) setTimeout(() => { const n = nombres[u]; if (n) propios.add(n); aviso(T`¡Te toca!`, `${n || ""}${n ? " · " : ""}${claseDe(a.clase).nombre}`, "", n); }, 260);
+  if (mio) setTimeout(() => { const n = nombres[u], g = esGato(a); if (n && g) propios.add(n); aviso(T`¡Te toca!`, [n || (ficha && ficha.nombre), g && claseDe(a.clase).nombre].filter(Boolean).join(" · "), "", g ? n : ""); }, 260);
 }
 
 // Sin turno nuevo: solo cambian números (maná, vida, escudo, costes).
 function refrescar() {
   const a = vivo.ahora;
-  if (a.clave === "PLAYER_CAT_NAME" && manaAntes !== a.mana[0]) { if (manaAntes >= 0 && a.mana[0] < manaAntes) elegida = armada = -1; manaAntes = a.mana[0]; pintar(); return; }
+  if (conCartas(a) === panel.classList.contains("enemigo")) { elegida = armada = -1; pintar(); return; }   // ha cambiado de manos a mitad de turno
+  if (conCartas(a) && manaAntes !== a.mana[0]) { if (manaAntes >= 0 && a.mana[0] < manaAntes) elegida = armada = -1; manaAntes = a.mana[0]; pintar(); return; }
   if (panel.classList.contains("enemigo")) { barra("#vidaR", a.vida); if (ficha) { ponerEstados($("#estadosR"), { ...ficha, es: a.es }); encajarRival($("#enemigoF .datos-r")); } pintarOrden(); refrescarTropa(); } else if (!panel.classList.contains("leyendo")) pintar();
 }
 
 // ----- pintar -----
+// ¿Se enseñan sus cartas? Si en este momento lo maneja quien juega, sea un gato, un familiar o el traje robótico: lo dice el
+// juego (vivo.ahora.j, ver maneja_jugador), no su nombre ni su bando. Un gato poseído o con la rabia juega solo: sin cartas.
+const esGato = a => a.clave === "PLAYER_CAT_NAME", conCartas = a => a.j === 1;
 let ficha = null; // gato o enemigo que se enseña
 function pintar() {
   if (!vivo) { sinDatos(); return; }
-  const a = vivo.ahora, mio = a.clave === "PLAYER_CAT_NAME", nombre = nombres[a.u] || "";
+  const a = vivo.ahora, mio = conCartas(a), gato = esGato(a), nombre = nombres[a.u] || "";
   aplicarAjustes();
   panel.classList.toggle("enemigo", !mio);
+  if (nombre && gato) { propios.add(nombre); recordar(nombre, a); }
   if (mio) {
     const cl = claseDe(a.clase);
-    if (nombre) { propios.add(nombre); recordar(nombre, a); }
     const st = {}; CLAVE_ST.forEach((k, i) => st[k] = [a.st[i], a.base[i]]);
     const huecos = a.huecos || [];
     const basico = habilidad(a.basico, "Q"); if (basico) { basico.basico = true; basico.src = "bas"; }
     // src: de dónde sale cada carta, para reconocer la que el juego dice que está elegida (vivo.ahora.sel)
     const cartas = [basico, ...huecos.slice(0, 4).map((h, i) => { const c = habilidad(h, TECLAS_HUECO[i]); if (c) c.src = "h" + i; return c; })].filter(Boolean);
     const objs = huecos.slice(4, 6).map((h, i) => { const o = objeto(h, TECLAS_HUECO[4 + i], gatoLlamado(nombre)); if (o) o.src = "h" + (4 + i); return o; }).filter(Boolean);
-    ficha = { nombre: nombre || cl.nombre, clase: cl.nombre, cl, g: gatoLlamado(nombre), vida: a.vida, mana: a.mana, escudo: a.escudo, es: a.es, stats: st, cartas, objs, pas: pasivasDe(a.pas) };
+    const en = gato ? null : enemigoDe(a.clave) || { n: "", d: "" };
+    ficha = { u: a.u, nombre: nombre || (en ? en.n : cl.nombre), clase: cl.nombre, cl, g: gato ? gatoLlamado(nombre) : null, familiar: en && { desc: en.d, cara: caraEnemigo(a, false, 230, 190, 1.55) }, vida: a.vida, mana: a.mana, escudo: a.escudo, es: a.es, stats: st, cartas, objs, pas: pasivasDe(a.pas) };
     tema(panel, cl.color, cl.fila); silueta(cl.id);
     cabecera(ficha);
     $("#mover").classList.toggle("gastado", !!a.mf); $("#fin").classList.toggle("gastado", !!vivo.tf);
     pintarMano();
   } else {
     const e = enemigoDe(a.clave) || { n: nombre || T`Enemigo`, d: "", ret: null, ab: [] };
-    ficha = { clave: a.clave, nombre: nombre || e.n, vida: a.vida, escudo: a.escudo, es: a.es, ret: e.ret ? `img/ret/${e.ret}.png` : null, desc: e.d,
+    ficha = { clave: a.clave, g: gato ? gatoLlamado(nombre) : null, cl: gato ? claseDe(a.clase) : null, nombre: nombre || (gato ? claseDe(a.clase).nombre : e.n), vida: a.vida, escudo: a.escudo, es: a.es, ret: e.ret ? `img/ret/${e.ret}.png` : null, desc: gato ? "" : e.d,
               ataques: e.ab.map(id => habilidad({ id, m: 0 })).filter(x => x && (x.desc || x.ic)) };
     tema(panel, COLOR_ENEMIGO);
     pintarEnemigo(ficha);
@@ -329,8 +334,11 @@ function encajar(el, max, min, lineas) {
 }
 // lo mismo en una tira de papel de alto fijo, con el texto centrado
 function encajarRotulo(el, max, min) {
-  el.innerHTML = `<span>${el.innerHTML}</span>`; const t = el.firstChild, alto = el.clientHeight - 15;
-  for (let f = max; ; f--) { el.style.fontSize = f + "px"; if (f <= min || (t.offsetHeight <= alto && t.scrollWidth <= el.clientWidth - 30)) return; }
+  el.innerHTML = `<span>${el.innerHTML}</span>`; const t = el.firstChild, alto = el.clientHeight - 24;   // lo que mide el papel sin sus bordes rotos
+  const cabe = f => { el.style.fontSize = f + "px"; return t.offsetHeight <= alto && t.scrollWidth <= el.clientWidth - 26; };
+  for (let f = max; f >= min; f--) if (cabe(f)) return;
+  el.style.overflowWrap = "anywhere"; el.style.hyphens = "auto";   // una palabra más larga que el papel («Scharfschützengewehr»): se parte
+  for (let f = min + 2; !cabe(f) && f > 10; f--);
 }
 // recorta un texto por palabras enteras para que quepa en «alto» (line-clamp se come los rabitos de la g y la p)
 function recortar(el, alto) {
@@ -404,8 +412,11 @@ function leerEstados(q) {
 function cabecera(q) {
   const n = $("#nombre");
   if (n.textContent !== q.nombre) { n.textContent = q.nombre; n.classList.remove("entra"); void n.offsetWidth; n.classList.add("entra"); ajustarLetra(n, 50, 28); }
-  const k = registrar(q.g), c = $("#caraYo");
+  // un familiar no es un gato de la partida: en la gatera va el retrato que le pone el juego
+  const k = registrar(q.g), c = $("#caraYo"), r = $("#retratoYo"), cara = q.familiar ? q.familiar.cara : "";
   c.hidden = !k; if (k) ponGato(c, k);
+  r.hidden = !cara; if (r.dataset.v !== cara) { r.dataset.v = cara; r.innerHTML = cara; vestirGatos(r); }
+  $("#mana").parentNode.hidden = !(q.mana[1] > 0);   // hay quien no gasta maná
   if ($("#collarYo").dataset.c !== q.cl.id) { $("#collarYo").dataset.c = q.cl.id; $("#collarYo").innerHTML = chapa(q.cl, "pz"); }
   $("#sello").setAttribute("aria-label", T`Ficha de ${q.nombre}`);
   barra("#vida", q.vida); ponerPasivas(q); ponerEstados($("#estadosYo"), q);
@@ -457,8 +468,8 @@ function tocable(b, c, i, caro) {
   b.addEventListener("pointercancel", () => { clearTimeout(t); if (leyendo) cerrar(); });
 }
 // dónde va cada ataque según cuántos hay: como en Pokémon, llenan la pantalla
-const SITIOS = { 1: [[12, 0, 1216, 534]], 2: [[12, 0, 602, 536], [626, 0, 602, 536]], 3: [[12, 0, 602, 262], [626, 0, 602, 262], [12, 274, 1216, 262]],
-  4: [[12, 0, 602, 262], [626, 0, 602, 262], [12, 274, 602, 262], [626, 274, 602, 262]] };
+const SITIOS = { 1: [[12, 0, 1216, 508]], 2: [[12, 0, 602, 508], [626, 0, 602, 508]], 3: [[12, 0, 602, 248], [626, 0, 602, 248], [12, 260, 1216, 248]],
+  4: [[12, 0, 602, 248], [626, 0, 602, 248], [12, 260, 602, 248], [626, 260, 602, 248]] };
 let manoVista = "";
 function pintarMano() {
   const g = ficha; if (!g || !g.cartas) return;
@@ -492,7 +503,7 @@ function pintarMano() {
   });
   if (basico) {
     // sin objetos, el básico no se estira: su hueco se queda vacío a la derecha, como en el juego
-    const b = document.createElement("button"), largo = false, ancho = g.objs.length > 1 ? 222 : 244, caro = caroPara(basico, mana);
+    const b = document.createElement("button"), largo = false, ancho = g.objs.length > 1 ? 200 : 244, caro = caroPara(basico, mana);
     b.className = "basico" + (largo ? " largo" : "") + (caro ? " sin-mana" : "");
     b.style.cssText = colorCarta(basico) + (caro ? "--c:#342d2d;--c-sombra:#171314;" : ""); b.style.flexBasis = ancho + "px";
     b.innerHTML = `${base(ancho, 280, 11, largo ? "" : "corona")}${MARCO(basico)}${EMBLEMA(basico)}<b class="nom">${basico.nombre.replace(/\//g, "/<wbr>")}</b><span class="desc">${textoJuego(basico.desc)}</span>`;
@@ -503,8 +514,10 @@ function pintarMano() {
   g.objs.forEach(o => {
     const b = document.createElement("button"); b.className = "trasto" + (caroPara(o, mana) ? " sin-mana" : "");
     b.innerHTML = `<span class="ficha">${o.ic ? `<img src="${o.ic}" alt="" draggable="false">` : `<span class="ini">${inicial(o.nombre)}</span>`}${USOS(o)}</span><b class="rot">${o.nombre}</b>`;
-    tocable(b, o, lista.indexOf(o), caroPara(o, mana)); bolsa.append(b); encajarRotulo(b.querySelector(".rot"), 28, 15);
+    tocable(b, o, lista.indexOf(o), caroPara(o, mana)); bolsa.append(b);
   });
+  // con todos puestos: el segundo objeto estrecha la tira del primero
+  bolsa.querySelectorAll(".rot").forEach(r => encajarRotulo(r, 28, 14));
   if (!g.objs.length) bolsa.insertAdjacentHTML("beforeend", `<div class="trasto vacio" role="img" aria-label="${T`Sin objeto`}"><span class="ficha"></span></div>`);
 }
 // Lo elegido lo manda el juego (vivo.ahora.sel, ver nativeLive): así el panel se entera de la B del mando, de Esc
@@ -541,7 +554,7 @@ function usarArmada() {
   elegida = armada = -1; elegidaHora = Date.now(); pintarMano(); revisarLuego();
 }
 function seguirJuego(a) {
-  if (!a || a.sel === undefined || a.clave !== "PLAYER_CAT_NAME" || Date.now() - elegidaHora < ESPERA_JUEGO) return;
+  if (!a || a.sel === undefined || !conCartas(a) || Date.now() - elegidaHora < ESPERA_JUEGO) return;
   if (armada >= 0 && a.sel === "no" && a.prep !== false) { elegida = armada; return; }   // preparada: no cuenta como elegida
   armada = -1;
   const i = ficha && ficha.cartas ? manoDe(ficha).findIndex(c => c.src === a.sel) : -1;   // «no», «mov» o «?» = nada
@@ -588,9 +601,10 @@ function leer(c, mantenido) {
 }
 const poseHtml = (g, cl, pose) => `<span style="${estilo(cl)};position:absolute;inset:0"></span>${gatoHtml(g, cl, 390, 300, 1.5, `data-pose="${pose}" data-suelo="24"`)}${chapa(cl, "collar")}`;
 function leerFicha(g) {
-  abrirHoja({ cabeza: poseHtml(g.g, g.cl, "standingIdle"), gatuna: true, completa: true, nombre: g.nombre,
-    sub: T`${g.clase} · vida ${g.vida.join("/")} · maná ${g.mana.join("/")}` + (g.objs.length ? `<br>${T`Lleva:`} ${g.objs.map(o => o.nombre).join(", ")}` : ""),
-    html: `<span class="stats-h">${ST.map(([k, n, d]) => { const [v, b] = g.stats[k]; const dif = v - b;
+  const f = g.familiar;
+  abrirHoja({ cabeza: f ? `<span style="${estilo(g.cl)};position:absolute;inset:0"></span><span class="retrato-h">${f.cara}</span>` : poseHtml(g.g, g.cl, "standingIdle"), gatuna: true, completa: true, nombre: g.nombre,
+    sub: (f ? T`Vida ${g.vida[0]}/${g.vida[1]}` : T`${g.clase} · vida ${g.vida.join("/")} · maná ${g.mana.join("/")}`) + (g.objs.length ? `<br>${T`Lleva:`} ${g.objs.map(o => o.nombre).join(", ")}` : ""),
+    html: `${f && f.desc ? `<span class="sobre-h">${textoJuego(f.desc)}</span>` : ""}<span class="stats-h">${ST.map(([k, n, d]) => { const [v, b] = g.stats[k]; const dif = v - b;
       return `<span class="st"><img src="img/st-${k}.png" alt=""><span><b>${n} <em>${v}${dif ? ` (${dif > 0 ? "+" : ""}${dif})` : ""}</em></b><small>${d}</small></span></span>`; }).join("")}</span>` });
   acariciar();
 }
@@ -601,10 +615,10 @@ $("#velo").onclick = () => { cerrar(); cerrarAjustes(); }; $("#hoja").onclick = 
 
 // ----- turno del enemigo: su retrato colgado, qué hace y cómo está tu equipo -----
 function pintarEnemigo(e) {
-  const eq = equipoActual();
+  const eq = equipoActual(), tuyo = e.cl && !vivo.ahora.h, [papel, canto] = tuyo ? ["#8fb87d", "#3d5534"] : ["#b96a68", "#5c2a2b"];   // un gato tuyo que juega solo: su cara y el verde de los aliados
   $("#enemigoF").innerHTML = `<div class="retrato"><div class="cuadro"><svg viewBox="0 0 430 620"><path d="M215-60V206" stroke="#000" stroke-width="9"/>
-      <path d="M78 214 372 196 414 590 18 604Z" transform="translate(-8 14)" fill="#5c2a2b"/><path d="M78 214 372 196 414 590 18 604Z" fill="#b96a68" stroke="#000" stroke-width="13" stroke-linejoin="round"/><path d="M96 232 356 215" stroke="#fff" stroke-width="7" opacity=".85"/></svg>
-      ${caraEnemigo(vivo.ahora, vivo.ahora.cat === 2, 350, 330, 1.9, 'data-pose="angryIdle"')}</div></div>
+      <path d="M78 214 372 196 414 590 18 604Z" transform="translate(-8 14)" fill="${canto}"/><path d="M78 214 372 196 414 590 18 604Z" fill="${papel}" stroke="#000" stroke-width="13" stroke-linejoin="round"/><path d="M96 232 356 215" stroke="#fff" stroke-width="7" opacity=".85"/></svg>
+      ${e.cl ? gatoHtml(e.g, e.cl, 350, 330, 1.9, 'data-pose="angryIdle"') : caraEnemigo(vivo.ahora, vivo.ahora.cat === 2, 350, 330, 1.9, 'data-pose="angryIdle"')}</div></div>
     <div class="datos-r"><div class="nombre">${esc(e.nombre)}</div><div class="medidor v"><span class="ic">${dibujo("vida")}</span><div class="barra" id="vidaR"><s></s><i></i><span></span></div></div><button class="estados" id="estadosR" hidden></button>
       <p class="que${e.ataques.length ? "" : " sola"}">${textoJuego(e.desc) || (e.ataques.length ? "" : T`Es su turno. Espera a que acabe.`)}</p>${e.ataques.length ? `<h3 class="sus">${T`Sus ataques`}</h3>
       ${e.ataques.slice(0, 3).map(a => `<div class="golpe">${MARCO(a)}<div><b>${a.nombre}</b><span>${textoJuego(a.desc)}</span></div></div>`).join("")}` : ""}</div>

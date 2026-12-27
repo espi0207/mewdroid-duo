@@ -1,5 +1,5 @@
 /* w64_readahead.c against read() and lseek(): the same bytes, results and positions.
- *   cc -O2 -pthread -Iruntime/src tools/w64_readahead_test.c runtime/src/w64_readahead.c -o t && ./t <folder> */
+ *   cc -O2 -pthread -Iruntime/src tools/w64_readahead_test.c runtime/src/w64_readahead.c runtime/src/w64_weather.c -o t && ./t <folder> */
 #define _GNU_SOURCE
 #include "w64_readahead.h"
 #include <fcntl.h>

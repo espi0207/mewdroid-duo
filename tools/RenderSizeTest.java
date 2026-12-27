@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 package ch.plum.mewgenics;
 
-/** The size the game draws at for each choice of the menu. Run with tools/render_size_test.sh. */
+/** The size the game draws at for each choice of the menu. Run with tools/menu_test.sh. */
 public final class RenderSizeTest {
     private static int bad, n;
     private static void is(String what, int mode, int w, int h, String want) {

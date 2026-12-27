@@ -105,6 +105,33 @@ final class Mods {
         } catch (IOException e) { return fault(c, e); }
     }
 
+    static OwnMods.Source own(Context c) { return f -> c.getAssets().open("own/" + f); }
+
+    static Result own(Context c, String id, String name, boolean on, Progress p) {
+        try {
+            if (!OwnMods.turn(folder(c), own(c), id, on, (d, all) -> p.at(name, all > 0 ? (int) (d * 100 / all) : 0))) return new Result(false, c.getString(R.string.mod_stays, name));
+            return new Result(true, c.getString(on ? R.string.own_is_on : R.string.own_is_off, name));
+        } catch (IOException e) { return e instanceof ModZip.Bad ? fault(c, e) : new Result(false, c.getString(R.string.mod_stays, name)); }
+    }
+
+    /** Takes the class out of the saves that have it, and then turns it off. If a save cannot be cleaned, all stays as it was. */
+    static Result ownOut(Context c, String id, String name, Progress p) {
+        Result r = fromSaves(c, java.util.Collections.singleton(id));
+        return r.ok ? own(c, id, name, false, p) : r;
+    }
+
+    /** These classes out of every save, with a copy of each kept before. */
+    static Result fromSaves(Context c, java.util.Set<String> ids) {
+        try { SaveCheck.cleanSlots(c, ids); return new Result(true, c.getString(R.string.own_all_out)); }
+        catch (IOException e) { android.util.Log.w("MewDroid", "without " + ids, e); return new Result(false, c.getString(R.string.own_clean_failed)); }
+    }
+
+    static Result renewOwn(Context c, Progress p) {
+        String name = c.getString(R.string.own_title);
+        try { OwnMods.renew(folder(c), own(c), (d, all) -> p.at(name, all > 0 ? (int) (d * 100 / all) : 0)); return new Result(true, c.getString(R.string.own_renewed)); }
+        catch (IOException e) { return e instanceof ModZip.Bad ? fault(c, e) : new Result(false, c.getString(R.string.mod_stays, name)); }
+    }
+
     /** A pack already opened that brings more than one mod: which of them go in is for the player to say. */
     static final class Pack { File work; List<File> in; boolean windows; }
 

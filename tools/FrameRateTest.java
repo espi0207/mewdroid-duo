@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 package ch.plum.mewgenics;
 
-/** The frame rates of the menu and the screen rate asked for each. Run with tools/render_size_test.sh. */
+/** The frame rates of the menu and the screen rate asked for each. Run with tools/menu_test.sh. */
 public final class FrameRateTest {
     private static int bad, n;
     private static void is(String what, Object got, Object want) {

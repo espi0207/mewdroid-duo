@@ -210,7 +210,7 @@ final class SaveManager {
     }
 
     private static final java.util.regex.Pattern OF_GAME = java.util.regex.Pattern.compile("steamcampaign0([1-3])_(\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d)\\.savbackup"),
-            OF_APP = java.util.regex.Pattern.compile("steamcampaign0([1-3])\\.sav\\.(pre_import|before_mods|before_return)_(\\d{8})[-_](\\d{6})\\.sav");
+            OF_APP = java.util.regex.Pattern.compile("steamcampaign0([1-3])\\.sav\\.(pre_import|before_mods|before_return|before_class_off)_(\\d{8})[-_](\\d{6})\\.sav");
 
     /** Every copy there is, the newest first, without opening them. The date is the one in the name: the file's own is lost
      *  when somebody moves the folder to another device. The game writes it in UTC, the clock this port gives it. */
@@ -226,7 +226,7 @@ final class SaveManager {
             try {
                 if (g.matches()) l.add(new Copy(f, g.group(1).charAt(0) - '1', game.parse(g.group(2)).getTime(), 0));
                 else if (a.matches()) l.add(new Copy(f, a.group(1).charAt(0) - '1', app.parse(a.group(3) + a.group(4)).getTime(),
-                        a.group(2).equals("pre_import") ? R.string.copy_import : a.group(2).equals("before_mods") ? R.string.copy_mods : R.string.copy_return));
+                        a.group(2).equals("pre_import") ? R.string.copy_import : a.group(2).equals("before_mods") ? R.string.copy_mods : a.group(2).equals("before_class_off") ? R.string.copy_class : R.string.copy_return));
             } catch (java.text.ParseException e) { /* not a name of ours */ }
         }
         l.sort((x, y) -> Long.compare(y.when, x.when));
@@ -267,20 +267,25 @@ final class SaveManager {
         for (int k = 0; k < old.length - n; k++) old[k].delete();
     }
 
-    static Result exportSave(Context ctx, ContentResolver cr, File userDir, int slotIndex, Uri dstUri) {
+    static Result exportSave(Context ctx, ContentResolver cr, File userDir, int slotIndex, Uri dstUri, boolean clean) {
         File src = slotFile(userDir, slotIndex);
         if (!src.isFile() || src.length() == 0) {
             return new Result(false, ctx.getString(R.string.status_slot_empty, slotIndex + 1));
+        }
+        File tidy = clean ? new File(ctx.getCacheDir(), "clean.sav") : null;
+        if (clean) {
+            try { SaveCheck.clean(ctx, src, tidy, SaveMods.all()); src = tidy; }
+            catch (IOException e) { android.util.Log.w("MewDroid", "clean copy", e); tidy.delete(); return new Result(false, ctx.getString(R.string.own_clean_failed)); }
         }
         try (InputStream in = new FileInputStream(src); OutputStream out = cr.openOutputStream(dstUri)) {
             if (out == null) return new Result(false, ctx.getString(R.string.save_err_write));
             byte[] buf = new byte[65536];
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            return new Result(true, ctx.getString(R.string.save_export_ok, slotIndex + 1, src.getName()));
+            return new Result(true, ctx.getString(R.string.save_export_ok, slotIndex + 1, SLOT_FILES[slotIndex]));
         } catch (Exception e) {
             return new Result(false, ctx.getString(R.string.save_export_failed, e.getMessage()));
-        }
+        } finally { if (tidy != null) tidy.delete(); }
     }
 
     private static boolean tableExists(SQLiteDatabase db, String name) {

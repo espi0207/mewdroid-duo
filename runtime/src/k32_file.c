@@ -204,6 +204,8 @@ static void settings_defaults(const char *path)
             keys == pc ? "as on PC" : keys == smooth ? "with smooth edges" : "light", keys[0][1], keys[1][1], keys[2][1], keys[3][1]);
 }
 
+static int light_weather(void) { static int v = -1; if (v < 0) { const char *e = getenv("W64_WEATHER"); v = e && !strcmp(e, "light"); } return v; }
+
 static uint64_t open_file(const char *path, uint32_t access, uint32_t disp, uint32_t flags)
 {
     size_t pl = strlen(path);
@@ -245,6 +247,11 @@ static uint64_t open_file(const char *path, uint32_t access, uint32_t disp, uint
     if (fd < 0) { w64_set_last_error(errno_to_win(errno)); return INVALID_HANDLE; }
     fobj_t *o = calloc(1, sizeof *o); o->fd = fd; snprintf(o->path, sizeof o->path, "%s", path);
     o->ra = w64_ra_new(fd);
+    if (o->ra && light_weather() && pl >= 14 && !strcasecmp(path + pl - 14, "resources.gpak")) {
+        w64_edits *x = w64_weather_gpak(fd);
+        w64_log("[weather] fewer particles: %d changes in %s", x ? x->n : 0, path);
+        w64_ra_edits(o->ra, x);
+    }
     if (of & O_TRUNC) w64_ra_wrote();
     w64_set_last_error(exists && (disp == 2 || disp == 4) ? ERROR_ALREADY_EXISTS : 0);
     if (w64_trace) w64_log("[file] open %s -> fd %d", path, fd);

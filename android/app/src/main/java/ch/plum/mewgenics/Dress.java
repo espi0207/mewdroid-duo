@@ -20,6 +20,9 @@ final class Dress {
     /** The menu's letters and colours: `call` is the one of what a question is for. */
     static final class Look { Typeface title, strong, body; int back, line, words, soft, call, onCall; float round; }
 
+    /** Android's own dialog: the maker's theme may put a panel of its own over ours (One UI). */
+    static final int PLAIN = android.R.style.Theme_Material_Dialog_Alert;
+
     private Dress() { }
 
     static AlertDialog on(AlertDialog d, Look k) {

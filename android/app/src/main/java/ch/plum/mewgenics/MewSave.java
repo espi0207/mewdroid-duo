@@ -406,7 +406,7 @@ final class MewSave {
     }
 
     /** Bloque LZ4 (sin marco). */
-    private static byte[] lz4(byte[] src, int o, int size) {
+    static byte[] lz4(byte[] src, int o, int size) {
         byte[] out = new byte[size];
         int d = 0;
         try {

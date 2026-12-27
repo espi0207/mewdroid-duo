@@ -1,5 +1,24 @@
 # Changelog
 
+## MewDroid Duo 0.7.0
+- **Mods by espi0207**, a page of their own under *Mods*: five new classes (Hacker, Grandmaster, Chef, Handyman and Pyromaniac), each with its abilities, passives, animations and sounds, all made for this. They come in the app, off: a switch puts each one in the game, with no download, and an update of the app updates them.
+  - In a game already started, Butch gives their collars when an adventure ends.
+  - Your saves are looked after. A save is never opened without a class that it has. Turning a class off takes it out of the saves, with a copy kept before. Exporting offers a clean copy for a PC without the mods: the cats become similar classes of the game.
+  - *Light effects* and *Light weather* are there too.
+- **Classes from other mods**: if a save has one that is not on, the app says so before playing.
+- **Fixed: the game closed when pausing at home with more than 14 classes**, of these or of any other mod, and also without the mod if the save had their collars. The pause menu draws a collar for each class and has places for 14. It now shows the first 14, the game's own before the rest; to choose a team they are all there, as always. Your save was not harmed. On a PC the game still does it (`runtime/src/mew_collars.c`).
+- **Light weather**, in *More options*: fewer drops, flakes, leaves, sand and fog when there is weather, in fights and at home (issue #14, thanks to LocalWeirdo). Off unless you choose it.
+  - Rain, snow and wind keep about half of what is seen; sandstorms, meteornados and the house's thunderstorm, a third; fog, heat, acid rain and firestorms, 60 %. The dust in the wind, almost transparent and as costly as the leaves, goes down to a tenth.
+  - Only the number of particles changes. Damage, wind, water, ice and lightning are in other files of the game, and those are not touched. Nor are the swarms, tornadoes and meteors: the game's code draws them, not that list.
+  - The game's files are not written: the numbers change as it reads them (`runtime/src/w64_weather.c`).
+- **Fixed: on the second screen, a familiar that you control looked like one more enemy.** The Fetus of the Weird Egg, the druid's animals, the Mech Suit and others now have their turn as your cats do: portrait, health, mana and their abilities as cards to touch.
+  - The panel asks the game who is playing that unit at that moment, not what it is called or whose side it is on. The same Fetus is an enemy when it is one, familiars that play by themselves stay as they were, and if the control changes hands the panel changes with it.
+  - It works the other way too: a cat that plays by itself for a turn (charmed, mad, possessed…) no longer shows cards that cannot be used, only its portrait and health until you have it back.
+- **The bottom row of the second screen is a little bigger** (basic attack, items, *Move* and *End Turn*), with *Move* and *End Turn* further apart. The outline of the empty item slot no longer sits too low, and long item names fit on their label.
+- **Fixed: the app's questions had a grey panel over them on Samsung phones.** They look the same everywhere now.
+- The first start after updating translates the game again, once.
+- Not tried yet: 90 frames per second on a 90 Hz screen (on an AYN Thor set to 120 Hz, 90 on the title and 76 to 80 in a fight), the five classes on a real Windows PC, and the beta of the game.
+
 ## MewDroid Duo 0.6.2
 - **45 and 90 frames per second**, besides 30 and 60 (issue #12). 90 shows up only on a screen that can show it, and the app asks Android for the rate that suits each; the one set in the system's settings is the limit.
   - The speed of the game does not change: it moves in 60 steps a second, and above that it draws what lies between two of them.

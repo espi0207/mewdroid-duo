@@ -41,6 +41,19 @@ The panel gives "End turn" the F5 key in the game's `settings.txt` if it has no 
 | `panel-web/` | The page itself. Its own texts are written in Spanish in the code and translated in `textos-<language>.js`; `tools/check_panel_texts.py` (needs Node.js) checks that none is missing |
 | `panelkit/` | Rust crate, also a command-line tool: reads `resources.gpak`, its SWF drawings and its data files, and writes icons, portraits, cat parts and poses, paper and signs, the fonts and the tables in seven languages. It does the same as the Python and JPEXS FFDec tools it replaces; the texts and the cat art came out identical |
 
+### Who plays a unit
+
+A unit, cats included, gets cards on the panel when the player is the one who plays it (`"j":1`, `maneja_jugador` in `android_main.c`), whatever
+its name or side. It is what the game itself checks before asking for a move:
+
+- its brain, `Character+0x68`, is a `PlayerBrain` or a class derived from it (looked up in the RTTI, so it needs no address per
+  version). The game replaces the brain of a unit that is not on the player's side, and `ReplaceBrain` does too, so the current one counts;
+- a `MountBrain` (the Mech Suit) does what the brain of its rider does: `glaiel::Mount+0xc8`;
+- a passive can still give the whole turn to the AI: `Uncontrollable`, charm, madness, possession, rabies, hostile zombies… The
+  game asks every passive (vtable slot `0x380`); `juega_sola` has the ones that play the full turn, each with its condition.
+  Those that only force one move (greed, fear) or skip the turn (stun, sleep) do not take the cards away. The unit's passives are
+  the list `Character+0xe78`, `+0xe74` of them.
+
 ### Butch Jobs beta
 
 The beta moves the selected ability and prepared state to `PlayerBrain+0x3e0` and `+0x400`, and the victory and
@@ -108,6 +121,8 @@ Functions hooked: `140952760` (game log line), `14010A9B0` (turn begins), `1401F
 ## Also in this fork
 - **End-of-night crash guard** (`tools/mew_box_patch.py`): the adventure box can pick up a cat that is not in a scene yet and
   play a sound on it, which read a null pointer. The cat now goes in without the sound and `runtime.log` gets a `[nulo]` line.
+- **Pause menu with many classes** (`mew_collars.c`, `tools/mew_collars_patch.py`): at home it hangs a collar for each class in a
+  drawing with 14 places, and used the place that is not there. The list it gets (`1402322B0`) is cut to 14.
 - **Box requests expire** (`android_main.c`): on days without an adventure box, a request from the panel used to wait and was
   served the next morning while the cats were still being placed, which could close the game (`dispatch to unknown guest
   address`). It now expires in under a second, and the box and the cat must have been on screen for 20 frames.

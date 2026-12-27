@@ -235,8 +235,8 @@ static void skip_override_cb(uint64_t va)
 }
 
 /* ---- Entry hooks ----
- * The same ones that tools/mew_*_patch.py write into the lifted code of the AOT build: the second-screen panel and the two
- * null guards. The functions live in android/native/android_main.c; weak, so host builds link without them. */
+ * The same ones that tools/mew_*_patch.py write into the lifted code of the AOT build: the second-screen panel, the two
+ * null guards and the pause menu's collars. The functions live in android/native/android_main.c; weak, so host builds link without them. */
 #define WEAK __attribute__((weak))
 extern void mew_log_hook(const void *msg) WEAK;
 extern void mew_turn_hook(uint64_t unit) WEAK;
@@ -266,6 +266,24 @@ static void box_serve(SeCpu *sc)
     mew_box_done(dest, cat, rd64((cat & 0x00FFFFFFFFFFFFFFull) + 0xe8ull) == dest);
 }
 
+/* The list of classes for the pause menu: the game's own function, called from here with another return address so that this does not
+ * run again, and then cut to what the menu can draw. */
+static void classes_serve(SeCpu *sc, uint64_t va)
+{
+    uint64_t list = sc->r[2], ret = rd64(sc->r[4]);
+    CPU *c = (CPU *)sc->execution_context;
+    if (!c) c = w64_cpu();
+    sync_se_to_w64(c, sc);
+    CPU c2 = *c;
+    c2.rsp = ((c2.rsp - 0x800ull) & ~0xFull) - 8ull;    /* as in box_serve */
+    wr64(c2.rsp, va);
+    dispatch(&c2, va);
+    mew_collars_fit(list);
+    sc->r[0] = c2.rax;
+    sc->rip = ret;
+    sc->r[4] += 8;
+}
+
 static const MewBuild *g_hooks;         /* mew_build, or in a build nobody has listed only the null guards that were found */
 static int32_t jit_entry_hook(SeCpu *sc, uint64_t va)
 {
@@ -288,6 +306,10 @@ static int32_t jit_entry_hook(SeCpu *sc, uint64_t va)
         sc->r[0] = 0;
         sc->rip = rd64(sc->r[4]);
         sc->r[4] += 8;
+        return 1;
+    case MEW_CLASSES:
+        if (!mew_collars_asked(rd64(sc->r[4]))) break;
+        classes_serve(sc, va);
         return 1;
     }
     return 0;

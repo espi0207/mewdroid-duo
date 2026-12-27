@@ -40,6 +40,8 @@ JIT (the original repository is no longer on GitHub). Without that work this pro
   mods in a ZIP; and turning them off or removing them. Your saves are copied before you play with other mods.
   From [Nexus Mods](https://www.nexusmods.com/games/mewgenics/mods), download the mod as a ZIP and open it with MewDroid Duo.
   Mods are made for the PC game: those that only change its data can work here, and those that need a Windows program (`.dll` or `.exe`) cannot.
+- **Five new classes**, under *Mods*, *Mods by espi0207*: Hacker, Grandmaster, Chef, Handyman and Pyromaniac. They come in the app, off,
+  and nothing in them is taken from the game. The app takes care of your saves: see [below](#new-classes-and-your-saves).
 - **Earlier saves** in the start menu: go back to any of the copies the game makes as you play.
 - **A start menu** with the language, the frame-rate cap and a switch for the second screen, usable with a gamepad.
 
@@ -167,6 +169,20 @@ device and choose **Import PC save** in **More options**; the same page exports 
 folder and the game does not see it, the start menu finds it and offers to put it in its place. The game reads them from
 `Android/data/io.github.espi0207.mewdroidduo/files/user/pref/Glaiel Games/Mewgenics/76561197960265729/saves/`; that number is
 always the same here, not the one of your account.
+
+### New classes and your saves
+
+A save with cats of a new class needs that class. Without it the game does not damage the save, but it closes when a fight starts. So:
+
+- The app does not open a save without a class that is in it: it asks to turn the class on, or to take it out of the save.
+- When you turn a class off, it goes out of your saves too. Its cats become the most similar class of the game, with abilities of that class,
+  and a copy of the save as it was stays in **Earlier saves**.
+- When you export a save to a PC, choose **Clean copy**. The save in the app does not change. **As it is** is for another device with MewDroid Duo.
+  If you copy the file by hand from the app's folder, it goes as it is.
+
+This is for the five classes that come in the app. For a class from another mod, the app only tells you that it is missing.
+
+On a PC with the mods, the game closes if you pause at home with more than 14 classes: its pause menu has no place for more. The app corrects it.
 
 The app only uses the internet for the mod library, while you have it open, and for your Steam account, if you sign in. The key that Steam
 gives it is encrypted with your device's Keystore, is left out of backups and only goes to Steam.

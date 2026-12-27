@@ -54,6 +54,7 @@ public class Launcher extends Activity {
     static final String PREF_FULL_RES = "full_res";          // legacy boolean
     static final String PREF_PICTURES = "pictures";          // see pictures()
     static final String PREF_EFFECTS = "light_effects";      // without the ones that cover the whole screen
+    static final String PREF_WEATHER = "light_weather";      // fewer particles in rain, snow, wind…
     static final String PREF_RENDER_MODE = "render_mode";    // RenderSize's numbers
     static final String PREF_TOUCH_PILL = "touch_pill";      // floating R / M helper pill
     static final String PREF_PANEL = "second_screen_panel";  // companion panel on a second display (AOT only)
@@ -67,7 +68,7 @@ public class Launcher extends Activity {
     // a painted door with its brass
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
-    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7;
+    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7, PAGE_OWN = 8;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -76,6 +77,7 @@ public class Launcher extends Activity {
     private Typeface display, body, strong;
     private GameImporter importer;
     private int pendingExportSlot = 0;
+    private boolean pendingExportClean = false;
     private boolean gameLaunched = false;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -111,7 +113,7 @@ public class Launcher extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         publishOptionsShortcut();
-        if (b != null) pendingExportSlot = b.getInt("exportSlot");
+        if (b != null) { pendingExportSlot = b.getInt("exportSlot"); pendingExportClean = b.getBoolean("exportClean"); }
         // Relaunched from the home screen while the game runs further up the same task: show the game.
         if (!isTaskRoot() && Intent.ACTION_MAIN.equals(getIntent().getAction())
                 && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)) {
@@ -122,8 +124,9 @@ public class Launcher extends Activity {
         userDir(this).mkdirs();
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean oldMods = OwnMods.anyOld(Mods.folder(this), Mods.own(this));   // after an update of the app that brings others
         if (b == null && prefs.getBoolean(PREF_SKIP_MENU, false) && sentMod() == null && !ACTION_OPTIONS.equals(getIntent().getAction())
-                && GameImporter.installed(gameDir(this)) && !Prepare.running() && !Prepare.needed(this) && SaveManager.locked(userDir(this)) == null) {
+                && GameImporter.installed(gameDir(this)) && !Prepare.running() && !Prepare.needed(this) && !oldMods && SaveManager.locked(userDir(this)) == null && classesMissing(null).isEmpty()) {
             startGame();
             finish();
             return;
@@ -160,6 +163,7 @@ public class Launcher extends Activity {
         show(b == null ? PAGE_MAIN : b.getInt("page", PAGE_MAIN));
         refresh();
         if (play.isEnabled()) play.requestFocus();
+        if (oldMods) modWork(q -> Mods.renewOwn(this, q));
         if (b == null && sentMod() != null) askSent(sentMod());
     }
 
@@ -175,7 +179,7 @@ public class Launcher extends Activity {
         if (!GameImporter.installed(gameDir(this))) { say(getString(R.string.mod_no_game), true); return; }
         show(PAGE_MODS);
         String n = ModLibrary.words(ModZip.title(SaveManager.displayName(getContentResolver(), u)), 70);
-        ask(new AlertDialog.Builder(this).setTitle(n.isEmpty() ? getString(R.string.row_mods) : n).setMessage(R.string.mod_sent)
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(n.isEmpty() ? getString(R.string.row_mods) : n).setMessage(R.string.mod_sent)
                 .setNegativeButton(R.string.btn_cancel, null)
                 .setPositiveButton(R.string.lib_install, (d, w) -> modWork(q -> Mods.fromZip(this, u, q))));
     }
@@ -193,13 +197,14 @@ public class Launcher extends Activity {
         ScrollView v = new ScrollView(this);
         v.addView(l);
         Runnable no = () -> { Context c = getApplicationContext(); new Thread(() -> Mods.forget(c), "mods").start(); };
-        ask(new AlertDialog.Builder(this).setTitle(R.string.mods_which).setView(v).setOnCancelListener(d -> no.run())
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(R.string.mods_which).setView(v).setOnCancelListener(d -> no.run())
                 .setNegativeButton(R.string.btn_cancel, (d, w) -> no.run())
                 .setPositiveButton(R.string.lib_install, (d, w) -> { if (on.isEmpty()) no.run(); else modWork(q -> Mods.keep(this, k, new java.util.ArrayList<>(on))); }));
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putBoolean("exportClean", pendingExportClean);
         out.putInt("exportSlot", pendingExportSlot);       // Android may close the app while the file picker is open
         out.putInt("page", page == PAGE_LANGUAGE ? PAGE_MAIN : page);
     }
@@ -282,7 +287,7 @@ public class Launcher extends Activity {
         page = which;
         if (which != PAGE_STEAM) stopAsking();
         saveStatus = dataInfo = clearJitBtn = null;
-        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : which == PAGE_LICENSES ? licensesPage() : mainPage();
+        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_OWN ? ownPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : which == PAGE_LICENSES ? licensesPage() : mainPage();
         pages.removeAllViews();
         pages.addView(p);
         pages.scrollTo(0, 0);
@@ -291,7 +296,7 @@ public class Launcher extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY ? PAGE_MODS : page == PAGE_COPIES || page == PAGE_LICENSES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
+        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY || page == PAGE_OWN ? PAGE_MODS : page == PAGE_COPIES || page == PAGE_LICENSES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
     }
 
     private LinearLayout mainPage() {
@@ -466,6 +471,7 @@ public class Launcher extends Activity {
                 new int[] { R.string.pic_light_help, R.string.pic_smooth_help, R.string.pic_pc_help }, pictures(this), canPc(this) ? 3 : 2,
                 kind -> prefs.edit().putInt(PREF_PICTURES, kind).apply());
         p.addView(toggleRow(R.string.effects_label, getString(R.string.effects_help), prefs.getBoolean(PREF_EFFECTS, false), true, PREF_EFFECTS));
+        p.addView(toggleRow(R.string.weather_label, getString(R.string.weather_help), prefs.getBoolean(PREF_WEATHER, false), true, PREF_WEATHER));
 
         p.addView(heading(R.string.hdr_touch));
         p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
@@ -700,7 +706,7 @@ public class Launcher extends Activity {
     }
 
     private void askReturn(SaveManager.Copy c) {
-        ask(new AlertDialog.Builder(this).setTitle(getString(R.string.copy_ask, c.slot + 1, when(c)))
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(getString(R.string.copy_ask, c.slot + 1, when(c)))
                 .setMessage(what(c) + "\n\n" + getString(R.string.copy_ask_more)).setNegativeButton(R.string.btn_cancel, null)
                 .setPositiveButton(R.string.copy_yes, (d, w) -> withGameClosed(() -> new Thread(() -> {
                     SaveManager.Result r = SaveManager.restore(this, c, userDir(this));
@@ -714,7 +720,7 @@ public class Launcher extends Activity {
         java.util.List<android.app.ActivityManager.RunningAppProcessInfo> l = getSystemService(android.app.ActivityManager.class).getRunningAppProcesses();
         if (l != null) for (android.app.ActivityManager.RunningAppProcessInfo q : l) if (q.processName.endsWith(":game")) open.add(q.pid);
         if (open.isEmpty()) { then.run(); return; }
-        ask(new AlertDialog.Builder(this).setTitle(R.string.close_game).setMessage(R.string.close_game_more).setNegativeButton(R.string.btn_cancel, null)
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(R.string.close_game).setMessage(R.string.close_game_more).setNegativeButton(R.string.btn_cancel, null)
                 .setPositiveButton(R.string.close_game_yes, (d, w) -> {
                     for (int pid : open) android.os.Process.killProcess(pid);
                     ui.postDelayed(then, 400);
@@ -736,7 +742,9 @@ public class Launcher extends Activity {
 
     private LinearLayout modsPage() {
         LinearLayout p = subPage(R.string.row_mods);
-        java.util.List<Mods.Mod> mods = Mods.all(this);
+        java.util.List<Mods.Mod> mods = new java.util.ArrayList<>(Mods.all(this));
+        mods.removeIf(m -> OwnMods.is(Mods.folder(this), m.dir));     // those have their page
+        p.addView(row(getString(R.string.own_title), getString(R.string.own_help), arrow(0), v -> show(PAGE_OWN)));
         p.addView(row(getString(R.string.lib_title), getString(R.string.lib_help), arrow(0), v -> show(PAGE_LIBRARY)));
         p.addView(row("Nexus Mods", getString(R.string.nexus_help), arrow(0), v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(NEXUS))); } catch (android.content.ActivityNotFoundException e) { say(NEXUS, false); } }));
         for (Mods.Mod m : mods) {
@@ -749,12 +757,64 @@ public class Launcher extends Activity {
         return p;
     }
 
+    private static final int[][] OWN = {                  // as in OwnMods.ALL
+        { R.string.own_hacker, R.string.own_hacker_help }, { R.string.own_grandmaster, R.string.own_grandmaster_help }, { R.string.own_chef, R.string.own_chef_help },
+        { R.string.own_handyman, R.string.own_handyman_help }, { R.string.own_bomber, R.string.own_bomber_help } };
+
+    /** What espi0207 has made for the game: the new classes, that come in the app, and the game without its heaviest effects. */
+    private LinearLayout ownPage() {
+        LinearLayout p = subPage(R.string.own_title);
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        p.addView(heading(R.string.own_classes));
+        p.addView(note(getString(R.string.own_how)));
+        for (int i = 0; i < OwnMods.ALL.length; i++) {
+            String id = OwnMods.ALL[i], name = getString(OWN[i][0]);
+            Switch s = modSwitch(OwnMods.on(Mods.folder(this), id));
+            LinearLayout r = row(name, getString(OWN[i][1]), s, v -> {
+                if (modBusy) return;
+                if (!s.isChecked()) { modWork(q -> Mods.own(this, id, name, true, q)); return; }
+                askOff(id, name);
+            });
+            ImageView pic = new ImageView(this);
+            pic.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            try (java.io.InputStream in = getAssets().open("own/" + id + ".png")) { pic.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in)); }
+            catch (java.io.IOException e) { android.util.Log.w("MewDroid", "picture: " + e); }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(56), dp(56));
+            lp.rightMargin = dp(14);
+            r.addView(pic, 0, lp);
+            p.addView(r);
+        }
+        p.addView(heading(R.string.own_speed));
+        p.addView(toggleRow(R.string.effects_label, getString(R.string.effects_help), prefs.getBoolean(PREF_EFFECTS, false), true, PREF_EFFECTS));
+        p.addView(toggleRow(R.string.weather_label, getString(R.string.weather_help), prefs.getBoolean(PREF_WEATHER, false), true, PREF_WEATHER));
+        return p;
+    }
+
+    /** Off, at once if no save has the class. If one has it, it goes out of the save too: without its class the game would close in the middle of an adventure. */
+    private void askOff(String id, String name) {
+        StringBuilder in = new StringBuilder();
+        for (java.util.Map.Entry<Integer, java.util.Set<String>> e : SaveCheck.slots(this, null).entrySet())
+            if (e.getValue().contains(id)) in.append(in.length() > 0 ? ", " : "").append(e.getKey() + 1);
+        if (in.length() == 0) { withGameClosed(() -> modWork(q -> Mods.own(this, id, name, false, q))); return; }
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(name).setMessage(getString(R.string.own_off, in)).setNegativeButton(R.string.own_off_no, null)
+                .setPositiveButton(R.string.own_off_yes, (d, w) -> withGameClosed(() -> modWork(q -> Mods.ownOut(this, id, name, q)))));
+    }
+
+    /** The classes in the saves that are not in the game now: ours, and in `others` those of other people's mods. */
+    private java.util.Set<String> classesMissing(java.util.Set<String> others) {
+        java.util.Set<String> need = new java.util.TreeSet<>(), rest = new java.util.TreeSet<>();
+        for (java.util.Set<String> s : SaveCheck.slots(this, rest).values()) need.addAll(s);
+        need.removeIf(id -> OwnMods.on(Mods.folder(this), id));
+        if (others != null) { rest.removeAll(SaveCheck.brought(Mods.all(this))); others.addAll(rest); }
+        return need;
+    }
+
     private void askRemove(java.util.List<Mods.Mod> mods) {
         if (modBusy) return;
         String[] names = new String[mods.size()];
         for (int i = 0; i < names.length; i++) names[i] = mods.get(i).name;
-        ask(new AlertDialog.Builder(this).setTitle(R.string.mods_remove).setNegativeButton(R.string.btn_cancel, null).setItems(names, (d, i) ->
-                ask(new AlertDialog.Builder(this).setTitle(names[i]).setMessage(R.string.mods_remove_sure).setNegativeButton(R.string.btn_cancel, null)
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(R.string.mods_remove).setNegativeButton(R.string.btn_cancel, null).setItems(names, (d, i) ->
+                ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(names[i]).setMessage(R.string.mods_remove_sure).setNegativeButton(R.string.btn_cancel, null)
                         .setPositiveButton(R.string.mods_remove_yes, (e, w) -> modWork(q -> Mods.remove(this, mods.get(i)))))));
     }
 
@@ -853,7 +913,7 @@ public class Launcher extends Activity {
                 say(got == null ? getString(R.string.mod_no_net) : "", got == null);
                 if (got == null) return;
                 String what = (got.text.isEmpty() ? "" : got.text + "\n\n") + (got.file != null ? getString(R.string.lib_what, x.author, android.text.format.Formatter.formatShortFileSize(this, got.size)) : getString(got.otherKind ? R.string.lib_other_kind : R.string.lib_none));
-                AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(x.name).setMessage(what)
+                AlertDialog.Builder b = new AlertDialog.Builder(this, Dress.PLAIN).setTitle(x.name).setMessage(what)
                         .setNegativeButton(R.string.btn_cancel, null)
                         .setNeutralButton(R.string.lib_page, (d, w) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(x.page))); } catch (android.content.ActivityNotFoundException e) { say(x.page, false); } });
                 if (got.file != null) b.setPositiveButton(mine ? R.string.lib_update : R.string.lib_install, (d, w) -> modWork(q -> Mods.fromLibrary(this, x, got, q)));
@@ -888,7 +948,7 @@ public class Launcher extends Activity {
         back.setBackground(rowStates());
         back.setFocusable(true);
         back.setContentDescription(getString(R.string.back_from, getString(title)));
-        back.setOnClickListener(v -> show(title == R.string.lib_title ? PAGE_MODS : title == R.string.copies_title || title == R.string.licenses_title ? PAGE_MORE : PAGE_MAIN));
+        back.setOnClickListener(v -> show(title == R.string.lib_title || title == R.string.own_title ? PAGE_MODS : title == R.string.copies_title || title == R.string.licenses_title ? PAGE_MORE : PAGE_MAIN));
         back.addView(arrow(180));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(8);
@@ -1255,9 +1315,39 @@ public class Launcher extends Activity {
     /** The game plays on when it cannot save, and closes at the first try. Better to say it before. */
     private void play() {
         File no = SaveManager.locked(userDir(this));
-        if (no == null) { startGame(); return; }
-        ask(new AlertDialog.Builder(this).setTitle(R.string.saves_locked).setMessage(getString(R.string.saves_locked_more, no.getPath()))
-                .setPositiveButton(R.string.btn_cancel, null).setNegativeButton(R.string.saves_locked_play, (d, w) -> startGame()));
+        if (no == null) { playWithClasses(); return; }
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(R.string.saves_locked).setMessage(getString(R.string.saves_locked_more, no.getPath()))
+                .setPositiveButton(R.string.btn_cancel, null).setNegativeButton(R.string.saves_locked_play, (d, w) -> playWithClasses()));
+    }
+
+    /** A save that has a class of ours is never opened without it: it is turned on again. Of the ones in other mods the player is told, once for each. */
+    private void playWithClasses() {
+        java.util.Set<String> others = new java.util.TreeSet<>(), missing = classesMissing(others);
+        if (!missing.isEmpty()) {
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < OwnMods.ALL.length; i++) if (missing.contains(OwnMods.ALL[i])) names.append(names.length() > 0 ? ", " : "").append(getString(OWN[i][0]));
+            ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(names).setMessage(R.string.own_needed).setNegativeButton(R.string.btn_cancel, null)
+                    .setNeutralButton(R.string.own_needed_out, (d, w) -> withGameClosed(() -> modWork(q -> Mods.fromSaves(this, missing))))
+                    .setPositiveButton(R.string.own_needed_yes, (d, w) -> modWork(q -> {
+                        for (int i = 0; i < OwnMods.ALL.length; i++)
+                            if (missing.contains(OwnMods.ALL[i])) {
+                                Mods.Result r = Mods.own(this, OwnMods.ALL[i], getString(OWN[i][0]), true, q);
+                                if (!r.ok) return r;
+                            }
+                        return new Mods.Result(true, getString(R.string.own_all_on));
+                    })));
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        others.removeAll(prefs.getStringSet("classes_told", java.util.Collections.emptySet()));
+        if (others.isEmpty()) { startGame(); return; }
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(String.join(", ", others)).setMessage(R.string.class_missing).setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.class_missing_play, (d, w) -> {
+                    java.util.Set<String> told = new java.util.HashSet<>(prefs.getStringSet("classes_told", java.util.Collections.emptySet()));
+                    told.addAll(others);
+                    prefs.edit().putStringSet("classes_told", told).apply();
+                    startGame();
+                }));
     }
 
     private void startGame() {
@@ -1283,7 +1373,8 @@ public class Launcher extends Activity {
                 + "Device: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " (Android " + android.os.Build.VERSION.RELEASE + ", SDK " + android.os.Build.VERSION.SDK_INT + ", ABI " + abi + ")\n"
                 + "Render Resolution: " + resLabel + " | Renderer: OpenGL ES 3.x (SDL3)\n"
-                + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_EFFECTS, false) ? ", light effects" : "") + " | Frame cap: " + frameCap()
+                + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_EFFECTS, false) ? ", light effects" : "")
+                + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_WEATHER, false) ? ", light weather" : "") + " | Frame cap: " + frameCap()
                 + " | Performance report: " + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_PERF, false) ? "on" : "off") + "\n"
                 + "=============================\n";
     }
@@ -1334,7 +1425,7 @@ public class Launcher extends Activity {
     private void pickSaveExportSlot() {
         String[] items = new String[SaveManager.SLOT_FILES.length];
         for (int i = 0; i < items.length; i++) items[i] = SaveManager.slotSummary(this, userDir(this), i);
-        ask(new AlertDialog.Builder(this)
+        ask(new AlertDialog.Builder(this, Dress.PLAIN)
                 .setTitle(R.string.dlg_export_title)
                 .setItems(items, (d, which) -> {
                     File f = SaveManager.slotFile(userDir(this), which);
@@ -1343,13 +1434,23 @@ public class Launcher extends Activity {
                         return;
                     }
                     pendingExportSlot = which;
-                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                    i.addCategory(Intent.CATEGORY_OPENABLE);
-                    i.setType("application/octet-stream");
-                    i.putExtra(Intent.EXTRA_TITLE, SaveManager.SLOT_FILES[which]);
-                    startActivityForResult(i, PICK_SAVE_EXPORT);
+                    pendingExportClean = false;
+                    boolean has;
+                    try { has = !SaveCheck.needs(this, f, null).isEmpty(); } catch (java.io.IOException e) { has = false; }
+                    if (!has) { pickExportFile(); return; }
+                    ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(R.string.own_export).setMessage(R.string.own_export_help).setNeutralButton(R.string.btn_cancel, null)
+                            .setNegativeButton(R.string.own_export_as_is, (e, w) -> pickExportFile())
+                            .setPositiveButton(R.string.own_export_clean, (e, w) -> { pendingExportClean = true; pickExportFile(); }));
                 })
                 .setNegativeButton(R.string.btn_cancel, null));
+    }
+
+    private void pickExportFile() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/octet-stream");
+        i.putExtra(Intent.EXTRA_TITLE, SaveManager.SLOT_FILES[pendingExportSlot]);
+        startActivityForResult(i, PICK_SAVE_EXPORT);
     }
 
     private void askImportSlotAndRun(Uri srcUri) {
@@ -1359,7 +1460,7 @@ public class Launcher extends Activity {
         for (int i = 0; i < items.length; i++) {
             items[i] = SaveManager.slotSummary(this, userDir(this), i) + (i == suggested ? "  ★" : "");
         }
-        ask(new AlertDialog.Builder(this)
+        ask(new AlertDialog.Builder(this, Dress.PLAIN)
                 .setTitle(getString(R.string.dlg_import_title, name))
                 .setItems(items, (d, which) -> {
                     withGameClosed(() -> {
@@ -1404,8 +1505,9 @@ public class Launcher extends Activity {
         }
         if (req == PICK_SAVE_EXPORT) {
             int slot = pendingExportSlot;
+            boolean clean = pendingExportClean;
             new Thread(() -> {
-                SaveManager.Result r = SaveManager.exportSave(this, getContentResolver(), userDir(this), slot, uri);
+                SaveManager.Result r = SaveManager.exportSave(this, getContentResolver(), userDir(this), slot, uri, clean);
                 ui.post(() -> say(r.message, !r.ok));
             }, "save-export").start();
             return;
