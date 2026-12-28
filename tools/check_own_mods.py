@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""check_own_mods.py: the five classes of assets/own do not touch what belongs to the game.
+A status that the game also uses (a passive, a collar, another class) must not be wiped, counted as if it were ours, or be the parent of one that is."""
+import os, re, sys, zipfile
+OWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../android/app/src/main/assets/own/')
+bad = 0
+def no(name, what, why):
+    global bad; bad += 1; print(f'WRONG {name}: {what} ({why})')
+for name in (l.split()[0] for l in open(OWN + 'list.txt')):
+    z = zipfile.ZipFile(OWN + name + '.zip'); t = ''
+    for f in z.namelist():
+        if '/data/' in f and '.gon' in f: t += re.sub(r'//[^\n]*', '', z.read(f).decode('utf-8')) + '\n'
+    for s in sorted(set(re.findall(r'\bRemoveStatus\s+(\w+)', t))):
+        if s in ('LateBloomer', 'DelayedStatusApplication'): no(name, 'RemoveStatus ' + s, 'also wipes the LateBloomer of the game and the dynamite of the Pyromaniac')
+        if s == 'StatusAfterXStacks' and name == 'Chef': no(name, 'RemoveStatus ' + s, 'puts the Empty Generator and the Fanny Pack back to zero')
+    for s in sorted(set(re.findall(r'\bXIsCountStatusStacks\s+(\w+)', t))):
+        if s != 'DybbukManualExitTag': no(name, 'recharge counted with ' + s, 'passives and items of the game use it: the card stays locked')
+    for m in re.finditer(r'\b(LateBloomer|DelayedStatusApplication|StatusAfterX\w+)\s*\{([^{}]*)', t):
+        if re.search(r'\bAddTag\b', m[2]): no(name, m[1] + ' { AddTag }', 'AddTag is not a status: the game shows a warning')
+    n = [int(x) for x in re.findall(r'status DybbukManualExitTag\s+stacks (\d+)', t)]
+    for x in n:
+        if not re.search(r'cant_cast "floor\(X/%d\)-10\*floor\(X/%d\)"' % (x, x * 10), t): no(name, f'recharge {x}', 'no card looks at that digit')
+print('the classes keep to their own' if not bad else f'{bad} wrong'); sys.exit(bool(bad))

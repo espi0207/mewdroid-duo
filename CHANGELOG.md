@@ -11,6 +11,10 @@
   - The other way round too: if you put a good save by hand where one had been cut short, the game would mix the two. Before starting, the app sees that the journal belongs to another save and sets it aside.
 - **Fixed, Grandmaster: *Pawn* could stay locked without having been used**, if the cat had something of the game that counts turns the same way.
 - **Fixed, Chef: each ingredient put the count of the *Empty Generator* back to zero** (and the *Fanny Pack*'s, which counts in the same way).
+- **Fixed, Hacker**, together with other classes and passives of the game:
+  - *Blue screen* could never be used by a cat with the passive *Late Bloomer*, and *VPN* could be locked by things that count turns.
+  - *DDoS* took away the dynamite that the Pyromaniac had left on that enemy, and *Backup* took *Late Bloomer* away from the cat it saved.
+  - The end of a recharge asked the game for a status that does not exist. On Android it was only a warning in the log.
 - **The five classes also work in the 1.2 beta of the game.** From 1.2 on the game leaves out any mod that does not name its exact version, and a save with one of those cats then closes the game; the class icon of the fight also has another name there. The app reads both from the game that you have and fits its own mods to it before each start, and back again if you return to 1.1 (`ModFit.java`). Mods by other people are not touched.
   - Tried on an AYN Thor with 1.2.21765: three saves, fights with the five classes, the house, saving and opening again, and *Light weather*.
   - A save that the beta has written opens in 1.1 with a warning from the game. Keep a copy before trying the beta.
