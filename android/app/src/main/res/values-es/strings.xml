@@ -75,6 +75,9 @@
     <string name="status_speed"> (%1$.0f MB/s)</string>
     <string name="crash_hint_fatal">La última vez el juego se cerró: %1$s (registro: user/runtime.log)</string>
     <string name="crash_hint_unexpected">La última vez el juego se cerró de golpe, quizá por falta de memoria (registro: user/runtime.log).</string>
+    <string name="memory_short">Este aparato tiene %1$d GB de memoria y el juego necesita 8 GB: lo más probable es que Android lo cierre al cargar.</string>
+    <string name="closed_memory_short">Android ha cerrado el juego: este aparato tiene %1$d GB de memoria y el juego necesita 8 GB. Cerrar otras apps casi nunca basta.</string>
+    <string name="closed_memory">Android ha cerrado el juego porque se quedó sin memoria. Cierra otras apps y prueba otra vez.</string>
     <string name="dlg_export_title">¿Qué partida quieres exportar?</string>
     <string name="dlg_import_title">Importar «%1$s» en…</string>
     <string name="status_slot_empty">La ranura %1$d está vacía.</string>

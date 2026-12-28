@@ -82,6 +82,7 @@ public class Launcher extends Activity {
     private int pendingExportSlot = 0;
     private boolean pendingExportClean = false;
     private boolean gameLaunched = false;
+    private static final String PREF_GAME_SINCE = "game_since";
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     /** Where the game data is imported to (Launcher import, USB copy). */
@@ -167,6 +168,7 @@ public class Launcher extends Activity {
         show(b == null ? PAGE_MAIN : b.getInt("page", PAGE_MAIN));
         refresh();
         if (play.isEnabled()) play.requestFocus();
+        else if (importBtn.getVisibility() == View.VISIBLE) importBtn.requestFocus();
         if (oldMods) modWork(q -> Mods.renewOwn(this, q));
         if (b == null && sentMod() != null) askSent(sentMod());
     }
@@ -1329,6 +1331,7 @@ public class Launcher extends Activity {
 
     @Override protected void onPause() {
         super.onPause();
+        closed = null;
         ui.removeCallbacks(watchPrepare);
     }
 
@@ -1397,16 +1400,14 @@ public class Launcher extends Activity {
         boolean ok = GameImporter.installed(gameDir(this));
         play.setEnabled(ok);
         play.setAlpha(ok ? 1f : 0.4f);
+        play.setVisibility(ok ? View.VISIBLE : View.GONE);        // with nothing to play yet, its place goes to Import: on a phone both did not fit
         importBtn.setVisibility(ok ? View.GONE : View.VISIBLE);
         roomForStatus();
-        if (!ok) say(getString(R.string.status_no_data), true);
+        if (!ok) say(tightMemory() ? getString(R.string.memory_short, ramGb()) : getString(R.string.status_no_data), true);
         else {
-            String note = null;
-            if (gameLaunched) {
-                gameLaunched = false;
-                note = readCrashHint(new File(userDir(this), "runtime.log"));
-            }
-            say(note, note != null);
+            String note = howItClosed();
+            if (note != null) closed = note;                  // the menu refreshes twice as it opens: it stays until it is left
+            say(closed, closed != null);
         }
         refreshInfo();
     }
@@ -1423,6 +1424,48 @@ public class Launcher extends Activity {
         if (BuildConfig.LAZY_JIT) msg += "\n" + (cache > 0 ? getString(R.string.status_jit_cache_ready, cache / 1e6) : getString(R.string.status_jit_first_run));
         dataInfo.setText(msg);
     }
+
+    /** What to say about the last game, if it did not close by itself. Android may kill this menu along with the game when
+     *  memory runs out, so when it started is kept on disk, and Android itself tells how it ended. */
+    private String howItClosed() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        long since = prefs.getLong(PREF_GAME_SINCE, 0);
+        boolean here = gameLaunched;                          // this same menu opened it
+        gameLaunched = false;
+        if (since == 0) return null;
+        boolean told = false;
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            for (android.app.ApplicationExitInfo e : am.getHistoricalProcessExitReasons(null, 0, 0)) {   // newest first
+                if (e.getTimestamp() < since || !e.getProcessName().endsWith(":game")) continue;
+                told = true;
+                prefs.edit().remove(PREF_GAME_SINCE).apply();
+                int why = e.getReason();
+                boolean inFront = e.getImportance() <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE;
+                boolean memory = why == android.app.ApplicationExitInfo.REASON_LOW_MEMORY
+                        || why == android.app.ApplicationExitInfo.REASON_SIGNALED && e.getStatus() == 9
+                           && !android.app.ActivityManager.isLowMemoryKillReportSupported();
+                if (memory) return !inFront ? null : tightMemory() ? getString(R.string.closed_memory_short, ramGb()) : getString(R.string.closed_memory);
+                here |= why == android.app.ApplicationExitInfo.REASON_CRASH || why == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE;
+                break;
+            }
+        }
+        if (!told && !here && !askedAgain) {                  // Android writes it down a moment after the menu is back
+            askedAgain = true;
+            ui.postDelayed(() -> { if (!isDestroyed() && play != null && importer == null && !Prepare.running()) refresh(); }, 1500);
+            return null;
+        }
+        prefs.edit().remove(PREF_GAME_SINCE).apply();
+        return here ? readCrashHint(new File(userDir(this), "runtime.log")) : null;
+    }
+    private String closed;
+    private boolean askedAgain;
+
+    /** The game alone takes some 3 GB while it loads: a phone sold with 6 GB closes it every time (seen on a Galaxy A52s). */
+    private boolean tightMemory() { return ramMb(this) < 6500; }
+
+    /** The memory on the phone's box: Android counts a little less. */
+    private int ramGb() { return (int) (ramMb(this) / 1024) + 1; }
 
     private String readCrashHint(File log) {
         if (!log.isFile() || log.length() == 0) return null;
@@ -1519,6 +1562,7 @@ public class Launcher extends Activity {
         i.putExtra(PREF_RENDER_MODE, getRenderMode(prefs));
         i.putExtra(PREF_TOUCH_PILL, prefs.getBoolean(PREF_TOUCH_PILL, true));
         gameLaunched = true;
+        prefs.edit().putLong(PREF_GAME_SINCE, System.currentTimeMillis()).commit();     // on disk before the game takes the memory
         startActivity(i);
     }
 
