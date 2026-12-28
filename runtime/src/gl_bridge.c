@@ -8,6 +8,7 @@
  */
 #define _GNU_SOURCE
 #include "sdl_bridge.h"
+#include "mew_texts.h"
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
@@ -364,6 +365,7 @@ static void SDL_GL_SwapWindow_(CPU *c)
     { void w64_apply_render_size(SDL_Window *); if ((g_frames % 60) == 1) w64_apply_render_size(w); }
     w64_input_tick(w, g_frames, (double)(now - g_t0) / 1e9);
     { void w64_sdl_tam_caduca(void); w64_sdl_tam_caduca(); }
+    mew_texts_frame();
     hint_frame();
     { void w64_glstate_forget(void); w64_glstate_forget(); }   /* once a frame it is set for real, whatever happened */
     if (g_fstat < 0) fstat_start(now);

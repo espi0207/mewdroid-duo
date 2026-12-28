@@ -29,11 +29,13 @@ const CLAVE_ST = ["str", "dex", "con", "int", "spd", "cha", "lck"];
 const TECLAS_HUECO = ["W", "E", "R", "T", "2", "3"];
 const bonito = id => id.replace(/^wp_/, "").replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
 
+// los números que el juego calcula para el texto de la carta (h.v, ver hab_valores); sin ellos, sinHuecos pone una X
+const conValores = (s, v) => v ? s.replace(/\{v(\d+)\}/g, (x, i) => i in v ? v[i] : x) : s;
 function habilidad(h, tecla) {
   if (!h || !h.id || h.id === "None") return null;   // «None»: el juego lo pone a quien no tiene ataque
   const d = HAB[h.id] || [bonito(h.id), "", null, null];
-  return { id: h.id, nombre: d[0] || bonito(h.id), desc: d[1] || "", ic: d[2] ? `img/ab/${d[2]}.png` : null, emb: d[4], el: d[5] || [],
-           mana: d[3] === "X" ? "X" : Math.max(0, h.m | 0), tecla, cl: CLASES[d[6]] ? d[6] : "", falta: h.f | 0, gris: h.g };
+  return { id: h.id, nombre: d[0] || bonito(h.id), desc: conValores(d[1] || "", h.v), ic: d[2] ? `img/ab/${d[2]}.png` : null, emb: d[4], el: d[5] || [],
+           mana: d[3] === "X" ? "X" : Math.max(0, h.m | 0), tecla, cl: CLASES[d[6]] ? d[6] : "", falta: h.f | 0, gris: h.g, val: h.v };
 }
 // g: el gato que lo lleva. Varios objetos pueden usar la misma habilidad (las hierbas gateras): se busca el suyo
 function objeto(h, tecla, g) {
@@ -49,7 +51,7 @@ function objeto(h, tecla, g) {
   // La tecla va con el tipo de objeto, no con el hueco: el primer objeto de la lista puede ser un arma (tecla de arma, 2)
   // o comida/abalorio (tecla de abalorio, 3). Con «2» la comida no se usaba (comprobado en la Thor el 18-dic).
   const suTecla = o.t === "weapon" ? "2" : o.t === "trinket" ? "3" : tecla;
-  return { id: h.id, nombre: o.n, desc: o.d, ic: o.ic ? `img/obj/${o.k}.png` : null, mana: 0, esObj: true, tipo, rareza, tecla: suTecla, usos, falta: h.f | 0, gris: h.g };
+  return { id: h.id, nombre: o.n, desc: conValores(o.d || "", h.v), ic: o.ic ? `img/obj/${o.k}.png` : null, mana: 0, esObj: true, tipo, rareza, tecla: suTecla, usos, falta: h.f | 0, gris: h.g, val: h.v };
 }
 // «Sin collar» lleva el gris del juego; una clase de un mod, el color que diga su carpeta
 function claseDe(c) { const x = CLASES[c]; return x ? { id: c, nombre: x[0], color: x[1], fila: x[2], ic: `img/clase/${c}.png` } : { id: "", nombre: c || "", color: COLOR_NEUTRO, ic: null }; }
@@ -474,7 +476,7 @@ let manoVista = "";
 function pintarMano() {
   const g = ficha; if (!g || !g.cartas) return;
   // se llama varias veces por segundo: si nada ha cambiado no se toca, o se perderían las pulsaciones a medias
-  const visto = [g.nombre, g.mana, elegida, armada, AJ.letra, AJ.color, AJ.lado, manoDe(g).map(c => c.id + c.mana + "/" + c.usos + "/" + (c.falta | 0) + c.gris)].join("|") + (document.fonts.status === "loaded");
+  const visto = [g.nombre, g.mana, elegida, armada, AJ.letra, AJ.color, AJ.lado, manoDe(g).map(c => c.id + c.mana + "/" + c.usos + "/" + (c.falta | 0) + c.gris + "/" + c.val)].join("|") + (document.fonts.status === "loaded");
   if (visto === manoVista) return;
   manoVista = visto;
   const mana = g.mana[0], lista = manoDe(g), sel = lista[elegida];
@@ -865,6 +867,9 @@ function statsReales(g) {
   for (const id of g.mut || []) suma(STMOD[id]);   // mutaciones y defectos del cuerpo («legs:431»)
   return v.map(x => { const y = x + td * trast; return mn ? Math.max(mn, y) : y; });
 }
+// Lo visto en combate se recuerda por el nombre: fuera de él manda la partida, que en otra ranura puede haber un gato que se llame igual
+// y sea de otra clase (28-dic: dos copias de la misma partida, Coriasso Pirómano en una y Hacker en la otra)
+const deAhora = (r, g, q) => r && r[q] && (enCombate || !g || !g[q]) ? r[q] : g ? g[q] : null;
 // ajustes del panel también fuera de combate (en combate: mantener pulsada la pausa)
 const BOTON_AJ = `<button class="dato aj" aria-label="${T`Ajustes del panel`}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></button>`;
 // dibujos del juego para el contador (como arriba en el mapa)
@@ -883,7 +888,7 @@ function modelo(g, r) {
     if (!m.objs.length) m.objs = (r.objs || []).map(id => objeto({ id, m: 0 })).filter(Boolean).map(o => ({ ...o, sub: o.tipo }));
   }
   // en combate, las de ese momento (con sus subidas y bajadas); fuera, las de verdad de la partida
-  const st = r && r.st && (enCombate || !g) ? r.st : statsReales(g), base = r && r.base ? r.base : g.base;
+  const st = r && r.st && (enCombate || !g) ? r.st : statsReales(g), base = deAhora(r, g, "base");
   // de aventura, la vida de ahora sale de la partida (-1 = sin daño); la máxima, de lo visto en combate
   // fuera de combate el máximo es 4 × CON (Shak CON 10 → 40, Halowee 6 → 24, como en el juego) y la vida guardada
   // se recorta a él (Shak acabó el combate con 44 por una subida de CON que ya no tiene)
@@ -895,7 +900,7 @@ function modelo(g, r) {
     if (max) vida = [g.hp >= 0 ? Math.min(g.hp, max) : max, max];
     else if (!q && g.hp >= 0) vida = [g.hp, g.hp];
   }
-  return { ...m, nombre: g ? g.n : r.nombre, cl: claseDe(r && r.clase ? r.clase : g.cl), st, base, g,
+  return { ...m, nombre: g ? g.n : r.nombre, cl: claseDe(enCombate || !g || !g.cl ? r && r.clase || g && g.cl : g.cl), st, base, g,
     vida, sala: !r && g && g.hab ? SALA[g.hab] || bonito(g.hab) : "", caido: !!(vida && vida[0] <= 0),   // con la vida de ahora: la del combate anterior (en el que cayó) ya no vale
     // jubilado: ya ha ido de aventura y no puede volver a salir · jubiladísimo: ya ha defendido la casa y no lucha más
     les: lesiones(g),

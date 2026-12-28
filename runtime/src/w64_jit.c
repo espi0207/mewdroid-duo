@@ -9,6 +9,7 @@
 #include "w64.h"
 #include "mew_build.h"
 #include "mew_tess.h"
+#include "mew_texts.h"
 #include "eh64.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -463,12 +464,41 @@ static int32_t nat_tess_run(SeCpu *sc)
     sc->r[0] = (uint64_t)ok;
     return nat_ret(sc);
 }
-enum { NAT_MALLOC, NAT_REALLOC, NAT_GAIN, NAT_MIX, NAT_COUNT = 12 };
+/* mew_texts.c: the words about a cat, once a frame and not once a button */
+static SeNtFn64 g_guest_text_cat, g_guest_text_set;
+static int g_texts;                                     /* 0 as it comes, 1 full, 2 check */
+extern CPU *volatile w64_render_cpu;
+static int texts_here(SeCpu *sc) { return g_texts != 1 && w64_render_cpu && (CPU *)sc->execution_context == w64_render_cpu; }
+static int32_t nat_text_cat(SeCpu *sc)
+{
+    if (!texts_here(sc)) return g_guest_text_cat(sc);
+    uint64_t unit = sc->r[1], cat = rd64(unit + 0x88), was = 0;
+    int ready = mew_texts_ready(unit, cat);
+    if (ready && g_texts == 0) return nat_ret(sc);
+    if (ready) was = mew_texts_sum();
+    mew_texts_begin(unit, cat);
+    int32_t rc = g_guest_text_cat(sc);
+    mew_texts_end(rc == SE_OK);
+    if (g_texts == 2) {
+        static uint64_t n, bad;
+        if (ready) { n++; if (was != mew_texts_sum()) { bad++; w64_log("[texts] DIFFERENT for unit %#llx", (unsigned long long)unit); } }
+        if (ready && n % 20000 == 0) w64_log("[texts] %llu that were not needed, %llu different", (unsigned long long)n, (unsigned long long)bad);
+    }
+    return rc;
+}
+static int32_t nat_text_set(SeCpu *sc)
+{
+    if (texts_here(sc)) mew_texts_set((const uint8_t *)(uintptr_t)sc->r[2], g_texts == 2 ? (const uint8_t *)(uintptr_t)sc->r[8] : NULL);
+    return g_guest_text_set(sc);
+}
+enum { NAT_MALLOC, NAT_REALLOC, NAT_GAIN, NAT_MIX, NAT_TEXT_CAT, NAT_TEXT_SET, NAT_COUNT = 14 };
 static const struct { size_t va; SeNtFn64 fn; } k_natives[NAT_COUNT] = {
     [NAT_MALLOC] = { offsetof(MewBuild, malloc), nat_malloc },
     [NAT_REALLOC] = { offsetof(MewBuild, realloc), nat_realloc },
     [NAT_GAIN] = { offsetof(MewBuild, snd_gain), nat_snd_gain },
     [NAT_MIX] = { offsetof(MewBuild, snd_mix), nat_snd_mix },
+    [NAT_TEXT_CAT] = { offsetof(MewBuild, text_cat), nat_text_cat },             /* both or none: mew_find.c */
+    [NAT_TEXT_SET] = { offsetof(MewBuild, text_set), nat_text_set },
     { offsetof(MewBuild, jmp_malloc), nat_malloc },
     { offsetof(MewBuild, free), nat_free },
     { offsetof(MewBuild, jmp_free), nat_free },
@@ -489,6 +519,8 @@ static void install_natives(void)
 {
     if (!mew_fast) return;
     if (getenv("W64_ALLOCLOG") || getenv("W64_NO_OVERRIDES")) return;       /* the allocation log hangs from HeapAlloc */
+    const char *e = getenv("W64_TEXTS");
+    g_texts = !e ? 0 : !strcmp(e, "full") ? 1 : !strcmp(e, "check") ? 2 : 0;
     int n = 0;
     for (int i = 0; i < NAT_COUNT; i++) {
         uint64_t va = native_va(i);
@@ -498,9 +530,12 @@ static void install_natives(void)
         if (i == NAT_REALLOC) g_guest_realloc = game;
         if (i == NAT_GAIN) g_guest_gain = game;
         if (i == NAT_MIX) g_guest_mix = game;
+        if (i == NAT_TEXT_CAT) g_guest_text_cat = game;
+        if (i == NAT_TEXT_SET) g_guest_text_set = game;
         if (game) n++;
     }
-    if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy, the string-map find, the sound mix and the triangles of the drawings run on the host");
+    if (!g_guest_text_set) g_texts = 1;                  /* nobody to say when a word changes */
+    if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy, the string-map find, the sound mix, the words of the texts and the triangles of the drawings run on the host");
     else w64_log("[jit] %d of %d fast functions run on the host", n, NAT_COUNT);
 }
 

@@ -25,6 +25,10 @@ static const struct { size_t at; uint32_t len, first; uint64_t hash; int nskip; 
       3720, 3791, 3799, 3878, 3898, 4612, 4620 } },
     { offsetof(MewBuild, snd_gain), 368, 0x00d2c60f, 0xbb9968b4d756f281ull, 0, { 0 } },
     { offsetof(MewBuild, snd_mix), 505, 0x38ec8348, 0x2f2ed6f73bef12b6ull, 0, { 0 } },
+    { offsetof(MewBuild, text_cat), 1601, 0x245c8948, 0xd81494a931b30e5full, 46, { 86, 96, 113, 145, 155, 174, 195,
+      200, 223, 273, 312, 379, 410, 420, 439, 460, 465, 488, 538, 577, 644, 781, 817, 862, 872, 888, 955, 1040, 1133,
+      1166, 1212, 1222, 1238, 1305, 1390, 1446, 1542, 1548, 1554, 1560, 1566, 1572, 1578, 1584, 1590, 1596 } },
+    { offsetof(MewBuild, text_set), 205, 0x81485340, 0x490752bfd62465d4ull, 6, { 26, 53, 58, 83, 139, 192 } },
     { offsetof(MewBuild, tess_add), 304, 0x48575640, 0xcae00203169ca891ull, 4, { 29, 115, 138, 195 } },
     { offsetof(MewBuild, tess_run), 439, 0x48c48b48, 0x8b767ba694e2648eull, 11, { 192, 222, 230, 256, 263, 293, 322, 347,
       362, 416, 434 } },
@@ -90,6 +94,7 @@ int mew_find_natives(const uint8_t *text, size_t len, uint64_t va, MewBuild *out
         memcpy((char *)out + k_sig[k].at, &at[k], 8);
         if (k_sig[k].at >= sizeof out->hooks) n++;      /* hooks come first in MewBuild */
     }
+    if (!out->text_cat != !out->text_set) { out->text_cat = out->text_set = 0; n--; }     /* mew_texts.c needs the two */
     for (size_t i = 12; i + 8 <= len; i++) {
         if (text[i] != 0xe9 || memcmp(text + i + 5, pad, 3)) continue;
         uint64_t to = jmp_target(text, i, va);

@@ -314,6 +314,27 @@ static int le_toca(uint64_t c)
     }
     return 0;
 }
+/* Los números que el juego escribe en el texto de la carta ({v0}, {v1}…: el daño con sus bonificaciones). Los calcula él
+ * de «tooltip_values» cada vez que rehace la carta (0x140030a4e) y los deja en la habilidad: +0x71c cuántos, +0x720 →
+ * enteros; de ahí los copia a su propio texto (0x14004676f; en la beta, los mismos sitios). Solo se leen. Mientras los rehace, la
+ * lista está vacía un instante: si esa carta los tenía, se mira otra vez. */
+static void hab_valores(jbuf *b, uint64_t h)
+{
+    static uint64_t con[64]; static int nc;
+    int n = 0, v[8], k = 0;
+    while (k < nc && con[k] != h) k++;
+    for (int i = 0; i < 4; i++) {
+        uint64_t p = 0;
+        if (rd_i(h + 0x71c, &n) && n > 0 && n <= 8 && (p = rd_q(h + 0x720)) && vol_read(p, v, 4 * (size_t)n)) break;
+        n = 0;
+        if (k == nc) return;                                /* nunca los tuvo: casi todas */
+        usleep(300);
+    }
+    if (!n) { con[k] = con[--nc]; return; }
+    if (k == nc) { if (nc == 64) nc = 0; con[nc++] = h; }
+    for (int i = 0; i < n; i++) jb(b, "%s%d", i ? "," : ",\"v\":[", v[i]);
+    jb(b, "]");
+}
 static void hab_json(jbuf *b, uint64_t u, uint64_t h)
 {
     char id[128]; int m = 0, us = -1;
@@ -323,6 +344,7 @@ static void hab_json(jbuf *b, uint64_t u, uint64_t h)
     if (!rd_i(h + 0x38, &us) || us < -1 || us > 999) us = -1;
     jb(b, "{\"id\":\"%s\",\"m\":%d,\"us\":%d,\"f\":%d", id, m, us, hab_falta(u, h));
     int ap = apagada(h); if (ap >= 0) jb(b, ",\"g\":%d", ap);
+    hab_valores(b, h);
     jb(b, "}");
 }
 

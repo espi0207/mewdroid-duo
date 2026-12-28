@@ -12,7 +12,7 @@
 
 #define F(n) { #n, offsetof(MewBuild, n) }
 static const struct { const char *name; size_t at; } fn[] = {
-    F(malloc), F(jmp_malloc), F(realloc), F(free), F(jmp_free), F(strmap_find), F(memcmp), F(memmove), F(dxt5), F(tinfl), F(snd_gain), F(snd_mix),
+    F(malloc), F(jmp_malloc), F(realloc), F(free), F(jmp_free), F(strmap_find), F(memcmp), F(memmove), F(dxt5), F(tinfl), F(snd_gain), F(snd_mix), F(text_cat), F(text_set),
     F(tess_add), F(tess_run), F(tess_out), F(tess_mono), F(tess_sweep), F(tess_check), F(tess_cross) };
 enum { N = sizeof fn / sizeof *fn };
 static uint64_t get(const MewBuild *b, int i) { return *(const uint64_t *)((const char *)b + fn[i].at); }

@@ -1,5 +1,17 @@
 # Changelog
 
+## MewDroid Duo 0.7.1
+- **Your cats' turn is a little lighter** (issue #13, thanks to Caioxxd). While it is your turn the game writes again, every frame, the text of every card, item and passive, and for each one it fills the same table with the words about that cat (its name, he, she, his, her…). That table is now filled once per frame and cat (`runtime/src/mew_texts.c`).
+  - On an AYN Thor, 7 to 8 % less processor time per frame: 13.1 to 12.1 ms with nothing chosen, 15.3 to 14.2 with *Move* chosen. The rest of that work is the game's and is still there: your turn still costs more than the enemies'.
+  - The texts are the same: compared more than 700,000 times in fights, none was different.
+- **Fixed: some cards on the second screen said "X damage" instead of the number**, most of them of the new classes. The number is the one the game has worked out for its own card, with its bonuses, and it changes when the game's does. Outside a fight there is no number yet, and it is still an X.
+- **Fixed: the page of *Mods by espi0207* went back to the top when a class was turned on or off.**
+- **Fixed: on the second screen, the map could show a cat with the class of another one of the same name** from a different save, seen in an earlier fight. Out of a fight, the class now comes from the save that is open.
+- **The five classes also work in the 1.2 beta of the game.** From 1.2 on the game leaves out any mod that does not name its exact version, and a save with one of those cats then closes the game; the class icon of the fight also has another name there. The app reads both from the game that you have and fits its own mods to it before each start, and back again if you return to 1.1 (`ModFit.java`). Mods by other people are not touched.
+  - Tried on an AYN Thor with 1.2.21765: three saves, fights with the five classes, the house, saving and opening again, and *Light weather*.
+  - A save that the beta has written opens in 1.1 with a warning from the game. Keep a copy before trying the beta.
+- The first start after updating translates the game again, once.
+
 ## MewDroid Duo 0.7.0
 - **Mods by espi0207**, a page of their own under *Mods*: five new classes (Hacker, Grandmaster, Chef, Handyman and Pyromaniac), each with its abilities, passives, animations and sounds, all made for this. They come in the app, off: a switch puts each one in the game, with no download, and an update of the app updates them.
   - In a game already started, Butch gives their collars when an adventure ends.

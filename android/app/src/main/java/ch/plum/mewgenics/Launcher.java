@@ -284,6 +284,10 @@ public class Launcher extends Activity {
     // ---------------------------------------------------------------- right: the pages
 
     private void show(int which) {
+        /* the same page again, after a switch: it stays where it was, with the same row chosen */
+        boolean again = which == page && pages.getChildCount() > 0;
+        int y = again ? pages.getScrollY() : 0, at = -1;
+        if (again) { ViewGroup old = (ViewGroup) pages.getChildAt(0); View f = old.getFocusedChild(); if (f != null) at = old.indexOfChild(f); }
         page = which;
         if (which != PAGE_STEAM) stopAsking();
         saveStatus = dataInfo = clearJitBtn = null;
@@ -291,7 +295,12 @@ public class Launcher extends Activity {
         pages.removeAllViews();
         pages.addView(p);
         pages.scrollTo(0, 0);
-        if (which != PAGE_MAIN) { p.getChildAt(0).requestFocus(); refreshInfo(); }
+        if (which != PAGE_MAIN) {
+            View f = again && at >= 0 && at < p.getChildCount() ? p.getChildAt(at) : p.getChildAt(0);
+            if (!f.requestFocus()) p.getChildAt(0).requestFocus();
+            refreshInfo();
+        }
+        if (again) pages.post(() -> pages.scrollTo(0, y));
     }
 
     @SuppressWarnings("deprecation")
@@ -1356,6 +1365,8 @@ public class Launcher extends Activity {
         Mods.keepSaves(this);
         try { CatNames.toGame(CatNames.OURS, Mods.folder(this), GameSettings.language(userDir(this))); }
         catch (java.io.IOException e) { android.util.Log.w("MewDroid", "names: " + e); }
+        try { ModFit.all(gameDir(this), Mods.folder(this)); }
+        catch (java.io.IOException e) { android.util.Log.w("MewDroid", "mods for this version: " + e); }
         Intent i = new Intent(this, MewActivity.class);
         i.putExtra(PREF_RENDER_MODE, getRenderMode(prefs));
         i.putExtra(PREF_TOUCH_PILL, prefs.getBoolean(PREF_TOUCH_PILL, true));
