@@ -5,6 +5,7 @@
   - For moving, attacks, abilities and items. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.
   - It is the game's own *double click* for empty tiles, with its half a second, asked on every tile. Only in the two versions of the game the app knows: 1.1.21239 and the beta 1.2.21765.
 - **Pinch in the house** to go up to a room and back, as with the mouse wheel (issue #15). Tapping with two fingers is still a right click.
+- **Fixed: after using a gamepad, the first tap on the screen did nothing.** The game was moving the pointer back to where the gamepad was aiming, in the middle of the tap.
 - **Fixed: the README said that on a battle tile the first tap previews and the second confirms.** With a finger, the first one acts.
 
 ## MewDroid Duo 0.7.1

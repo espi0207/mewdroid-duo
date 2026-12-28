@@ -343,10 +343,14 @@ void w64_set_middle_hold(int on)  { __atomic_store_n(&g_mid_want, on ? 1 : 0, __
 int  w64_get_middle_hold(void)    { return __atomic_load_n(&g_mid_want, __ATOMIC_ACQUIRE); }
 /* The last thing pressed was a finger on the game's screen, and not a mouse, a key or a gamepad (w64_jit.c, nat_pressed) */
 static int g_finger;
+static int g_finger_moved;      /* and the last thing that moved the pointer */
 int w64_last_press_finger(void) { return g_finger; }
 static void as_mouse(SDL_Event *e)      /* the game may skip mouse events tagged as touch-emulated: present them as a plain mouse */
 {
-    if (e->type == SDL_EVENT_MOUSE_MOTION && e->motion.which == SDL_TOUCH_MOUSEID) e->motion.which = 1;
+    if (e->type == SDL_EVENT_MOUSE_MOTION) {
+        g_finger_moved = e->motion.which == SDL_TOUCH_MOUSEID;
+        if (g_finger_moved) e->motion.which = 1;
+    }
     if (e->type != SDL_EVENT_MOUSE_BUTTON_DOWN && e->type != SDL_EVENT_MOUSE_BUTTON_UP) return;
     if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN) g_finger = e->button.which == SDL_TOUCH_MOUSEID;
     if (e->button.which == SDL_TOUCH_MOUSEID) e->button.which = 1;
@@ -579,6 +583,14 @@ static void SDL_GetMouseState_(CPU *c)
     if (x) *x = g_mx;
     if (y) *y = g_my;
     RET(g_mbtn);
+}
+/* When the player goes from a gamepad to the mouse, the game puts the pointer where the gamepad was aiming. With a finger it
+ * does so as soon as the tap begins: pressed where the finger is, released where the gamepad was, and so the first tap was lost. */
+static void SDL_WarpMouseInWindow_(CPU *c)
+{
+    if (g_touch > 0 && g_finger_moved) RETV();
+    SDL_WarpMouseInWindow((SDL_Window *)AP(0), AF(1), AF(2));
+    RETV();
 }
 static void SDL_PollEvent_(CPU *c)
 {
@@ -922,6 +934,7 @@ static const w64_export_t sdl_exports[] = {
     { "w64sdl.dll", "SDL_SetWindowSize", SDL_SetWindowSize_ },
     { "w64sdl.dll", "SDL_GetWindowSizeInPixels", SDL_GetWindowSizeInPixels_ },
     { "w64sdl.dll", "SDL_GetMouseState", SDL_GetMouseState_ },
+    { "w64sdl.dll", "SDL_WarpMouseInWindow", SDL_WarpMouseInWindow_ },
     { "w64sdl.dll", "SDL_CreateWindow", SDL_CreateWindow_ },
     { "w64sdl.dll", "SDL_SetWindowFullscreen", SDL_SetWindowFullscreen_ },
     { "w64sdl.dll", "SDL_GetCurrentDisplayMode", SDL_GetCurrentDisplayMode_ },
