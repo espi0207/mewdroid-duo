@@ -1362,6 +1362,7 @@ public class Launcher extends Activity {
     private void startGame() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         GameSettings.prepare(userDir(this), frameCap());
+        SaveManager.guard(userDir(this));
         Mods.keepSaves(this);
         try { CatNames.toGame(CatNames.OURS, Mods.folder(this), GameSettings.language(userDir(this))); }
         catch (java.io.IOException e) { android.util.Log.w("MewDroid", "names: " + e); }

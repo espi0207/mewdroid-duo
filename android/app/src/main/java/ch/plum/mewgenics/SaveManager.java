@@ -96,7 +96,7 @@ final class SaveManager {
     }
 
     static Result importSave(Context ctx, ContentResolver cr, Uri srcUri, File userDir, int slotIndex) {
-        return put(ctx, () -> cr.openInputStream(srcUri), userDir, slotIndex, ".pre_import_", R.string.save_import_ok, R.string.save_import_failed);
+        return put(ctx, () -> "file".equals(srcUri.getScheme()) ? new java.io.ByteArrayInputStream(SaveWhole.read(new File(srcUri.getPath()))) : cr.openInputStream(srcUri), userDir, slotIndex, ".pre_import_", R.string.save_import_ok, R.string.save_import_failed);
     }
 
     /** Puts an earlier copy back in its slot. What the slot had is kept first, so this can be undone the same way. */
@@ -104,6 +104,13 @@ final class SaveManager {
         Result r = put(ctx, () -> new FileInputStream(c.file), userDir, c.slot, ".before_return_", R.string.copy_done, R.string.copy_failed);
         if (r.ok) keepLast(new File(savesDir(userDir), "backups"), SLOT_FILES[c.slot] + ".before_return_", 5);
         return r;
+    }
+
+    /** Before the game opens them. See SaveWhole.aside. */
+    static void guard(File userDir) {
+        for (int i = 0; i < SLOT_FILES.length; i++)
+            try { if (SaveWhole.aside(slotFile(userDir, i))) android.util.Log.w("MewDroid", "slot " + (i + 1) + ": a journal of another save, set aside"); }
+            catch (IOException | RuntimeException e) { android.util.Log.w("MewDroid", "slot " + (i + 1) + ": " + e); }
     }
 
     private interface Source { InputStream open() throws IOException; }
