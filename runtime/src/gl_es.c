@@ -390,16 +390,34 @@ static void es_glBlitFramebuffer(CPU *c)
     if (drawfb == 0 || readfb == 0) mask &= 0x4000;          /* default framebuffer: colour only */
     if (filter == 0x2601 && (mask & 0x500)) filter = 0x2600; /* LINEAR not allowed for depth/stencil */
     /* Fast path: when MSAA is off (standard on Android) or rects match, avoid glGetError() stalls */
-    int need_check = g_msaa_seen && readfb != 0 && mask == 0x4000 &&
-                     (AI(0) != AI(4) || AI(1) != AI(5) || AI(2) != AI(6) || AI(3) != AI(7));
+    int same = AI(0) == AI(4) && AI(1) == AI(5) && AI(2) == AI(6) && AI(3) == AI(7);
+    /* ...but the window can refuse a multisampled picture with matching rects too (0x502): seen on an Adreno 740 whenever
+     * the picture is smaller than the screen ("Low" and the like), and with "Smooth edges" that was a black screen. It takes
+     * the same picture from a single-sample copy. Looked at once every 64 frames, as the window can be made again. */
+    static uint32_t win_n; static int win_refuses;
+    int window = g_msaa_seen && readfb != 0 && drawfb == 0 && mask == 0x4000 && same;
+    int look = window && (win_n++ & 63) == 0;
+    int need_check = g_msaa_seen && readfb != 0 && mask == 0x4000 && (!same || look || (window && win_refuses));
     if (!need_check) {
         p(AI(0), AI(1), AI(2), AI(3), AI(4), AI(5), AI(6), AI(7), mask, filter);
         RETV();
     }
     HOST(ge, "glGetError", uint32_t (*)(void));
-    ge();
-    p(AI(0), AI(1), AI(2), AI(3), AI(4), AI(5), AI(6), AI(7), mask, filter);
-    uint32_t e = ge();
+    uint32_t e = 0x502;
+    if (!window || look) {
+        ge();
+        p(AI(0), AI(1), AI(2), AI(3), AI(4), AI(5), AI(6), AI(7), mask, filter);
+        e = ge();
+    }
+    if (window && look) {
+        if (e == 0x502 && !win_refuses) {
+            HOST(gi, "glGetIntegerv", void (*)(uint32_t, int32_t *));
+            int32_t b[4] = { 0 };
+            for (int i = 0; i < 4; i++) gi(0x0D52 + (uint32_t)i, &b[i]);
+            w64_log("[gl-es] the window (%d%d%d%d) takes no multisampled picture: by way of a copy", b[0], b[1], b[2], b[3]);
+        }
+        win_refuses = e == 0x502;
+    }
     if (e == 0x502 && mask == 0x4000) {
         /* multisampled source: ES resolves only between identical rectangles. Resolve into a
          * single-sample colour buffer first, then copy with offset/scale from there. */
