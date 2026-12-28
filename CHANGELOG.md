@@ -8,6 +8,7 @@
   - It is the game's own *double click* for empty tiles, with its half a second, asked on every tile. Only in the two versions of the game the app knows: 1.1.21239 and the beta 1.2.21765.
 - **Pinch in the house** to go up to a room and back, as with the mouse wheel (issue #15). Tapping with two fingers is still a right click.
 - **New animations for the Hacker, the Grandmaster, the Chef and the Handyman**, drawn again at the level of the Pyromaniac's. They last the same and hit at the same moment: only what is seen changes.
+  - Things are now the size they should be next to a cat, in the Pyromaniac's too: a bomb, a pan or a monitor is about one cat wide, and the Grandmaster's lance a cat and a half.
 - **Your cats' turn is a little lighter** (issue #13, thanks to Caioxxd). While it is your turn the game writes again, every frame, the text of every card, item and passive, and for each one it fills the same table with the words about that cat (its name, he, she, his, her…). That table is now filled once per frame and cat (`runtime/src/mew_texts.c`).
   - On an AYN Thor, 7 to 8 % less processor time per frame: 13.1 to 12.1 ms with nothing chosen, 15.3 to 14.2 with *Move* chosen. The rest of that work is the game's and is still there: your turn still costs more than the enemies'.
   - The texts are the same: compared more than 700,000 times in fights, none was different.
