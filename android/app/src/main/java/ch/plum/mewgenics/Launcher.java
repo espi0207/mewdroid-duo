@@ -354,6 +354,20 @@ public class Launcher extends Activity {
         if (page != PAGE_MAIN) show(above(page), true); else super.onBackPressed();
     }
 
+    /** Esc on a keyboard goes back a page, as Back does. The one that has just closed a message does not count: it did not start here. */
+    @Override public boolean onKeyDown(int code, android.view.KeyEvent e) {
+        if (code != android.view.KeyEvent.KEYCODE_ESCAPE || page == PAGE_MAIN) return super.onKeyDown(code, e);
+        e.startTracking();
+        return true;
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public boolean onKeyUp(int code, android.view.KeyEvent e) {
+        if (code != android.view.KeyEvent.KEYCODE_ESCAPE || !e.isTracking() || e.isCanceled()) return super.onKeyUp(code, e);
+        if (page != PAGE_MAIN) onBackPressed();
+        return true;
+    }
+
     private boolean secondShown;                                // whether the first page was made with a second screen connected
 
     private LinearLayout mainPage() {

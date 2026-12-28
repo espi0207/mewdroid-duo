@@ -1,7 +1,7 @@
 # Changelog
 
 ## MewDroid Duo 0.7.1
-- **The start menu, put in order.** One row for each thing, each with how it is now: *Saves*, *Mods*, *Picture and performance*, *Controls*, *Second screen* (only where there is one), *Steam*, *App* and *Help*. *More options* is gone, nothing is in two places, and going back leaves each page as it was.
+- **The start menu, put in order.** One row for each thing, each with how it is now: *Saves*, *Mods*, *Picture and performance*, *Controls*, *Second screen* (only where there is one), *Steam*, *App* and *Help*. *More options* is gone, nothing is in two places, and going back leaves each page as it was. *Esc* on a keyboard goes back too.
   - Your settings keep their values: only their place changes. *Light effects* and *Light weather* are in *Picture and performance*, no longer also in *Mods by espi0207*.
 - **Tap twice to act**, in *Controls* (issue #15, thanks to LocalWeirdo). In fights, the first tap on a tile only shows what would happen, and a second quick tap on the same tile does it. Another tile, or more than half a second, and it starts again. Off unless you choose it.
   - For moving, attacks, abilities and items. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.
