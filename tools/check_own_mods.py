@@ -17,6 +17,8 @@ for name in (l.split()[0] for l in open(OWN + 'list.txt')):
         if s != 'DybbukManualExitTag': no(name, 'recharge counted with ' + s, 'passives and items of the game use it: the card stays locked')
     for m in re.finditer(r'\b(LateBloomer|DelayedStatusApplication|StatusAfterX\w+)\s*\{([^{}]*)', t):
         if re.search(r'\bAddTag\b', m[2]): no(name, m[1] + ' { AddTag }', 'AddTag is not a status: the game shows a warning')
+    for s in sorted(set(re.findall(r'\bTempPassiveWhileHasStatus\s*\{\s*status (\w+)', t))):
+        if s == 'OverrideBasicAttack': no(name, 'tags hung on ' + s, 'the preview of an attack makes one with no ability in it, and the game closes')
     n = [int(x) for x in re.findall(r'status DybbukManualExitTag\s+stacks (\d+)', t)]
     for x in n:
         if not re.search(r'cant_cast "floor\(X/%d\)-10\*floor\(X/%d\)"' % (x, x * 10), t): no(name, f'recharge {x}', 'no card looks at that digit')
