@@ -10,6 +10,10 @@ for name in (l.split()[0] for l in open(OWN + 'list.txt')):
     z = zipfile.ZipFile(OWN + name + '.zip'); t = ''
     for f in z.namelist():
         if '/data/' in f and '.gon' in f: t += re.sub(r'//[^\n]*', '', z.read(f).decode('utf-8')) + '\n'
+    if name == 'Hacker':        # Good Signal: every ability aimed by the player with a short range has to count the bonus
+        for k, b in re.findall(r'(?m)^(Hk\w+) \{\n(.*?)^\}', t, re.S):
+            m = re.search(r'\bmax_range (\d+)(\+bonus_range)?', b)
+            if m and int(m[1]) < 20 and not m[2] and 'target_mode random_closest_tile' not in b: no(name, k + ' max_range ' + m[1], 'Good Signal promises more range')
     for s in sorted(set(re.findall(r'\bRemoveStatus\s+(\w+)', t))):
         if s in ('LateBloomer', 'DelayedStatusApplication'): no(name, 'RemoveStatus ' + s, 'also wipes the LateBloomer of the game and the dynamite of the Pyromaniac')
         if s == 'StatusAfterXStacks' and name == 'Chef': no(name, 'RemoveStatus ' + s, 'puts the Empty Generator and the Fanny Pack back to zero')

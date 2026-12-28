@@ -1,14 +1,10 @@
 # Changelog
 
-## Next version
+## MewDroid Duo 0.7.1
 - **Tap twice to act**, in *More options* (issue #15, thanks to LocalWeirdo). In fights, the first tap on a tile only shows what would happen, and a second quick tap on the same tile does it. Another tile, or more than half a second, and it starts again. Off unless you choose it.
   - For moving, attacks, abilities and items. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.
   - It is the game's own *double click* for empty tiles, with its half a second, asked on every tile. Only in the two versions of the game the app knows: 1.1.21239 and the beta 1.2.21765.
 - **Pinch in the house** to go up to a room and back, as with the mouse wheel (issue #15). Tapping with two fingers is still a right click.
-- **Fixed: after using a gamepad, the first tap on the screen did nothing.** The game was moving the pointer back to where the gamepad was aiming, in the middle of the tap.
-- **Fixed: the README said that on a battle tile the first tap previews and the second confirms.** With a finger, the first one acts.
-
-## MewDroid Duo 0.7.1
 - **Your cats' turn is a little lighter** (issue #13, thanks to Caioxxd). While it is your turn the game writes again, every frame, the text of every card, item and passive, and for each one it fills the same table with the words about that cat (its name, he, she, his, her…). That table is now filled once per frame and cat (`runtime/src/mew_texts.c`).
   - On an AYN Thor, 7 to 8 % less processor time per frame: 13.1 to 12.1 ms with nothing chosen, 15.3 to 14.2 with *Move* chosen. The rest of that work is the game's and is still there: your turn still costs more than the enemies'.
   - The texts are the same: compared more than 700,000 times in fights, none was different.
@@ -17,12 +13,16 @@
 - **Fixed: on the second screen, the map could show a cat with the class of another one of the same name** from a different save, seen in an earlier fight. Out of a fight, the class now comes from the save that is open.
 - **Fixed: a copy of a save could be broken if the game had been closed while it was saving** (by the player, or by Android). The save is then half written, and the rest is in a file next to it, the journal, that the game uses the next time it opens it. The app did not look at that file, so the copies it makes before importing, going back to an earlier save or changing mods, and the save it exports, could be only the broken half. Now they are the whole save (`SaveWhole.java`).
   - The other way round too: if you put a good save by hand where one had been cut short, the game would mix the two. Before starting, the app sees that the journal belongs to another save and sets it aside.
+- **Fixed: after using a gamepad, the first tap on the screen did nothing.** The game was moving the pointer back to where the gamepad was aiming, in the middle of the tap.
+- **Fixed: the README said that on a battle tile the first tap previews and the second confirms.** With a finger, the first one acts.
 - **Fixed, Grandmaster: *Pawn* could stay locked without having been used**, if the cat had something of the game that counts turns the same way.
 - **Fixed, Chef: each ingredient put the count of the *Empty Generator* back to zero** (and the *Fanny Pack*'s, which counts in the same way).
 - **Fixed, Hacker**, together with other classes and passives of the game:
   - *Blue Screen* could never be used by a cat with the passive *Late Bloomer*, and *VPN* could be locked by things that count turns.
   - *DDoS* took away the dynamite that the Pyromaniac had left on that enemy, and *Backup* took *Late Bloomer* away from the cat it saved.
   - The end of a recharge asked the game for a status that does not exist. On Android it was only a warning in the log.
+- **Hacker: *Good Signal* now does what its text says, so it is stronger than before.** Its +2 range (+4 upgraded), and the whole map with the VPN on, only reached *Ping*. Now they reach *Exploit*, *Phishing*, *Firewall*, *Security Patch* and *VPN* too.
+  - The other abilities already reached the whole board, or have no range. Anything else in the game that gives the Hacker range lengthens these five as well.
 - **The five classes also work in the 1.2 beta of the game.** From 1.2 on the game leaves out any mod that does not name its exact version, and a save with one of those cats then closes the game; the class icon of the fight also has another name there. The app reads both from the game that you have and fits its own mods to it before each start, and back again if you return to 1.1 (`ModFit.java`). Mods by other people are not touched.
   - Tried on an AYN Thor with 1.2.21765: three saves, fights with the five classes, the house, saving and opening again, and *Light weather*.
   - A save that the beta has written opens in 1.1 with a warning from the game. Keep a copy before trying the beta.
