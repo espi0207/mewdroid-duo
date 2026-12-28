@@ -162,7 +162,7 @@
     <string name="own_is_off">%1$s: off.</string>
     <string name="own_renewed">The mods by espi0207 are up to date.</string>
     <string name="own_speed">For slower phones</string>
-    <string name="own_off">Save %1$s has this class. Without it, the game closes when a fight starts.\n\nTo turn it off, the class goes out of the save too: its cats become the most similar class of the game, with abilities of that class. A copy of the save as it is now is kept in More options, Earlier saves.</string>
+    <string name="own_off">Saves with this class: %1$s. Without it, the game closes when a fight starts.\n\nTo turn it off, the class goes out of the save too: its cats become the most similar class of the game, with abilities of that class. A copy of the save as it is now is kept in More options, Earlier saves.</string>
     <string name="own_off_no">Keep it on</string>
     <string name="own_off_yes">Take it out and turn it off</string>
     <string name="own_needed">Your saves have this and it is off. Without it, the game closes when a fight starts.\n\nTurn it on, or take it out of your saves: those cats become the most similar class of the game, and a copy is kept first.</string>

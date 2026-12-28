@@ -162,7 +162,7 @@
     <string name="own_is_off">%1$s: aus.</string>
     <string name="own_renewed">Die Mods von espi0207 sind auf dem neuesten Stand.</string>
     <string name="own_speed">Für langsamere Handys</string>
-    <string name="own_off">Spielstand %1$s hat diese Klasse. Ohne sie schließt sich das Spiel, wenn ein Kampf beginnt.\n\nZum Ausschalten wird die Klasse auch aus dem Spielstand genommen: Ihre Katzen bekommen die ähnlichste Klasse des Spiels, mit Fähigkeiten dieser Klasse. Eine Kopie des jetzigen Spielstands bleibt in den weiteren Optionen unter „Frühere Spielstände“.</string>
+    <string name="own_off">Spielstände mit dieser Klasse: %1$s. Ohne die Klasse schließt sich das Spiel, wenn ein Kampf beginnt.\n\nZum Ausschalten wird die Klasse auch aus dem Spielstand genommen: Ihre Katzen bekommen die ähnlichste Klasse des Spiels, mit Fähigkeiten dieser Klasse. Eine Kopie des jetzigen Spielstands bleibt in den weiteren Optionen unter „Frühere Spielstände“.</string>
     <string name="own_off_no">Eingeschaltet lassen</string>
     <string name="own_off_yes">Herausnehmen und ausschalten</string>
     <string name="own_needed">Deine Spielstände haben das, und es ist aus. Ohne es schließt sich das Spiel, wenn ein Kampf beginnt.\n\nSchalte es ein oder nimm es aus deinen Spielständen: Diese Katzen bekommen die ähnlichste Klasse des Spiels, und vorher wird eine Kopie gesichert.</string>

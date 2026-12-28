@@ -153,7 +153,7 @@
     <string name="own_is_off">%1$s: desactivado.</string>
     <string name="own_renewed">Los mods de espi0207 están al día.</string>
     <string name="own_speed">Para móviles más lentos</string>
-    <string name="own_off">La partida %1$s tiene esta clase. Sin ella, el juego se cierra al empezar un combate.\n\nPara desactivarla, la clase sale también de la partida: sus gatos pasan a la clase del juego más parecida, con habilidades de esa clase. Se guarda una copia de cómo está ahora en Más opciones, Partidas anteriores.</string>
+    <string name="own_off">Partidas con esta clase: %1$s. Sin ella, el juego se cierra al empezar un combate.\n\nPara desactivarla, la clase sale también de la partida: sus gatos pasan a la clase del juego más parecida, con habilidades de esa clase. Se guarda una copia de cómo está ahora en Más opciones, Partidas anteriores.</string>
     <string name="own_off_no">Dejarla activada</string>
     <string name="own_off_yes">Quitarla y desactivar</string>
     <string name="own_needed">Tus partidas tienen esto y está desactivado. Sin ello, el juego se cierra al empezar un combate.\n\nActívalo, o sácalo de tus partidas: esos gatos pasan a la clase del juego más parecida, y antes se guarda una copia.</string>
