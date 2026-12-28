@@ -19,6 +19,9 @@ for name in (l.split()[0] for l in open(OWN + 'list.txt')):
         if re.search(r'\bAddTag\b', m[2]): no(name, m[1] + ' { AddTag }', 'AddTag is not a status: the game shows a warning')
     for s in sorted(set(re.findall(r'\bTempPassiveWhileHasStatus\s*\{\s*status (\w+)', t))):
         if s == 'OverrideBasicAttack': no(name, 'tags hung on ' + s, 'the preview of an attack makes one with no ability in it, and the game closes')
+    for s in sorted(set(re.findall(r'\b(\w+)\s*\{[^{}]*\bstack_key\b', t))):
+        if not s.startswith('StatusAfterX'): no(name, 'stack_key inside ' + s, 'the game never writes it there, and takes it for a status when it plays the cat itself')
+    for s in sorted(set(re.findall(r'\bstatus (CorpseCounter|TransformedAbility|BombRatTurtle|FinalBossHitCountdown\w+)', t))): no(name, 'mark ' + s, 'it does something of its own')
     n = [int(x) for x in re.findall(r'status DybbukManualExitTag\s+stacks (\d+)', t)]
     for x in n:
         if not re.search(r'cant_cast "floor\(X/%d\)-10\*floor\(X/%d\)"' % (x, x * 10), t): no(name, f'recharge {x}', 'no card looks at that digit')

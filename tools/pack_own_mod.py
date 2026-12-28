@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pack_own_mod.py <mods folder> <Mod>: packs that mod of assets/own again, its picture as it is; the others must come out the same."""
+"""pack_own_mod.py <mods folder> <Mod>...: packs those mods of assets/own again, their pictures as they are; the others must come out the same, or nothing is written."""
 import hashlib, io, os, sys, zipfile
 OWN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../android/app/src/main/assets/own/')
 DIRS = {'Hacker': 'hacker', 'Grandmaster': 'gran-maestro', 'Chef': 'cocinero', 'Handyman': 'chapuzas', 'Bomber': 'bombardero'}
@@ -13,11 +13,12 @@ def pack(root, name):
             z.writestr(i, open(path, 'rb').read())
     return b.getvalue()
 
-root, which = sys.argv[1:3]; out = []
+root, which = sys.argv[1], sys.argv[2:]; out = []; new = {}
 for name, sha in (l.split() for l in open(OWN + 'list.txt')):
     b = pack(root, name); g = hashlib.sha256(b).hexdigest(); print(name, 'same' if g == sha else 'CHANGED')
     if g != sha:
-        if name != which: sys.exit(f'{name} has changed too: nothing in the list was written')
-        open(OWN + name + '.zip', 'wb').write(b)
+        if name not in which: sys.exit(f'{name} has changed too: nothing was written')
+        new[name] = b
     out.append(f'{name} {g}\n')
+for name, b in new.items(): open(OWN + name + '.zip', 'wb').write(b)
 open(OWN + 'list.txt', 'w').writelines(out)
