@@ -233,7 +233,7 @@ public class Launcher extends Activity {
         boolean low = getResources().getConfiguration().screenHeightDp < 420;   // phones lying down: Play must fit
         col.setPadding(dp(40), dp(low ? 10 : 16), dp(36), dp(low ? 10 : 16));
 
-        ImageView mark = new ImageView(this);
+        mark = new ImageView(this);
         mark.setImageResource(R.drawable.gatera_marca_anim);
         mark.setScaleType(ImageView.ScaleType.FIT_START);
         col.addView(mark, new LinearLayout.LayoutParams(dp(low ? 64 : 90), dp(low ? 78 : 110)));
@@ -260,6 +260,10 @@ public class Launcher extends Activity {
         plp.topMargin = dp(low ? 14 : 20);
         col.addView(play, plp);
 
+        importBtn = button(R.string.btn_import_data, v -> pickFolder());     // in Play's place, above what is said: it never scrolls out
+        importBtn.setVisibility(View.GONE);
+        col.addView(importBtn, wrap(low ? 14 : 20));
+
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         bar.setProgressTintList(ColorStateList.valueOf(BRASS));
@@ -271,10 +275,6 @@ public class Launcher extends Activity {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         col.addView(status, below(10));
 
-        importBtn = button(R.string.btn_import_data, v -> pickFolder());
-        importBtn.setVisibility(View.GONE);
-        col.addView(importBtn, wrap(10));
-
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
         sv.setVerticalScrollBarEnabled(false);
@@ -284,6 +284,8 @@ public class Launcher extends Activity {
 
     /** What is going on matters more than what the app is: the line under the name gives it its place. */
     private void roomForStatus() {
+        boolean low = getResources().getConfiguration().screenHeightDp < 420;
+        mark.setVisibility(low && status.getVisibility() == View.VISIBLE && status.length() > 90 ? View.GONE : View.VISIBLE);
         tagline.setVisibility(status.getVisibility() == View.VISIBLE || importBtn.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
     }
 
@@ -498,7 +500,8 @@ public class Launcher extends Activity {
             boolean on = code.equals(now);
             TextView t = text(GameSettings.NAMES[i], 18, on ? strong : body, on ? BRASS : PAPER);
             t.setGravity(Gravity.CENTER_VERTICAL);
-            t.setPadding(dp(14), 0, dp(14), 0);
+            t.setPadding(dp(14), dp(8), dp(14), dp(8));
+            t.setMinHeight(dp(56));                            // two lines when the phone has large letters
             t.setTextLocale(GameSettings.locale(code));
             t.setBackground(rowStates());
             t.setFocusable(true);
@@ -507,7 +510,7 @@ public class Launcher extends Activity {
                 GameSettings.put(userDir(this), GameSettings.LANGUAGE, code);
                 recreate();   // the menu changes language too
             });
-            pair.addView(t, new LinearLayout.LayoutParams(0, dp(56), 1));
+            pair.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         }
         return p;
     }
@@ -1458,6 +1461,7 @@ public class Launcher extends Activity {
         prefs.edit().remove(PREF_GAME_SINCE).apply();
         return here ? readCrashHint(new File(userDir(this), "runtime.log")) : null;
     }
+    private ImageView mark;
     private String closed;
     private boolean askedAgain;
 
