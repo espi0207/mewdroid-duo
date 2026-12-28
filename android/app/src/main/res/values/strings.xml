@@ -36,6 +36,8 @@
     <string name="effects_help">No rays of light, film grain or dust</string>
     <string name="weather_label">Light weather</string>
     <string name="weather_help">Less rain, snow, leaves and fog</string>
+    <string name="show_fps_label">Show FPS</string>
+    <string name="show_fps_help">A small number in the corner while you play</string>
     <string name="hdr_pictures">Picture detail</string>
     <string name="pic_light">Light</string>
     <string name="pic_light_help">The least memory and heat.</string>

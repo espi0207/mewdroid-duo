@@ -17,8 +17,9 @@ for name in (l.split()[0] for l in open(OWN + 'list.txt')):
     for s in sorted(set(re.findall(r'\bRemoveStatus\s+(\w+)', t))):
         if s in ('LateBloomer', 'DelayedStatusApplication'): no(name, 'RemoveStatus ' + s, 'also wipes the LateBloomer of the game and the dynamite of the Pyromaniac')
         if s == 'StatusAfterXStacks' and name == 'Chef': no(name, 'RemoveStatus ' + s, 'puts the Empty Generator and the Fanny Pack back to zero')
-    for s in sorted(set(re.findall(r'\bXIsCountStatusStacks\s+(\w+)', t))):
-        if s != 'DybbukManualExitTag': no(name, 'recharge counted with ' + s, 'passives and items of the game use it: the card stays locked')
+    for k, b in re.findall(r'(?m)^(\w+) \{(.*?)^\}', t, re.S):        # Ammo may count damage (only enemies with a gun carry it), never a recharge
+        for s in sorted(set(re.findall(r'\bXIsCountStatusStacks\s+(\w+)', b))):
+            if s != 'DybbukManualExitTag' and (s != 'Ammo' or 'cant_cast' in b): no(name, 'recharge counted with ' + s, 'passives and items of the game use it: the card stays locked')
     for m in re.finditer(r'\b(LateBloomer|DelayedStatusApplication|StatusAfterX\w+)\s*\{([^{}]*)', t):
         if re.search(r'\bAddTag\b', m[2]): no(name, m[1] + ' { AddTag }', 'AddTag is not a status: the game shows a warning')
     for s in sorted(set(re.findall(r'\bTempPassiveWhileHasStatus\s*\{\s*status (\w+)', t))):

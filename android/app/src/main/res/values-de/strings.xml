@@ -36,6 +36,8 @@
     <string name="effects_help">Ohne Lichtstrahlen, Filmkorn und Staub</string>
     <string name="weather_label">Leichtes Wetter</string>
     <string name="weather_help">Weniger Regen, Schnee, Blätter und Nebel</string>
+    <string name="show_fps_label">FPS anzeigen</string>
+    <string name="show_fps_help">Eine kleine Zahl in der Ecke, während du spielst</string>
     <string name="hdr_pictures">Bilddetails</string>
     <string name="pic_light">Leicht</string>
     <string name="pic_light_help">Am wenigsten Speicher und Wärme.</string>

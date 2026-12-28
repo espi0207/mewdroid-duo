@@ -56,6 +56,7 @@ public class Launcher extends Activity {
     static final String PREF_EFFECTS = "light_effects";      // without the ones that cover the whole screen
     static final String PREF_TAP_TWICE = "tap_twice";       // in fights, a second tap on the same tile to act
     static final String PREF_WEATHER = "light_weather";      // fewer particles in rain, snow, wind…
+    static final String PREF_SHOW_FPS = "show_fps";      // the frames per second, in a corner of the game
     static final String PREF_RENDER_MODE = "render_mode";    // RenderSize's numbers
     static final String PREF_TOUCH_PILL = "touch_pill";      // floating R / M helper pill
     static final String PREF_PANEL = "second_screen_panel";  // companion panel on a second display (AOT only)
@@ -309,6 +310,7 @@ public class Launcher extends Activity {
         pages.scrollTo(0, 0);
         View top = p.getChildAt(0);                              // from Play, a gamepad goes to the first row, not to the one beside it
         if (top.getId() == View.NO_ID) top.setId(View.generateViewId());
+        play.setNextFocusUpId(play.getId());     // nothing above it: the nearest thing was a row of the list
         play.setNextFocusRightId(top.getId());
         importBtn.setNextFocusRightId(top.getId());
         View f = at >= 0 && at < p.getChildCount() ? p.getChildAt(at) : which != PAGE_MAIN ? p.getChildAt(0) : null;
@@ -569,7 +571,9 @@ public class Launcher extends Activity {
         p.addView(toggleRow(R.string.effects_label, getString(R.string.effects_help), prefs.getBoolean(PREF_EFFECTS, false), true, PREF_EFFECTS));
         p.addView(line());
         p.addView(toggleRow(R.string.weather_label, getString(R.string.weather_help), prefs.getBoolean(PREF_WEATHER, false), true, PREF_WEATHER));
-        p.addView(note(getString(R.string.picture_slow)));
+        p.addView(note(getString(R.string.picture_slow)));      // about the two switches above it
+        p.addView(line());
+        p.addView(toggleRow(R.string.show_fps_label, getString(R.string.show_fps_help), prefs.getBoolean(PREF_SHOW_FPS, false), true, PREF_SHOW_FPS));
         return p;
     }
 
@@ -1529,7 +1533,7 @@ public class Launcher extends Activity {
                 + " (Android " + android.os.Build.VERSION.RELEASE + ", SDK " + android.os.Build.VERSION.SDK_INT + ", ABI " + abi + ")\n"
                 + "Render Resolution: " + resLabel + " | Renderer: OpenGL ES 3.x (SDL3)\n"
                 + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_EFFECTS, false) ? ", light effects" : "")
-                + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_WEATHER, false) ? ", light weather" : "") + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_TAP_TWICE, false) ? ", tap twice" : "") + " | Frame cap: " + frameCap()
+                + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_WEATHER, false) ? ", light weather" : "") + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_TAP_TWICE, false) ? ", tap twice" : "") + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_SHOW_FPS, false) ? ", fps shown" : "") + " | Frame cap: " + frameCap()
                 + " | Performance report: " + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_PERF, false) ? "on" : "off") + "\n"
                 + "=============================\n";
     }

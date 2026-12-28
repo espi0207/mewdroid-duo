@@ -33,6 +33,7 @@ public class MewActivity extends SDLActivity {
     private static native void nativeDiag(String line);
 
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private FpsView fps;
     private TextView btnRight, btnMid, btnFold;
     private LinearLayout pill;
     private boolean folded;
@@ -97,6 +98,14 @@ public class MewActivity extends SDLActivity {
         matchScreenRate();
         if (showPill) {
             installMousePill(prefs);
+        }
+        if (mLayout != null && prefs.getBoolean(Launcher.PREF_SHOW_FPS, false)) {
+            fps = new FpsView(this);
+            RelativeLayout.LayoutParams at = new RelativeLayout.LayoutParams(dp(FpsView.WIDE), dp(FpsView.TALL));      // a fixed size: a new number moves nothing else
+            at.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+            at.rightMargin = dp(12);
+            at.topMargin = getResources().getDisplayMetrics().heightPixels / 11;      // under the row of turns
+            mLayout.addView(fps, at);
         }
         if (mLayout != null && gameFrames() == 0) mLayout.addView(new LoadingView(this), new RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -172,6 +181,7 @@ public class MewActivity extends SDLActivity {
         showPanel();
         displays().registerDisplayListener(displayListener, ui);
         if (pill != null) { ui.removeCallbacks(syncTask); ui.postDelayed(syncTask, 200); }
+        if (fps != null) fps.go(true);
     }
 
     @Override protected void onPause() {
@@ -181,6 +191,7 @@ public class MewActivity extends SDLActivity {
         displays().unregisterDisplayListener(displayListener);
         hidePanel();
         ui.removeCallbacks(syncTask);
+        if (fps != null) fps.go(false);
     }
 
     /**

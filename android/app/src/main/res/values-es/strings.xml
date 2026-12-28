@@ -36,6 +36,8 @@
     <string name="effects_help">Sin rayos de luz, grano ni motas</string>
     <string name="weather_label">Clima ligero</string>
     <string name="weather_help">Menos lluvia, nieve, hojas y niebla</string>
+    <string name="show_fps_label">Ver los FPS</string>
+    <string name="show_fps_help">Un número pequeño en la esquina mientras juegas</string>
     <string name="hdr_pictures">Detalle del dibujo</string>
     <string name="pic_light">Ligero</string>
     <string name="pic_light_help">El que menos memoria gasta y menos calienta.</string>
