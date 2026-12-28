@@ -212,7 +212,7 @@ final class Mods {
             if (!f.isFile() || f.length() == 0) continue;
             File dir = new File(f.getParentFile(), "backups"), to = new File(dir, f.getName() + ".before_mods_" + when + ".sav");
             dir.mkdirs();
-            try { SaveManager.copyFile(f, to); } catch (IOException e) { ok = false; android.util.Log.w("MewDroid", "copy of the saves", e); }
+            try { SaveWhole.copy(f, to); } catch (IOException e) { ok = false; android.util.Log.w("MewDroid", "copy of the saves", e); }
             SaveManager.keepLast(dir, f.getName() + ".before_mods_", 5);
         }
         if (ok) p.edit().putString(PREF_LAST, s.toString()).apply();

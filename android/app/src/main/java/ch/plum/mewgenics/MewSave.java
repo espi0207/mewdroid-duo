@@ -60,7 +60,7 @@ final class MewSave {
      * do not change. For reading only; the save itself is never touched.
      */
     static void readableCopy(File sav, File copy) throws java.io.IOException {
-        byte[] raw = Files.readAllBytes(sav.toPath());
+        byte[] raw = SaveWhole.read(sav);
         // "ANY" keeps a value as it came only in a STRICT table. In any other it means a number, and newer versions of SQLite
         // (Android 14 and later) then take the text of the Steam account for damage: "TEXT value in properties.data" (#10)
         blank(raw, "data ANY) STRICT", 5, 3);

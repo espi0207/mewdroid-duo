@@ -123,11 +123,12 @@ final class SaveManager {
                 if (hread < 16 || !bytesEqual(hdr, magic)) {
                     return new Result(false, ctx.getString(R.string.save_err_not_sqlite));
                 }
-                try (OutputStream out = new FileOutputStream(tmp)) {
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
                     out.write(hdr, 0, hread);
                     byte[] buf = new byte[65536];
                     int n;
                     while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.getFD().sync();                    // on the disk before it takes the other's place
                 }
             }
 
@@ -147,13 +148,15 @@ final class SaveManager {
                 return new Result(false, ctx.getString(R.string.save_err_db, e.getMessage()));
             }
 
+            File bak = null;
             // Back up any existing save in this slot before replacing
             if (target.isFile() && target.length() > 0) {
                 File bakDir = new File(dir, "backups");
                 bakDir.mkdirs();
                 String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date());
-                File bak = new File(bakDir, target.getName() + tag + ts + ".sav");
-                copyFile(target, bak);
+                bak = new File(bakDir, target.getName() + tag + ts + ".sav");
+                SaveWhole.settle(target);
+                SaveWhole.copy(target, bak);
             }
 
             // Remove stale WAL/SHM/journal sidecars
@@ -165,6 +168,7 @@ final class SaveManager {
                 target.delete();
                 if (!tmp.renameTo(target)) {
                     tmp.delete();
+                    if (bak != null) SaveWhole.copy(bak, target);         // the slot keeps what it had
                     return new Result(false, ctx.getString(R.string.save_err_overwrite));
                 }
             }
@@ -277,7 +281,7 @@ final class SaveManager {
             try { SaveCheck.clean(ctx, src, tidy, SaveMods.all()); src = tidy; }
             catch (IOException e) { android.util.Log.w("MewDroid", "clean copy", e); tidy.delete(); return new Result(false, ctx.getString(R.string.own_clean_failed)); }
         }
-        try (InputStream in = new FileInputStream(src); OutputStream out = cr.openOutputStream(dstUri)) {
+        try (InputStream in = new java.io.ByteArrayInputStream(SaveWhole.read(src)); OutputStream out = fresh(cr, dstUri)) {
             if (out == null) return new Result(false, ctx.getString(R.string.save_err_write));
             byte[] buf = new byte[65536];
             int n;
@@ -286,6 +290,12 @@ final class SaveManager {
         } catch (Exception e) {
             return new Result(false, ctx.getString(R.string.save_export_failed, e.getMessage()));
         } finally { if (tidy != null) tidy.delete(); }
+    }
+
+    /** Over a longer file, "w" alone may leave the end of the old one after the new. */
+    private static OutputStream fresh(ContentResolver cr, Uri to) throws IOException {
+        try { OutputStream o = cr.openOutputStream(to, "wt"); if (o != null) return o; } catch (IOException | RuntimeException e) { /* not all of them know it */ }
+        return cr.openOutputStream(to);
     }
 
     private static boolean tableExists(SQLiteDatabase db, String name) {
@@ -308,13 +318,5 @@ final class SaveManager {
         if (a.length != b.length) return false;
         for (int i = 0; i < a.length; i++) if (a[i] != b[i]) return false;
         return true;
-    }
-
-    static void copyFile(File src, File dst) throws IOException {
-        try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-        }
     }
 }

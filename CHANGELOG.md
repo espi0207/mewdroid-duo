@@ -1,5 +1,8 @@
 # Changelog
 
+## MewDroid Duo 0.7.2 (in progress)
+- **Fixed: a copy of a save could be broken if the game had been closed while it was saving** (by the player, or by Android). The save is then half written, with the other half in a file next to it, the journal, which the game uses the next time it opens it. The app did not look at that file: the copy made before importing, going back to an earlier save or changing mods, and the save exported, could all be the broken half. Now they are the whole save (`SaveWhole.java`). The game itself never had this problem.
+
 ## MewDroid Duo 0.7.1
 - **Your cats' turn is a little lighter** (issue #13, thanks to Caioxxd). While it is your turn the game writes again, every frame, the text of every card, item and passive, and for each one it fills the same table with the words about that cat (its name, he, she, his, her…). That table is now filled once per frame and cat (`runtime/src/mew_texts.c`).
   - On an AYN Thor, 7 to 8 % less processor time per frame: 13.1 to 12.1 ms with nothing chosen, 15.3 to 14.2 with *Move* chosen. The rest of that work is the game's and is still there: your turn still costs more than the enemies'.

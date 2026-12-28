@@ -43,8 +43,8 @@ final class SaveCheck {
 
     /** Writes to `to` the save without those classes. If anything is not as expected it writes nothing. */
     static void clean(Context c, File sav, File to, Set<String> gone) throws IOException {
-        for (String end : new String[] { "-journal", "-wal" }) if (new File(sav.getPath() + end).length() > 0) throw new IOException("the game did not finish saving");
-        byte[] raw = Files.readAllBytes(sav.toPath());
+        if (new File(sav.getPath() + "-wal").length() > 0) throw new IOException("the game did not finish saving");
+        byte[] raw = SaveWhole.read(sav);
         File work = File.createTempFile("clean", ".db", c.getCacheDir()), was = File.createTempFile("was", ".db", c.getCacheDir());
         try {
             MewSave.readableCopy(sav, was);
@@ -136,7 +136,8 @@ final class SaveCheck {
                 if (!f.isFile() || f.length() == 0 || java.util.Collections.disjoint(needs(c, f, null), gone)) continue;
                 File to = new File(f.getPath() + ".clean"), dir = new File(f.getParentFile(), "backups"), keep = new File(dir, f.getName() + ".before_class_off_" + when + ".sav");
                 dir.mkdirs();
-                SaveManager.copyFile(f, keep);
+                SaveWhole.settle(f);
+                SaveWhole.copy(f, keep);
                 if (!Arrays.equals(Files.readAllBytes(f.toPath()), Files.readAllBytes(keep.toPath()))) throw new IOException("the copy");
                 clean(c, f, to, gone);
                 ready.put(to, f);
