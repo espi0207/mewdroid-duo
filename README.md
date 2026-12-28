@@ -148,9 +148,9 @@ first time) and writes `out/MewDroid-Duo-AOT-<version>.apk`. To sign with your o
 3. Open "MewDroid Duo" and tap "Play". The first time it prepares the game from your copy (a progress bar; under a
    minute on an AYN Thor) and then builds the texture atlases (~30 s).
 
-Touch controls: tap = click (on a battle tile the first tap previews the move, the second confirms —
-the game's own hover-then-click), drag with one finger = drag (cats into the house, items),
-two-finger tap = right click, three-finger tap = middle click (tactical view), Android back = Escape
+Touch controls: tap = click (on a battle tile it acts at once; with **Tap twice to act**, in *More options*, the first
+tap only shows what would happen and a second quick tap on the same tile does it), drag with one finger = drag (cats
+into the house, items), pinch in the house = go up to a room and back, two-finger tap = right click, three-finger tap = middle click (tactical view), Android back = Escape
 (pause menu). A compact draggable/collapsible floating **R / M** helper pill (enabled by default in
 More options) makes right-click (tap `R` for one-shot right click, long-press `R` to lock) and
 middle-click / tactical view (tap `M` to toggle) effortless with one thumb.

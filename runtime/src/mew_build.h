@@ -17,6 +17,8 @@ typedef struct {
     unsigned selection, prepared, result;
     uint64_t dxt5, tinfl;
     uint64_t malloc, jmp_malloc, realloc, free, jmp_free, strmap_find, memcmp, memmove, snd_gain, snd_mix;    /* w64_jit.c, install_natives */
+    uint64_t pressed, pressed_target;               /* "this button has just been pressed", and where the one of picking a tile comes back to */
+    unsigned aim, aimed;                            /* in that object: tile and target now, and the ones of the first click with its time */
     uint64_t text_cat, text_set;                    /* mew_texts.c: both or none */
     /* libtess2 (mew_tess.c): the two that are replaced, and five that show that it is the same version of it */
     uint64_t tess_add, tess_run, tess_out, tess_mono, tess_sweep, tess_check, tess_cross;

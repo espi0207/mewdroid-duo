@@ -54,6 +54,7 @@ public class Launcher extends Activity {
     static final String PREF_FULL_RES = "full_res";          // legacy boolean
     static final String PREF_PICTURES = "pictures";          // see pictures()
     static final String PREF_EFFECTS = "light_effects";      // without the ones that cover the whole screen
+    static final String PREF_TAP_TWICE = "tap_twice";       // in fights, a second tap on the same tile to act
     static final String PREF_WEATHER = "light_weather";      // fewer particles in rain, snow, wind…
     static final String PREF_RENDER_MODE = "render_mode";    // RenderSize's numbers
     static final String PREF_TOUCH_PILL = "touch_pill";      // floating R / M helper pill
@@ -484,6 +485,7 @@ public class Launcher extends Activity {
 
         p.addView(heading(R.string.hdr_touch));
         p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
+        p.addView(toggleRow(R.string.twice_label, getString(R.string.twice_help), prefs.getBoolean(PREF_TAP_TWICE, false), true, PREF_TAP_TWICE));
 
         p.addView(heading(R.string.hdr_saves));
         saveStatus = note("");
@@ -1386,7 +1388,7 @@ public class Launcher extends Activity {
                 + " (Android " + android.os.Build.VERSION.RELEASE + ", SDK " + android.os.Build.VERSION.SDK_INT + ", ABI " + abi + ")\n"
                 + "Render Resolution: " + resLabel + " | Renderer: OpenGL ES 3.x (SDL3)\n"
                 + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_EFFECTS, false) ? ", light effects" : "")
-                + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_WEATHER, false) ? ", light weather" : "") + " | Frame cap: " + frameCap()
+                + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_WEATHER, false) ? ", light weather" : "") + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_TAP_TWICE, false) ? ", tap twice" : "") + " | Frame cap: " + frameCap()
                 + " | Performance report: " + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_PERF, false) ? "on" : "off") + "\n"
                 + "=============================\n";
     }

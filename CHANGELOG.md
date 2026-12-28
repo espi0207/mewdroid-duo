@@ -1,5 +1,12 @@
 # Changelog
 
+## Next version
+- **Tap twice to act**, in *More options* (issue #15, thanks to LocalWeirdo). In fights, the first tap on a tile only shows what would happen, and a second quick tap on the same tile does it. Another tile, or more than half a second, and it starts again. Off unless you choose it.
+  - For moving, attacks, abilities and items. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.
+  - It is the game's own *double click* for empty tiles, with its half a second, asked on every tile. Only in the two versions of the game the app knows: 1.1.21239 and the beta 1.2.21765.
+- **Pinch in the house** to go up to a room and back, as with the mouse wheel (issue #15). Tapping with two fingers is still a right click.
+- **Fixed: the README said that on a battle tile the first tap previews and the second confirms.** With a finger, the first one acts.
+
 ## MewDroid Duo 0.7.1
 - **Your cats' turn is a little lighter** (issue #13, thanks to Caioxxd). While it is your turn the game writes again, every frame, the text of every card, item and passive, and for each one it fills the same table with the words about that cat (its name, he, she, his, her…). That table is now filled once per frame and cat (`runtime/src/mew_texts.c`).
   - On an AYN Thor, 7 to 8 % less processor time per frame: 13.1 to 12.1 ms with nothing chosen, 15.3 to 14.2 with *Move* chosen. The rest of that work is the game's and is still there: your turn still costs more than the enemies'.

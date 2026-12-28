@@ -60,6 +60,8 @@
 
 
     <string name="touch_help">• Tap R → next tap is a right-click (inspect / flip). Long-press R → locked right-click.\n• Tap M → middle-click (tactical view on/off). You can also use a 2-finger tap (right-click) or 3-finger tap (middle-click).\n• Drag the handle to move the bar, or tap › to collapse it.</string>
+    <string name="twice_label">Tap twice to act</string>
+    <string name="twice_help">In fights, the first tap on a tile only shows what would happen, and a second quick tap on the same tile does it. If you tap another tile or take more than half a second, it starts again. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.</string>
     <string name="panel_push">Copy its drawings from your PC first: tools/panel_push.sh.</string>
     <string name="panel_missing">This game build is not supported on the second screen.</string>
     <string name="help_footer">Game data: Mewgenics.exe and resources.gpak (~5.1 GB) from your own Steam installation (import folder: %1$s or Plum Hub OBB: %2$s).\n\nPC saves live in %%APPDATA%%\\Glaiel Games\\Mewgenics\\&lt;SteamID&gt;\\saves\\steamcampaign01.sav.</string>

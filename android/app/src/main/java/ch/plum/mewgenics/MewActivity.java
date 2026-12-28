@@ -75,6 +75,8 @@ public class MewActivity extends SDLActivity {
         catch (Exception e) { Log.w("mew", "setenv W64_EFFECTS", e); }
         try { android.system.Os.setenv("W64_WEATHER", getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_WEATHER, false) ? "light" : "full", true); }
         catch (Exception e) { Log.w("mew", "setenv W64_WEATHER", e); }
+        try { android.system.Os.setenv("W64_TAP_TWICE", getSharedPreferences(Launcher.PREFS, MODE_PRIVATE).getBoolean(Launcher.PREF_TAP_TWICE, false) ? "1" : "0", true); }
+        catch (Exception e) { Log.w("mew", "setenv W64_TAP_TWICE", e); }
         perfEnv(perf);   // before SDL starts the game thread, which reads them once
         super.onCreate(b);
         try { SteamAccount.play(this); } catch (UnsatisfiedLinkError e) { Log.w("mew", "steam", e); }

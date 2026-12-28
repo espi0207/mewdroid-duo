@@ -491,6 +491,35 @@ static int32_t nat_text_set(SeCpu *sc)
     if (texts_here(sc)) mew_texts_set((const uint8_t *)(uintptr_t)sc->r[2], g_texts == 2 ? (const uint8_t *)(uintptr_t)sc->r[8] : NULL);
     return g_guest_text_set(sc);
 }
+/* "Tap twice to confirm" (W64_TAP_TWICE=1). The game has it already, for tiles with nobody on them and only for some abilities (its
+ * setting target_empty_requires_doubleclick): it keeps the tile of the first click and what is aimed at for half a second, and only
+ * another click on the same goes on. When it looks whether the button has just been pressed, bl says if it is going to ask. If it is
+ * not and it was a finger, the same is done here, in the same fields; "not pressed" takes the game where its own first click ends. */
+extern int w64_last_press_finger(void);
+static SeNtFn64 g_guest_pressed;
+static int32_t nat_pressed(SeCpu *sc)
+{
+    const int here = rd64(sc->r[4]) == mew_fast->pressed_target && !(sc->r[3] & 0xff) && w64_last_press_finger();
+    const uint64_t tactics = sc->r[14];
+    int32_t rc = g_guest_pressed(sc);
+    if (!here || rc != SE_OK || !(sc->r[0] & 0xff)) return rc;
+    const uint64_t now = tactics + mew_fast->aim, kept = tactics + mew_fast->aimed;     /* tile, target; the kept ones, and the time left */
+    double left;
+    uint64_t bits = rd64(kept + 16);
+    memcpy(&left, &bits, 8);
+    if (left > 0 && rd64(now) == rd64(kept) && rd64(now + 8) == rd64(kept + 8)) {
+        wr64(kept + 16, 0);                             /* once: a third tap starts again */
+        return rc;
+    }
+    wr64(kept, rd64(now));
+    wr64(kept + 8, rd64(now + 8));
+    left = 0.5;
+    memcpy(&bits, &left, 8);
+    wr64(kept + 16, bits);
+    sc->r[0] &= ~0xffull;
+    return rc;
+}
+static int tap_twice(void) { const char *e = getenv("W64_TAP_TWICE"); return e && *e == '1'; }
 enum { NAT_MALLOC, NAT_REALLOC, NAT_GAIN, NAT_MIX, NAT_TEXT_CAT, NAT_TEXT_SET, NAT_COUNT = 14 };
 static const struct { size_t va; SeNtFn64 fn; } k_natives[NAT_COUNT] = {
     [NAT_MALLOC] = { offsetof(MewBuild, malloc), nat_malloc },
@@ -514,6 +543,7 @@ static void announce_natives(void)
 {
     if (!mew_fast) return;
     for (int i = 0; i < NAT_COUNT; i++) if (native_va(i)) w64_jit_no_direct(native_va(i));
+    if (mew_fast->pressed && tap_twice()) w64_jit_no_direct(mew_fast->pressed);
 }
 static void install_natives(void)
 {
@@ -533,6 +563,10 @@ static void install_natives(void)
         if (i == NAT_TEXT_CAT) g_guest_text_cat = game;
         if (i == NAT_TEXT_SET) g_guest_text_set = game;
         if (game) n++;
+    }
+    if (tap_twice()) {
+        if (mew_fast->pressed && mew_fast->pressed_target) g_guest_pressed = (SeNtFn64)(uintptr_t)w64_jit_native(mew_fast->pressed, nat_pressed);
+        w64_log("[touch] tap twice to confirm: %s", g_guest_pressed ? "on" : "not in this build of the game");
     }
     if (!g_guest_text_set) g_texts = 1;                  /* nobody to say when a word changes */
     if (n == NAT_COUNT) w64_log("[jit] malloc, free, realloc, memcmp, memcpy, the string-map find, the sound mix, the words of the texts and the triangles of the drawings run on the host");

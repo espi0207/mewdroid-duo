@@ -103,9 +103,10 @@ signieren: `MEW_KEYSTORE`, `MEW_KEYSTORE_PASSWORD`, `MEW_KEY_ALIAS`, `MEW_KEY_PA
 3. „MewDroid Duo“ starten, „Spielen“ tippen. Beim ersten Mal bereitet die App das Spiel aus deiner Kopie vor
    (Fortschrittsbalken) und baut dann die Textur-Atlanten (rund 30 s).
 
-Bedienung: Tippen = Klicken (auf einem Kampffeld zeigt das erste Tippen den Weg, das zweite
-bestätigt – wie Maus-Hover und Klick im Original), mit einem Finger ziehen = Ziehen (Katzen ins Haus,
-Gegenstände), Zwei-Finger-Tipp = Rechtsklick, Drei-Finger-Tipp = Mittelklick (Taktikansicht),
+Bedienung: Tippen = Klicken (auf einem Kampffeld wird sofort gehandelt; mit **Zweimal tippen zum Handeln** unter
+*Weitere Optionen* zeigt das erste Tippen nur, was passieren würde, und ein zweites schnelles auf dasselbe Feld führt es
+aus), mit einem Finger ziehen = Ziehen (Katzen ins Haus, Gegenstände), im Haus zwei Finger spreizen oder zusammenziehen =
+näher an ein Zimmer heran und zurück, Zwei-Finger-Tipp = Rechtsklick, Drei-Finger-Tipp = Mittelklick (Taktikansicht),
 Android-Zurück = Escape (Pausenmenü). Eine kompakte, verschiebbare & einklappbare **R / M**-Leiste
 (im Launcher standardmäßig aktiv) macht Rechtsklick (`R` tippen = einmalig, `R` gedrückt halten =
 dauerhaft) und Mittelklick / Taktikansicht (`M` tippen) bequem mit einem Daumen nutzbar.

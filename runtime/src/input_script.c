@@ -161,7 +161,7 @@ static void poll_inject(double secs)
     g_nev++;
 #else
     /* host: W64_INJECT_FILE, one command per line appended over time: "click x y", "rclick x y",
-     * "tap x y", "tap2 x y", "move x y", "key Name" */
+     * "tap x y", "tap2 x y", "move x y", "key Name". One more number: seconds to wait, to send several at once */
     static long off;
     const char *fn = getenv("W64_INJECT_FILE");
     if (!fn) return;
@@ -175,9 +175,10 @@ static void poll_inject(double secs)
         if (g_nev >= 255 || g_nev < 0) continue;
         ev_t *e = &g_ev[g_nev];
         char kind[16] = { 0 }, a[32] = { 0 }, b[32] = { 0 };
+        double wait = 0;
         memset(e, 0, sizeof *e);
-        if (sscanf(line, "%15s %31s %31s", kind, a, b) < 2) continue;
-        e->t = secs + 0.05;
+        if (sscanf(line, "%15s %31s %31s %lf", kind, a, b, &wait) < 2) continue;
+        e->t = secs + 0.05 + wait;
         if (!strcmp(kind, "key")) { e->kind = 1; snprintf(e->key, sizeof e->key, "%s", a); }
         else {
             e->x = (float)atof(a); e->y = (float)atof(b);

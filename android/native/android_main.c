@@ -722,6 +722,9 @@ static const char *rtti(uint64_t o)
     return nombre;
 }
 
+/* sdl_bridge.c: a pinch is the mouse wheel only here */
+int mew_in_house(void) { return mew_build && !g_saliendo && asa_viva(&g_casa); }
+
 void mew_housecat_hook(uint64_t hc)
 {
     if (!hc) return;
