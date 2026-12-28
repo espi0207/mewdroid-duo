@@ -88,7 +88,7 @@ The same panel with the game in Russian, German and French:
 
 <img src="docs/images/panel-languages.jpg" alt="The ability cards in Russian, German and French" width="900">
 
-<img src="docs/images/start-menu.jpg" alt="Start menu: language, frames per second, second screen, open the game directly" width="620">
+<img src="docs/images/start-menu.jpg" alt="Start menu: saves, mods, picture and performance, controls, second screen, Steam, app and help" width="620">
 
 ## Status
 
@@ -148,24 +148,26 @@ first time) and writes `out/MewDroid-Duo-AOT-<version>.apk`. To sign with your o
 3. Open "MewDroid Duo" and tap "Play". The first time it prepares the game from your copy (a progress bar; under a
    minute on an AYN Thor) and then builds the texture atlases (~30 s).
 
-Touch controls: tap = click (on a battle tile it acts at once; with **Tap twice to act**, in *More options*, the first
+Touch controls: tap = click (on a battle tile it acts at once; with **Tap twice to act**, in *Controls*, the first
 tap only shows what would happen and a second quick tap on the same tile does it), drag with one finger = drag (cats
 into the house, items), pinch in the house = go up to a room and back, two-finger tap = right click,
-three-finger tap = middle click (tactical view), Android back = Escape (pause menu). A compact draggable/collapsible floating **R / M** helper pill (enabled by default in
-More options) makes right-click (tap `R` for one-shot right click, long-press `R` to lock) and
+three-finger tap = middle click (tactical view), Android back = Escape (pause menu). A compact draggable/collapsible floating **R / M** helper pill (enabled by default, in
+*Controls*) makes right-click (tap `R` for one-shot right click, long-press `R` to lock) and
 middle-click / tactical view (tap `M` to toggle) effortless with one thumb.
 
-The start menu speaks the language you pick for the game (its texts are in English, Spanish and German) and sets the
-frame-rate cap, 30, 45 or 60, and 90 where the screen can show it; 30 is recommended. Turn on **Open the game directly** to skip it; a long press on the icon,
-then **Options**, brings it back. **More options** has the picture size (720, 854, 960, 1280 or 1920 px wide, or the full
-display), the touch buttons, saves, game files and logs. Unless you choose otherwise in **Picture detail**, a low-memory
+The start menu has a row for each thing: **Saves**, **Mods**, **Picture and performance**, **Controls**, **Second screen** (only if
+there is one), **Steam**, **App** and **Help**. It speaks the language you pick for the game, in *App* (its texts are in English,
+Spanish and German). *Picture and performance* has the frame-rate cap, 30, 45 or 60, and 90 where the screen can show it (30 is
+recommended), the picture size (720, 854, 960, 1280 or 1920 px wide, or the full display) and two lighter modes for slower
+devices. Turn on **Open the game directly**, in *App*, to skip the menu; a long press on the icon, then **Options**, brings it
+back. Unless you choose otherwise in **Picture detail**, a low-memory
 profile is forced in `settings.txt` (`texture_scale_big 0.5`, `curve_resolution 2.5`, smaller sound cache, no MSAA),
 because some vendors kill foreground apps above ~4 GB of anonymous memory. *Smooth edges* turns MSAA on; *As on PC*
 puts back the values of the PC and takes 1.2 GB more.
 
 **Your saves from the PC.** They are the files `steamcampaign01.sav` to `03.sav`, in
 `%APPDATA%\Glaiel Games\Mewgenics\<a number>\saves` (with Proton, inside `steamapps/compatdata/686060/pfx`). Bring one to the
-device and choose **Import PC save** in **More options**; the same page exports them. If you copy one by hand to the app's
+device and choose **Import PC save** in **Saves**; the same page exports them. If you copy one by hand to the app's
 folder and the game does not see it, the start menu finds it and offers to put it in its place. The game reads them from
 `Android/data/io.github.espi0207.mewdroidduo/files/user/pref/Glaiel Games/Mewgenics/76561197960265729/saves/`; that number is
 always the same here, not the one of your account.
@@ -187,7 +189,7 @@ On a PC with the mods, the game closes if you pause at home with more than 14 cl
 The app only uses the internet for the mod library, while you have it open, and for your Steam account, if you sign in. The key that Steam
 gives it is encrypted with your device's Keystore, is left out of backups and only goes to Steam.
 
-If the game runs slowly on your device, turn on **Performance report** at the end of **More options**, play the slow
+If the game runs slowly on your device, turn on **Performance report** in **Help**, play the slow
 part for a minute or two, then tap **Export log** and attach the file to an issue. Every 5 seconds it records whether the
 CPU or the GPU holds the frame rate back, which cores the game ran on and at what clock, the temperature state and the
 free memory, plus a sampling profile of the game thread. It is off by default and slows the game a little while on.

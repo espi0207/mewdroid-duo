@@ -5,15 +5,12 @@
 
     <string name="row_language">Sprache</string>
     <string name="row_fps">Bilder pro Sekunde</string>
-    <string name="row_fps_help">30 wird empfohlen: gleichmäßig, kühler und schont den Akku. 45 passt am besten zu 90-Hz-Displays. 90 braucht ein schnelles Gerät und mindestens 90 Hz in den Systemeinstellungen.</string>
+    <string name="row_fps_help">30 läuft gleichmäßig und kühler. 90 braucht ein schnelles Gerät und ein 90-Hz-Display.</string>
     <string name="fps_value">%1$d Bilder pro Sekunde</string>
     <string name="row_panel">Zweiter Bildschirm</string>
-    <string name="row_panel_help">Karten, Zugreihenfolge und deine Katzen auf dem anderen Display.</string>
-    <string name="row_panel_none">An diesem Gerät ist kein zweiter Bildschirm angeschlossen.</string>
+    <string name="row_panel_help">Karten, Züge und deine Katzen auf dem anderen Display</string>
     <string name="row_direct">Spiel direkt öffnen</string>
-    <string name="row_direct_help">Das Symbol überspringt dieses Menü. Zurück: Symbol lange drücken und Optionen wählen.</string>
-    <string name="row_more">Weitere Optionen</string>
-    <string name="row_more_help">Bildgröße, Touch-Tasten, Spielstände und Spieldateien.</string>
+    <string name="row_direct_help">Das Symbol überspringt dieses Menü. Zurück: lange drücken und Optionen wählen.</string>
     <string name="back_from">%1$s. Zurück</string>
     <string name="shortcut_options">Optionen</string>
     <string name="shortcut_options_long">MewDroid Duo-Optionen</string>
@@ -36,12 +33,12 @@
     <string name="res_full_help">Alle Pixel des Displays. Braucht am meisten GPU-Leistung.</string>
 
     <string name="effects_label">Leichte Effekte</string>
-    <string name="effects_help">Ohne Lichtstrahlen, Filmkorn und Staub, mit einfacherem Licht am Boden und einfacheren Spiegelungen im Wasser. Für Handys, die heiß werden oder langsam sind. Am Spiel selbst ändert sich nichts.</string>
+    <string name="effects_help">Ohne Lichtstrahlen, Filmkorn und Staub</string>
     <string name="weather_label">Leichtes Wetter</string>
-    <string name="weather_help">Weniger Tropfen, Flocken, Blätter, Sand und Nebel bei Wetter, in Kämpfen und zu Hause. Für Handys, auf denen das Spiel bei Wind, Schnee oder Gewitter langsam wird. Es sieht gleich aus, nur weniger dicht, und am Spiel selbst ändert sich nichts.</string>
+    <string name="weather_help">Weniger Regen, Schnee, Blätter und Nebel</string>
     <string name="hdr_pictures">Bilddetails</string>
     <string name="pic_light">Leicht</string>
-    <string name="pic_light_help">Wie bisher: am wenigsten Speicher und Wärme.</string>
+    <string name="pic_light_help">Am wenigsten Speicher und Wärme.</string>
     <string name="pic_smooth">Glatte Kanten</string>
     <string name="pic_smooth_help">Keine Treppchen an Katzen, Schrift und Rahmen. Fordert die GPU stärker.</string>
     <string name="pic_pc">Wie auf dem PC</string>
@@ -55,16 +52,14 @@
     <string name="btn_export_save">Spielstand exportieren</string>
     <string name="btn_cancel">Abbrechen</string>
 
-    <string name="hdr_saves">Spielstände</string>
-    <string name="hdr_touch">Touch-Steuerung</string>
 
 
-    <string name="touch_help">• R tippen → nächster Tipp ist ein Rechtsklick (Untersuchen / Umdrehen). R gedrückt halten → Dauer-Rechtsklick.\n• M tippen → Mittelklick (Taktikansicht ein/aus). Auch per 2-Finger-Tipp (Rechtsklick) oder 3-Finger-Tipp (Mittelklick) nutzbar.\n• Die Leiste lässt sich am Griff verschieben oder mit › einklappen.</string>
+    <string name="touch_help">R ist der Rechtsklick und M der Mittelklick</string>
     <string name="twice_label">Zweimal tippen zum Handeln</string>
-    <string name="twice_help">In Kämpfen zeigt das erste Tippen auf ein Feld nur, was passieren würde, und ein zweites schnelles Tippen auf dasselbe Feld führt es aus. Tippst du auf ein anderes Feld oder wartest länger als eine halbe Sekunde, beginnt es von vorn. Knöpfe und Karten brauchen weiterhin nur ein Tippen, und mit Gamepad oder Maus ändert sich nichts.</string>
+    <string name="twice_help">In Kämpfen zeigt das erste Tippen, was passieren würde, und ein zweites schnelles auf dasselbe Feld führt es aus</string>
     <string name="panel_push">Kopiere zuerst die Zeichnungen vom PC: tools/panel_push.sh.</string>
     <string name="panel_missing">Diese Spielversion wird auf dem zweiten Bildschirm nicht unterstützt.</string>
-    <string name="help_footer">Spieldaten: Mewgenics.exe und resources.gpak (~5,1 GB) aus deiner eigenen Steam-Installation (Import-Ordner: %1$s oder Plum Hub OBB: %2$s).\n\nPC-Saves findest du unter %%APPDATA%%\\Glaiel Games\\Mewgenics\\&lt;SteamID&gt;\\saves\\steamcampaign01.sav.</string>
+    <string name="help_footer">Mewgenics.exe und resources.gpak (etwa 5,1 GB), aus deiner eigenen Steam-Kopie.\n\nImport-Ordner: %1$s\n\nPlum Hub OBB: %2$s</string>
 
     <string name="status_data_found">Spieldaten gefunden (resources.gpak %1$.2f GB, %2$s).</string>
     <string name="source_imported">importiert</string>
@@ -115,7 +110,7 @@
     <string name="stray_help">Er liegt, wo das Spiel nicht sucht. Tippen, um ihn in einen Slot zu legen.</string>
     <string name="save_where" formatted="false">Auf dem PC liegen die Spielstände in %APPDATA%\\Glaiel Games\\Mewgenics\\(eine Zahl)\\saves. Bring steamcampaign01.sav mit und importiere sie hier.</string>
     <string name="copies_title">Frühere Spielstände</string>
-    <string name="copies_help">Zu einer Kopie eines Spielstands zurückkehren.</string>
+    <string name="copies_help">Zu einer Kopie eines Spielstands zurückkehren</string>
     <string name="copies_note">Das Spiel legt beim Spielen Kopien an, die App vor dem Importieren eines Spielstands und beim Wechsel der Mods. Wähle eine aus, um sie zurückzuholen.</string>
     <string name="copies_none">Noch keine Kopien. Das Spiel legt sie beim Spielen an.</string>
     <string name="copies_slot">Slot %1$d</string>
@@ -137,17 +132,16 @@
     <string name="close_game_more">Es muss zuerst geschlossen werden, sonst überschreibt es den Spielstand. Was du darin nicht gespeichert hast, geht verloren.</string>
     <string name="close_game_yes">Spiel schließen</string>
 
-    <string name="hdr_diagnostics">Diagnose</string>
     <string name="btn_copy_log">Protokoll kopieren</string>
     <string name="perf_label">Leistungsbericht</string>
-    <string name="perf_help">Schreibt Messwerte zu CPU, GPU, Temperatur und Speicher ins Protokoll. Einschalten, den langsamen Teil ein, zwei Minuten spielen und dann „Protokoll exportieren“ nutzen. Solange er an ist, läuft das Spiel etwas langsamer.</string>
+    <string name="perf_help">Einschalten, den langsamen Teil ein, zwei Minuten spielen und das Protokoll exportieren. Solange läuft das Spiel etwas langsamer.</string>
     <string name="btn_export_log">Protokoll exportieren</string>
     <string name="status_log_copied">Diagnose-Header und letzte 100 Logzeilen in die Zwischenablage kopiert.</string>
     <string name="status_log_exporting">Log wird exportiert …</string>
     <string name="status_log_exported">Log für GitHub exportiert (%1$d KB).</string>
     <string name="status_log_export_failed">Log konnte nicht exportiert werden: %1$s</string>
     <string name="own_title">Mods von espi0207</string>
-    <string name="own_help">Neue Klassen und einfachere Effekte, für diese App gemacht.</string>
+    <string name="own_help">Neue Klassen, für diese App gemacht</string>
     <string name="own_classes">Neue Klassen</string>
     <string name="own_how">Sie sind in der App enthalten: Schalte ein, was du möchtest. In einem schon begonnenen Spiel gibt dir Butch ihre Halsbänder, wenn ein Abenteuer endet. Ihre Texte sind auf Englisch und Spanisch.</string>
     <string name="own_hacker">Hacker</string>
@@ -163,15 +157,14 @@
     <string name="own_is_on">%1$s: an. Beim nächsten Tippen auf Spielen ist die Klasse dabei.</string>
     <string name="own_is_off">%1$s: aus.</string>
     <string name="own_renewed">Die Mods von espi0207 sind auf dem neuesten Stand.</string>
-    <string name="own_speed">Für langsamere Handys</string>
-    <string name="own_off">Spielstände mit dieser Klasse: %1$s. Ohne die Klasse schließt sich das Spiel, wenn ein Kampf beginnt.\n\nZum Ausschalten wird die Klasse auch aus dem Spielstand genommen: Ihre Katzen bekommen die ähnlichste Klasse des Spiels, mit Fähigkeiten dieser Klasse. Eine Kopie des jetzigen Spielstands bleibt in den weiteren Optionen unter „Frühere Spielstände“.</string>
+    <string name="own_off">Spielstände mit dieser Klasse: %1$s. Ohne die Klasse schließt sich das Spiel, wenn ein Kampf beginnt.\n\nZum Ausschalten wird die Klasse auch aus dem Spielstand genommen: Ihre Katzen bekommen die ähnlichste Klasse des Spiels, mit Fähigkeiten dieser Klasse. Eine Kopie des jetzigen Spielstands bleibt unter Spielstände, „Frühere Spielstände“.</string>
     <string name="own_off_no">Eingeschaltet lassen</string>
     <string name="own_off_yes">Herausnehmen und ausschalten</string>
     <string name="own_needed">Deine Spielstände haben das, und es ist aus. Ohne es schließt sich das Spiel, wenn ein Kampf beginnt.\n\nSchalte es ein oder nimm es aus deinen Spielständen: Diese Katzen bekommen die ähnlichste Klasse des Spiels, und vorher wird eine Kopie gesichert.</string>
     <string name="own_needed_yes">Einschalten</string>
     <string name="own_needed_out">Entfernen</string>
     <string name="own_all_on">Es ist an. Tippe auf Spielen.</string>
-    <string name="own_all_out">Deine Spielstände haben es nicht mehr. Die Kopie von vorher liegt in den weiteren Optionen unter „Frühere Spielstände“.</string>
+    <string name="own_all_out">Deine Spielstände haben es nicht mehr. Die Kopie von vorher liegt unter Spielstände, „Frühere Spielstände“.</string>
     <string name="class_missing_play">Trotzdem spielen</string>
     <string name="own_clean_failed">Der Spielstand konnte nicht bereinigt werden. Es wurde nichts geändert.</string>
     <string name="copy_class">vor dem Herausnehmen einer Klasse</string>
@@ -221,9 +214,9 @@
     <string name="mod_working">%1$s: %2$d %%</string>
     <string name="mod_zip_bad">Nicht hinzugefügt: Diese Datei ist kein Mod für dieses Spiel (sie hätte Ordner wie data, levels oder textures).</string>
     <string name="lib_other_kind">Er kommt in einem Dateityp, der sich hier nicht öffnen lässt (RAR oder 7z). Du kannst ihn von seiner Seite laden, neu als ZIP packen und dieses hinzufügen.</string>
-    <string name="row_steam">Steam-Konto</string>
-    <string name="row_steam_help">Nur wenn du das Spiel auf Steam hast: deine Erfolge, auf deinem Konto.</string>
-    <string name="row_steam_in">Deine Erfolge gehen auf dein Konto.</string>
+    <string name="row_steam">Steam</string>
+    <string name="row_steam_help">Deine Erfolge, auf deinem Konto</string>
+    <string name="row_steam_in">Deine Erfolge gehen auf dein Konto</string>
     <string name="steam_what">Melde dich nur an, wenn dieses Steam-Konto das Spiel hat: Die Erfolge, die es dir hier gibt, landen auf dem Konto.</string>
     <string name="steam_without">Zum Spielen brauchst du das nicht. Ohne Konto reicht der Ordner des Spiels, und alles funktioniert genauso; nur die Erfolge kommen nicht zu Steam.</string>
     <string name="steam_no_game">Dieses Steam-Konto hat das Spiel nicht. Es wurde abgemeldet und nichts gespeichert. Du kannst genauso spielen.</string>
@@ -252,4 +245,25 @@
     <string name="licenses_title">Lizenzen</string>
     <string name="licenses_help">Was andere geschrieben haben und in dieser App steckt</string>
     <string name="licenses_note">Zum Lesen antippen.</string>
+    <string name="row_language_help">Für die App und das Spiel</string>
+    <string name="fps_short">%1$s FPS</string>
+    <string name="row_steam_again">Du musst dich neu anmelden</string>
+    <string name="row_saves">Spielstände</string>
+    <string name="row_saves_help">Importieren, exportieren und zu einer Kopie zurück</string>
+    <string name="row_picture">Bild und Leistung</string>
+    <string name="row_controls">Steuerung</string>
+    <string name="controls_once">Einmal tippen zum Handeln</string>
+    <string name="controls_pill">Maustasten</string>
+    <string name="row_app">App</string>
+    <string name="row_help">Hilfe</string>
+    <string name="row_help_help">Wenn etwas nicht klappt, Version und Lizenzen</string>
+    <string name="picture_slow">Wenn das Spiel langsam läuft oder das Gerät heiß wird, fang mit diesen beiden an. Am Spiel selbst ändert sich nichts.</string>
+    <string name="gestures">Gesten</string>
+    <string name="gestures_help">Ein Finger, zwei, drei und Zusammenziehen im Haus</string>
+    <string name="gestures_all">• Ein Finger: tippen zum Wählen und Handeln, ziehen zum Bewegen.\n• Zwei Finger: Rechtsklick (Untersuchen, Umdrehen).\n• Drei Finger: Mittelklick (Taktikansicht).\n• Im Haus zwei Finger spreizen oder zusammenziehen: näher an ein Zimmer und zurück.\n• R: Der nächste Tipp ist ein Rechtsklick. Gedrückt halten, damit es so bleibt.\n• M: Mittelklick. Die Leiste am Griff verschieben oder mit › einklappen.\n• Mit „Zweimal tippen zum Handeln“ beginnt es nach mehr als einer halben Sekunde oder auf einem anderen Feld von vorn. Knöpfe und Karten brauchen weiterhin nur ein Tippen, und mit Gamepad oder Maus ändert sich nichts.</string>
+    <string name="where_title">Wo liegen sie auf dem PC?</string>
+    <string name="where_help">Der Ordner und die Datei, die du brauchst</string>
+    <string name="clear_jit_help">Den übersetzten Code zu löschen hilft nur, wenn sich das Spiel beim Start schließt. „Spielen“ übersetzt ihn neu; das dauert etwas.</string>
+    <string name="files_title">Welche Dateien werden gebraucht?</string>
+    <string name="files_help">Was vom PC kommt und in welchen Ordner</string>
 </resources>

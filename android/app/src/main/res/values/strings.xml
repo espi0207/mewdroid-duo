@@ -5,15 +5,12 @@
 
     <string name="row_language">Language</string>
     <string name="row_fps">Frames per second</string>
-    <string name="row_fps_help">30 is recommended: steady, cooler and easier on the battery. 45 looks best on a 90 Hz screen. 90 needs a fast device, and the screen set to 90 Hz or more in the system\'s settings.</string>
+    <string name="row_fps_help">30 is steady and cooler. 90 needs a fast device and a 90 Hz screen.</string>
     <string name="fps_value">%1$d frames per second</string>
     <string name="row_panel">Second screen</string>
-    <string name="row_panel_help">Cards, turn order and your cats on the other display.</string>
-    <string name="row_panel_none">This device has no second screen connected.</string>
+    <string name="row_panel_help">Cards, turns and your cats on the other screen</string>
     <string name="row_direct">Open the game directly</string>
-    <string name="row_direct_help">The icon skips this menu. To come back, long-press the icon and tap Options.</string>
-    <string name="row_more">More options</string>
-    <string name="row_more_help">Picture size, touch buttons, saves and game files.</string>
+    <string name="row_direct_help">The icon skips this menu. To come back, long-press it and tap Options.</string>
     <string name="back_from">%1$s. Back</string>
     <string name="shortcut_options">Options</string>
     <string name="shortcut_options_long">MewDroid Duo options</string>
@@ -36,12 +33,12 @@
     <string name="res_full_help">Every pixel of the display. Needs the most GPU power.</string>
 
     <string name="effects_label">Light effects</string>
-    <string name="effects_help">No rays of light, film grain or dust, and simpler light on the floor and reflections in water. For phones that get hot or run slowly. It does not change how you play.</string>
+    <string name="effects_help">No rays of light, film grain or dust</string>
     <string name="weather_label">Light weather</string>
-    <string name="weather_help">Fewer drops, flakes, leaves, sand and fog when there is weather, in fights and at home. For phones where the game slows down with wind, snow or a storm. It looks the same but less dense, and it does not change how you play.</string>
+    <string name="weather_help">Less rain, snow, leaves and fog</string>
     <string name="hdr_pictures">Picture detail</string>
     <string name="pic_light">Light</string>
-    <string name="pic_light_help">The usual one: the least memory and heat.</string>
+    <string name="pic_light_help">The least memory and heat.</string>
     <string name="pic_smooth">Smooth edges</string>
     <string name="pic_smooth_help">No jagged lines on cats, letters and frames. Asks more of the GPU.</string>
     <string name="pic_pc">As on PC</string>
@@ -55,16 +52,14 @@
     <string name="btn_export_save">Export save</string>
     <string name="btn_cancel">Cancel</string>
 
-    <string name="hdr_saves">Saves</string>
-    <string name="hdr_touch">Touch controls</string>
 
 
-    <string name="touch_help">• Tap R → next tap is a right-click (inspect / flip). Long-press R → locked right-click.\n• Tap M → middle-click (tactical view on/off). You can also use a 2-finger tap (right-click) or 3-finger tap (middle-click).\n• Drag the handle to move the bar, or tap › to collapse it.</string>
+    <string name="touch_help">R is the right click and M, the middle one</string>
     <string name="twice_label">Tap twice to act</string>
-    <string name="twice_help">In fights, the first tap on a tile only shows what would happen, and a second quick tap on the same tile does it. If you tap another tile or take more than half a second, it starts again. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.</string>
+    <string name="twice_help">In fights, the first tap shows what would happen and a second quick one on the same tile does it</string>
     <string name="panel_push">Copy its drawings from your PC first: tools/panel_push.sh.</string>
     <string name="panel_missing">This game build is not supported on the second screen.</string>
-    <string name="help_footer">Game data: Mewgenics.exe and resources.gpak (~5.1 GB) from your own Steam installation (import folder: %1$s or Plum Hub OBB: %2$s).\n\nPC saves live in %%APPDATA%%\\Glaiel Games\\Mewgenics\\&lt;SteamID&gt;\\saves\\steamcampaign01.sav.</string>
+    <string name="help_footer">Mewgenics.exe and resources.gpak (about 5.1 GB), from your own copy on Steam.\n\nImport folder: %1$s\n\nPlum Hub OBB: %2$s</string>
 
     <string name="status_data_found">Game data found (resources.gpak %1$.2f GB, %2$s).</string>
     <string name="source_imported">imported</string>
@@ -115,7 +110,7 @@
     <string name="stray_help">The game does not look where it is. Touch to put it in a slot.</string>
     <string name="save_where" formatted="false">On a PC the saves are in %APPDATA%\\Glaiel Games\\Mewgenics\\(a number)\\saves. Bring steamcampaign01.sav and import it here.</string>
     <string name="copies_title">Earlier saves</string>
-    <string name="copies_help">Go back to a copy of a save.</string>
+    <string name="copies_help">Go back to a copy of a save</string>
     <string name="copies_note">The game makes copies as you play, and the app before it imports a save or you change mods. Pick one to put it back.</string>
     <string name="copies_none">There are no copies yet. The game makes them as you play.</string>
     <string name="copies_slot">Slot %1$d</string>
@@ -137,17 +132,16 @@
     <string name="close_game_more">It has to close first, or it would write over the save. What you have not saved in it is lost.</string>
     <string name="close_game_yes">Close the game</string>
 
-    <string name="hdr_diagnostics">Diagnostics</string>
     <string name="btn_copy_log">Copy log</string>
     <string name="perf_label">Performance report</string>
-    <string name="perf_help">Adds CPU, GPU, temperature and memory measurements to the log. Turn it on, play the part that runs slowly for a minute or two, then use Export log. The game runs a little slower while it is on.</string>
+    <string name="perf_help">Turn it on, play the part that runs slowly for a minute or two and export the log. The game runs a little slower meanwhile.</string>
     <string name="btn_export_log">Export log</string>
     <string name="status_log_copied">Diagnostic header and last 100 log lines copied to clipboard.</string>
     <string name="status_log_exporting">Exporting log …</string>
     <string name="status_log_exported">Log exported for GitHub (%1$d KB).</string>
     <string name="status_log_export_failed">Could not export log: %1$s</string>
     <string name="own_title">Mods by espi0207</string>
-    <string name="own_help">New classes and lighter effects, made for this app.</string>
+    <string name="own_help">New classes, made for this app</string>
     <string name="own_classes">New classes</string>
     <string name="own_how">They come with the app: turn on the ones you want. In a game you have already started, Butch gives you their collars when an adventure ends. Their texts are in English and Spanish.</string>
     <string name="own_hacker">Hacker</string>
@@ -163,15 +157,14 @@
     <string name="own_is_on">%1$s: on. It is in the game the next time you press Play.</string>
     <string name="own_is_off">%1$s: off.</string>
     <string name="own_renewed">The mods by espi0207 are up to date.</string>
-    <string name="own_speed">For slower phones</string>
-    <string name="own_off">Saves with this class: %1$s. Without it, the game closes when a fight starts.\n\nTo turn it off, the class goes out of the save too: its cats become the most similar class of the game, with abilities of that class. A copy of the save as it is now is kept in More options, Earlier saves.</string>
+    <string name="own_off">Saves with this class: %1$s. Without it, the game closes when a fight starts.\n\nTo turn it off, the class goes out of the save too: its cats become the most similar class of the game, with abilities of that class. A copy of the save as it is now is kept in Saves, Earlier saves.</string>
     <string name="own_off_no">Keep it on</string>
     <string name="own_off_yes">Take it out and turn it off</string>
     <string name="own_needed">Your saves have this and it is off. Without it, the game closes when a fight starts.\n\nTurn it on, or take it out of your saves: those cats become the most similar class of the game, and a copy is kept first.</string>
     <string name="own_needed_yes">Turn on</string>
     <string name="own_needed_out">Take it out</string>
     <string name="own_all_on">It is on. Press Play.</string>
-    <string name="own_all_out">Your saves no longer have it. The copy from before is in More options, Earlier saves.</string>
+    <string name="own_all_out">Your saves no longer have it. The copy from before is in Saves, Earlier saves.</string>
     <string name="class_missing_play">Play anyway</string>
     <string name="own_clean_failed">The save could not be cleaned, so nothing has been changed.</string>
     <string name="copy_class">before taking a class out</string>
@@ -221,9 +214,9 @@
     <string name="mod_working">%1$s: %2$d %%</string>
     <string name="mod_zip_bad">Not added: that file is not a mod for this game (it would have folders such as data, levels or textures).</string>
     <string name="lib_other_kind">It comes in a kind of file that cannot be opened here (RAR or 7z). You can download it from its page, pack it again as a ZIP and add that.</string>
-    <string name="row_steam">Steam account</string>
-    <string name="row_steam_help">Only if you have the game on Steam: your achievements, on your account.</string>
-    <string name="row_steam_in">Your achievements go to your account.</string>
+    <string name="row_steam">Steam</string>
+    <string name="row_steam_help">Your achievements, on your account</string>
+    <string name="row_steam_in">Your achievements go to your account</string>
     <string name="steam_what">Sign in only if this Steam account has the game: the achievements it gives you here will reach the account.</string>
     <string name="steam_without">You do not need this to play. Without it, the game’s folder is enough and everything works the same; only the achievements stay off Steam.</string>
     <string name="steam_no_game">This Steam account does not have the game, so it has been signed out and nothing has been kept. You can play just the same.</string>
@@ -252,4 +245,25 @@
     <string name="licenses_title">Licenses</string>
     <string name="licenses_help">What others wrote and is in this app</string>
     <string name="licenses_note">Touch one to read it.</string>
+    <string name="row_language_help">For the app and the game</string>
+    <string name="fps_short">%1$s FPS</string>
+    <string name="row_steam_again">You need to sign in again</string>
+    <string name="row_saves">Saves</string>
+    <string name="row_saves_help">Import, export and go back to a copy</string>
+    <string name="row_picture">Picture and performance</string>
+    <string name="row_controls">Controls</string>
+    <string name="controls_once">One tap to act</string>
+    <string name="controls_pill">Mouse buttons</string>
+    <string name="row_app">App</string>
+    <string name="row_help">Help</string>
+    <string name="row_help_help">If something goes wrong, version and licenses</string>
+    <string name="picture_slow">If the game runs slowly or the device gets hot, start with these two. They do not change how you play.</string>
+    <string name="gestures">Gestures</string>
+    <string name="gestures_help">One finger, two, three, and pinching in the house</string>
+    <string name="gestures_all">• One finger: tap to choose and act, drag to move things.\n• Two fingers: right click (inspect, turn).\n• Three fingers: middle click (tactical view).\n• Pinch in the house: go up to a room and back.\n• R: the next tap is a right click. Hold it to keep it on.\n• M: middle click. Drag the handle to move the bar, or tap › to fold it.\n• With Tap twice to act, more than half a second or another tile starts again. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.</string>
+    <string name="where_title">Where are they on the PC?</string>
+    <string name="where_help">The folder and the file to bring</string>
+    <string name="clear_jit_help">Clearing the translated code is only for when the game closes as it starts. Play translates it again; it takes a while.</string>
+    <string name="files_title">Which files are needed?</string>
+    <string name="files_help">What to bring from the PC, and where it goes</string>
 </resources>

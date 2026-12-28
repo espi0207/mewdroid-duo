@@ -104,24 +104,26 @@ signieren: `MEW_KEYSTORE`, `MEW_KEYSTORE_PASSWORD`, `MEW_KEY_ALIAS`, `MEW_KEY_PA
    (Fortschrittsbalken) und baut dann die Textur-Atlanten (rund 30 s).
 
 Bedienung: Tippen = Klicken (auf einem Kampffeld wird sofort gehandelt; mit **Zweimal tippen zum Handeln** unter
-*Weitere Optionen* zeigt das erste Tippen nur, was passieren würde, und ein zweites schnelles auf dasselbe Feld führt es
+*Steuerung* zeigt das erste Tippen nur, was passieren würde, und ein zweites schnelles auf dasselbe Feld führt es
 aus), mit einem Finger ziehen = Ziehen (Katzen ins Haus, Gegenstände), im Haus zwei Finger spreizen oder zusammenziehen =
 näher an ein Zimmer heran und zurück, Zwei-Finger-Tipp = Rechtsklick, Drei-Finger-Tipp = Mittelklick (Taktikansicht),
 Android-Zurück = Escape (Pausenmenü). Eine kompakte, verschiebbare & einklappbare **R / M**-Leiste
 (im Launcher standardmäßig aktiv) macht Rechtsklick (`R` tippen = einmalig, `R` gedrückt halten =
 dauerhaft) und Mittelklick / Taktikansicht (`M` tippen) bequem mit einem Daumen nutzbar.
 
-Das Startmenü spricht die Sprache, die du für das Spiel wählst (seine Texte gibt es auf Englisch, Spanisch und Deutsch), und
-setzt die Bildratengrenze, 30, 45 oder 60, auf schnelleren Displays auch 90; empfohlen sind 30. Mit **Spiel direkt öffnen** wird es übersprungen; langes Drücken auf
-das Symbol und dann **Optionen** bringt es zurück. Unter **Weitere Optionen** stehen die Bildgröße (720, 854, 960, 1280 oder 1920 px Breite
-oder alle Pixel des Displays), die Touch-Tasten, Spielstände, Spieldateien und Protokolle. Wenn du unter **Bilddetails** nichts
+Das Startmenü hat für jede Sache eine Zeile: **Spielstände**, **Mods**, **Bild und Leistung**, **Steuerung**, **Zweiter Bildschirm**
+(nur wenn es einen gibt), **Steam**, **App** und **Hilfe**. Es spricht die Sprache, die du unter *App* für das Spiel wählst (seine
+Texte gibt es auf Englisch, Spanisch und Deutsch). Unter *Bild und Leistung* stehen die Bildratengrenze, 30, 45 oder 60, auf
+schnelleren Displays auch 90 (empfohlen sind 30), die Bildgröße (720, 854, 960, 1280 oder 1920 px Breite oder alle Pixel des
+Displays) und zwei leichtere Modi für langsamere Geräte. Mit **Spiel direkt öffnen** unter *App* wird das Menü übersprungen; langes
+Drücken auf das Symbol und dann **Optionen** bringt es zurück. Wenn du unter **Bilddetails** nichts
 anderes wählst, wird in `settings.txt` ein Sparprofil erzwungen (`texture_scale_big 0.5`, `curve_resolution 2.5`, kleinerer
 Sound-Cache, kein MSAA), weil manche Hersteller Vordergrund-Apps über rund 4 GB anonymem Speicher beenden. *Glatte Kanten*
 schaltet MSAA ein; *Wie auf dem PC* nimmt die Werte des PCs und braucht 1,2 GB mehr.
 
 **Deine Spielstände vom PC.** Es sind die Dateien `steamcampaign01.sav` bis `03.sav` in
 `%APPDATA%\Glaiel Games\Mewgenics\<eine Zahl>\saves` (mit Proton in `steamapps/compatdata/686060/pfx`). Bring eine davon aufs
-Gerät und wähle **Weitere Optionen**, **PC-Spielstand importieren**; dort lassen sie sich auch exportieren. Wenn du eine von Hand
+Gerät und wähle **Spielstände**, **PC-Spielstand importieren**; dort lassen sie sich auch exportieren. Wenn du eine von Hand
 in den Ordner der App kopierst und das Spiel sie nicht sieht, findet das Startmenü sie und bietet an, sie an ihren Platz zu
 legen. Das Spiel liest sie aus
 `Android/data/io.github.espi0207.mewdroidduo/files/user/pref/Glaiel Games/Mewgenics/76561197960265729/saves/`; diese Zahl ist
@@ -130,7 +132,7 @@ hier immer dieselbe, nicht die deines Kontos.
 Die App nutzt das Internet nur für die Mod-Bibliothek, solange sie offen ist, und für dein Steam-Konto, falls du dich anmeldest.
 Der Schlüssel, den Steam ihr gibt, wird mit dem Keystore deines Geräts verschlüsselt, landet in keiner Sicherung und geht nur an Steam.
 
-Läuft das Spiel auf deinem Gerät langsam, schalte **Leistungsbericht** am Ende von **Weitere Optionen** ein, spiele die langsame
+Läuft das Spiel auf deinem Gerät langsam, schalte **Leistungsbericht** unter **Hilfe** ein, spiele die langsame
 Stelle ein, zwei Minuten, tippe dann auf **Protokoll exportieren** und hänge die Datei an ein Issue an. Er ist normalerweise aus
 und bremst das Spiel ein wenig, solange er an ist.
 

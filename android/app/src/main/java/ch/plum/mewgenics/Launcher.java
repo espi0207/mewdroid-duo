@@ -39,9 +39,9 @@ import android.widget.TextView;
 import java.io.File;
 
 /**
- * MewDroid Duo's start menu. On the left the mark and Play; on the right the few choices that matter before playing (game
- * language, frame-rate cap, second-screen panel, skipping this menu) and, one step further, everything else: render
- * size, touch buttons, saves, game files and logs. The menu speaks the language chosen for the game.
+ * MewDroid Duo's start menu. On the left the mark and Play; on the right a row for each thing one may come to do (saves,
+ * mods, picture, controls, second screen, Steam, the app itself, help), with how it is now. Every setting is at most two
+ * steps away and in one place only. The menu speaks the language chosen for the game.
  */
 public class Launcher extends Activity {
     private static final int PICK_FOLDER = 1;
@@ -69,7 +69,8 @@ public class Launcher extends Activity {
     // a painted door with its brass
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
-    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_MORE = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7, PAGE_OWN = 8;
+    private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_SAVES = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7, PAGE_OWN = 8,
+            PAGE_PICTURE = 9, PAGE_CONTROLS = 10, PAGE_APP = 11, PAGE_HELP = 12, PAGE_SIZE = 13, PAGE_DETAIL = 14, PAGES = 15;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -158,6 +159,7 @@ public class Launcher extends Activity {
         lp.setMargins(0, dp(20), dp(24), dp(20));
         root.addView(pages, lp);
         setContentView(root);
+        getSystemService(android.hardware.display.DisplayManager.class).registerDisplayListener(screens, ui);
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
@@ -207,7 +209,7 @@ public class Launcher extends Activity {
         super.onSaveInstanceState(out);
         out.putBoolean("exportClean", pendingExportClean);
         out.putInt("exportSlot", pendingExportSlot);       // Android may close the app while the file picker is open
-        out.putInt("page", page == PAGE_LANGUAGE ? PAGE_MAIN : page);
+        out.putInt("page", page == PAGE_LANGUAGE ? above(page) : page);
     }
 
     @SuppressWarnings("deprecation")
@@ -284,70 +286,129 @@ public class Launcher extends Activity {
 
     // ---------------------------------------------------------------- right: the pages
 
-    private void show(int which) {
-        /* the same page again, after a switch: it stays where it was, with the same row chosen */
-        boolean again = which == page && pages.getChildCount() > 0;
-        int y = again ? pages.getScrollY() : 0, at = -1;
-        if (again) { ViewGroup old = (ViewGroup) pages.getChildAt(0); View f = old.getFocusedChild(); if (f != null) at = old.indexOfChild(f); }
+    /** Where each page was left: how far down, and which row was chosen. */
+    private final int[] leftAt = new int[PAGES], leftRow = new int[PAGES];
+
+    private void show(int which) { show(which, which == page); }
+
+    /** `asLeft`: the page comes back as it was (after a switch, or on the way back); otherwise it starts at the top. */
+    private void show(int which, boolean asLeft) {
+        if (pages.getChildCount() > 0) {
+            ViewGroup old = (ViewGroup) pages.getChildAt(0);
+            View f = old.getFocusedChild();
+            leftAt[page] = pages.getScrollY();
+            if (f != null || !pages.isInTouchMode()) leftRow[page] = f == null ? -1 : old.indexOfChild(f);
+        } else asLeft = false;
+        int y = asLeft ? leftAt[which] : 0, at = asLeft ? leftRow[which] : -1;
         page = which;
         if (which != PAGE_STEAM) stopAsking();
         saveStatus = dataInfo = clearJitBtn = null;
-        LinearLayout p = which == PAGE_LANGUAGE ? languagePage() : which == PAGE_MORE ? morePage() : which == PAGE_MODS ? modsPage() : which == PAGE_LIBRARY ? libraryPage() : which == PAGE_OWN ? ownPage() : which == PAGE_STEAM ? steamPage() : which == PAGE_COPIES ? copiesPage() : which == PAGE_LICENSES ? licensesPage() : mainPage();
+        LinearLayout p = page(which);
         pages.removeAllViews();
         pages.addView(p);
         pages.scrollTo(0, 0);
-        if (which != PAGE_MAIN) {
-            View f = again && at >= 0 && at < p.getChildCount() ? p.getChildAt(at) : p.getChildAt(0);
-            if (!f.requestFocus()) p.getChildAt(0).requestFocus();
-            refreshInfo();
+        View top = p.getChildAt(0);                              // from Play, a gamepad goes to the first row, not to the one beside it
+        if (top.getId() == View.NO_ID) top.setId(View.generateViewId());
+        play.setNextFocusRightId(top.getId());
+        importBtn.setNextFocusRightId(top.getId());
+        View f = at >= 0 && at < p.getChildCount() ? p.getChildAt(at) : which != PAGE_MAIN ? p.getChildAt(0) : null;
+        if (f != null && !f.requestFocus()) p.getChildAt(0).requestFocus();
+        refreshInfo();
+        if (y > 0) pages.post(() -> pages.scrollTo(0, y));
+    }
+
+    private LinearLayout page(int which) {
+        switch (which) {
+            case PAGE_LANGUAGE: return languagePage();
+            case PAGE_SAVES: return savesPage();
+            case PAGE_COPIES: return copiesPage();
+            case PAGE_MODS: return modsPage();
+            case PAGE_LIBRARY: return libraryPage();
+            case PAGE_OWN: return ownPage();
+            case PAGE_PICTURE: return picturePage();
+            case PAGE_SIZE: return sizePage();
+            case PAGE_DETAIL: return detailPage();
+            case PAGE_CONTROLS: return controlsPage();
+            case PAGE_STEAM: return steamPage();
+            case PAGE_APP: return appPage();
+            case PAGE_HELP: return helpPage();
+            case PAGE_LICENSES: return licensesPage();
+            default: return mainPage();
         }
-        if (again) pages.post(() -> pages.scrollTo(0, y));
+    }
+
+    /** The page a page hangs from: where Back goes. */
+    private int above(int which) {
+        switch (which) {
+            case PAGE_LIBRARY: case PAGE_OWN: return PAGE_MODS;
+            case PAGE_COPIES: return PAGE_SAVES;
+            case PAGE_SIZE: case PAGE_DETAIL: return PAGE_PICTURE;
+            case PAGE_LANGUAGE: return GameImporter.installed(gameDir(this)) ? PAGE_APP : PAGE_MAIN;
+            case PAGE_LICENSES: return PAGE_HELP;
+            default: return PAGE_MAIN;
+        }
     }
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (page != PAGE_MAIN) show(page == PAGE_LIBRARY || page == PAGE_OWN ? PAGE_MODS : page == PAGE_COPIES || page == PAGE_LICENSES ? PAGE_MORE : PAGE_MAIN); else super.onBackPressed();
+        if (page != PAGE_MAIN) show(above(page), true); else super.onBackPressed();
     }
+
+    private boolean secondShown;                                // whether the first page was made with a second screen connected
 
     private LinearLayout mainPage() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean game = GameImporter.installed(gameDir(this));
         LinearLayout p = column();
         p.setGravity(Gravity.CENTER_VERTICAL);
-        p.setPadding(dp(10), dp(8), dp(10), dp(8));
+        p.setPadding(dp(10), dp(4), dp(10), dp(4));
 
         strays(p, 0, false);
-        TextView lang = text(GameSettings.name(GameSettings.language(userDir(this))), 17, strong, BRASS);
-        p.addView(row(getString(R.string.row_language), null, withArrow(lang), v -> show(PAGE_LANGUAGE)));
-        p.addView(line());
-        LinearLayout fps = row(getString(R.string.row_fps), getString(R.string.row_fps_help), null, null);
-        LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        under.topMargin = dp(8);                                      // up to four of them beside the words would leave no room for these
-        ((LinearLayout) fps.getChildAt(0)).addView(fpsPicker(), under);
-        p.addView(fps);
-        p.addView(line());
-        {
-            boolean second = MewPanel.findSecondDisplay(this) != null;
-            boolean game = GameImporter.installed(gameDir(this));
-            int help = !second ? R.string.row_panel_none : game && !GameImporter.knownBuild(gameDir(this)) ? R.string.panel_missing
-                    : !BuildConfig.LAZY_JIT && !MewPanel.installed(this) ? R.string.panel_push : R.string.row_panel_help;
-            p.addView(toggleRow(R.string.row_panel, getString(help), second && prefs.getBoolean(PREF_PANEL, true), second, PREF_PANEL));
-            p.addView(line());
-        }
-        p.addView(row(getString(R.string.row_steam), getString(SteamAccount.in(this) ? R.string.row_steam_in : R.string.row_steam_help),
-                SteamAccount.in(this) ? withArrow(text(SteamAccount.name(this), 17, strong, BRASS)) : arrow(0), v -> show(PAGE_STEAM)));
-        p.addView(line());
-        if (GameImporter.installed(gameDir(this))) {
+        if (!game) first(p, languageRow());                      // the first time: before anything else, to understand the rest
+        first(p, row(getString(R.string.row_saves), getString(R.string.row_saves_help), arrow(0), v -> show(PAGE_SAVES)));
+        if (game) {
             java.util.List<Mods.Mod> mods = Mods.all(this);
             int on = 0;
             for (Mods.Mod m : mods) if (m.on()) on++;
-            p.addView(row(getString(R.string.row_mods), mods.isEmpty() ? getString(R.string.mods_none) : getString(R.string.mods_count, on, mods.size()), arrow(0), v -> show(PAGE_MODS)));
-            p.addView(line());
+            first(p, row(getString(R.string.row_mods), mods.isEmpty() ? getString(R.string.mods_none) : getString(R.string.mods_count, on, mods.size()), arrow(0), v -> show(PAGE_MODS)));
         }
-        p.addView(toggleRow(R.string.row_direct, getString(R.string.row_direct_help), prefs.getBoolean(PREF_SKIP_MENU, false), true, PREF_SKIP_MENU));
-        p.addView(line());
-        p.addView(row(getString(R.string.row_more), getString(R.string.row_more_help), arrow(0), v -> show(PAGE_MORE)));
+        first(p, row(getString(R.string.row_picture), getString(R.string.fps_short, frameCap()) + " · " + getString(SIZE_NAMES[sizeNow(prefs)]) + " · " + getString(DETAIL_NAMES[pictures(this)]),
+                arrow(0), v -> show(PAGE_PICTURE)));
+        first(p, row(getString(R.string.row_controls), getString(prefs.getBoolean(PREF_TAP_TWICE, false) ? R.string.twice_label : R.string.controls_once)
+                + (prefs.getBoolean(PREF_TOUCH_PILL, true) ? " · " + getString(R.string.controls_pill) : ""), arrow(0), v -> show(PAGE_CONTROLS)));
+        secondShown = MewPanel.findSecondDisplay(this) != null;
+        if (secondShown) {
+            int help = game && !GameImporter.knownBuild(gameDir(this)) ? R.string.panel_missing
+                    : !BuildConfig.LAZY_JIT && !MewPanel.installed(this) ? R.string.panel_push : R.string.row_panel_help;
+            first(p, toggleRow(R.string.row_panel, getString(help), prefs.getBoolean(PREF_PANEL, true), true, PREF_PANEL));
+        }
+        boolean in = SteamAccount.in(this);
+        first(p, row(getString(R.string.row_steam), getString(!in ? R.string.row_steam_help : SteamAccount.last(this) == SteamAccount.SIGN_IN_AGAIN ? R.string.row_steam_again : R.string.row_steam_in),
+                arrow(0), v -> show(PAGE_STEAM)));
+        first(p, row(getString(R.string.row_app), GameSettings.name(GameSettings.language(userDir(this))) + " · " + getString(R.string.hdr_game_data), arrow(0), v -> show(PAGE_APP)));
+        first(p, row(getString(R.string.row_help), getString(R.string.row_help_help), arrow(0), v -> show(PAGE_HELP)));
         return p;
     }
+
+    /** A row of the first page: lower than the others, so that all of them fit without scrolling on a handheld. */
+    private void first(LinearLayout p, View r) {
+        r.setMinimumHeight(dp(48));
+        r.setPadding(dp(14), dp(4), dp(14), dp(4));
+        if (p.getChildCount() > 0) p.addView(line());
+        p.addView(r);
+    }
+
+    private LinearLayout languageRow() {
+        return row(getString(R.string.row_language), getString(R.string.row_language_help),
+                withArrow(text(GameSettings.name(GameSettings.language(userDir(this))), 17, strong, BRASS)), v -> show(PAGE_LANGUAGE));
+    }
+
+    private final android.hardware.display.DisplayManager.DisplayListener screens = new android.hardware.display.DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int id) { look(); }
+        @Override public void onDisplayRemoved(int id) { look(); }
+        @Override public void onDisplayChanged(int id) { }
+        private void look() { if (page == PAGE_MAIN && pages != null && secondShown != (MewPanel.findSecondDisplay(Launcher.this) != null)) show(PAGE_MAIN); }
+    };
 
     /** The rates of a screen at the size it has now. */
     static java.util.List<android.view.Display.Mode> sameSizeModes(android.view.Display d) {
@@ -466,34 +527,83 @@ public class Launcher extends Activity {
     /** With the pictures of the PC the game takes 5.4 GB: only with 12 GB of memory, which Android reports as a bit over 11. */
     static boolean canPc(Context c) { return ramMb(c) >= 10800; }
 
-    private LinearLayout morePage() {
+    private static final int[] SIZES = { RenderSize.SMALLEST, RenderSize.SMALLER, RenderSize.LOWEST, RenderSize.LOW, RenderSize.STANDARD, RenderSize.FULL },
+            SIZE_NAMES = { R.string.res_min, R.string.res_854, R.string.res_low, R.string.res_perf, R.string.res_std, R.string.res_full },
+            SIZE_HELPS = { R.string.res_min_help, R.string.res_854_help, R.string.res_low_help, R.string.res_perf_help, R.string.res_std_help, R.string.res_full_help },
+            DETAIL_NAMES = { R.string.pic_light, R.string.pic_smooth, R.string.pic_pc },
+            DETAIL_HELPS = { R.string.pic_light_help, R.string.pic_smooth_help, R.string.pic_pc_help };
+
+    /** The place in SIZES of the size chosen. */
+    private static int sizeNow(SharedPreferences prefs) {
+        int mode = getRenderMode(prefs), std = 0;
+        for (int i = 0; i < SIZES.length; i++) { if (SIZES[i] == mode) return i; if (SIZES[i] == RenderSize.STANDARD) std = i; }
+        return std;
+    }
+
+    private LinearLayout picturePage() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        LinearLayout p = subPage(R.string.row_more);
-
-        p.addView(heading(R.string.hdr_render_res));
-        choices(p, new int[] { RenderSize.SMALLEST, RenderSize.SMALLER, RenderSize.LOWEST, RenderSize.LOW, RenderSize.STANDARD, RenderSize.FULL },
-                new int[] { R.string.res_min, R.string.res_854, R.string.res_low, R.string.res_perf, R.string.res_std, R.string.res_full },
-                new int[] { R.string.res_min_help, R.string.res_854_help, R.string.res_low_help, R.string.res_perf_help, R.string.res_std_help, R.string.res_full_help }, getRenderMode(prefs), 6,
-                mode -> prefs.edit().putInt(PREF_RENDER_MODE, mode).putBoolean(PREF_FULL_RES, mode == 2).apply());
-
-        p.addView(heading(R.string.hdr_pictures));
-        choices(p, new int[] { 0, 1, 2 }, new int[] { R.string.pic_light, R.string.pic_smooth, R.string.pic_pc },
-                new int[] { R.string.pic_light_help, R.string.pic_smooth_help, R.string.pic_pc_help }, pictures(this), canPc(this) ? 3 : 2,
-                kind -> prefs.edit().putInt(PREF_PICTURES, kind).apply());
+        LinearLayout p = subPage(R.string.row_picture);
+        LinearLayout fps = row(getString(R.string.row_fps), getString(R.string.row_fps_help), null, null);
+        ((LinearLayout) fps.getChildAt(0)).addView(fpsPicker(), below(8));      // up to four of them beside the words would leave no room for these
+        p.addView(fps);
+        p.addView(line());
+        int size = sizeNow(prefs), detail = pictures(this);
+        p.addView(row(getString(R.string.hdr_render_res), getString(SIZE_HELPS[size]), withArrow(text(getString(SIZE_NAMES[size]), 17, strong, BRASS)), v -> show(PAGE_SIZE)));
+        p.addView(line());
+        p.addView(row(getString(R.string.hdr_pictures), getString(DETAIL_HELPS[detail]), withArrow(text(getString(DETAIL_NAMES[detail]), 17, strong, BRASS)), v -> show(PAGE_DETAIL)));
+        p.addView(line());
         p.addView(toggleRow(R.string.effects_label, getString(R.string.effects_help), prefs.getBoolean(PREF_EFFECTS, false), true, PREF_EFFECTS));
+        p.addView(line());
         p.addView(toggleRow(R.string.weather_label, getString(R.string.weather_help), prefs.getBoolean(PREF_WEATHER, false), true, PREF_WEATHER));
+        p.addView(note(getString(R.string.picture_slow)));
+        return p;
+    }
 
-        p.addView(heading(R.string.hdr_touch));
-        p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
+    private LinearLayout sizePage() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        LinearLayout p = subPage(R.string.hdr_render_res);
+        choices(p, SIZES, SIZE_NAMES, SIZE_HELPS, getRenderMode(prefs), SIZES.length,
+                mode -> prefs.edit().putInt(PREF_RENDER_MODE, mode).putBoolean(PREF_FULL_RES, mode == 2).apply());
+        return p;
+    }
+
+    private LinearLayout detailPage() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        LinearLayout p = subPage(R.string.hdr_pictures);
+        choices(p, new int[] { 0, 1, 2 }, DETAIL_NAMES, DETAIL_HELPS, pictures(this), canPc(this) ? 3 : 2,
+                kind -> prefs.edit().putInt(PREF_PICTURES, kind).apply());
+        return p;
+    }
+
+    private LinearLayout controlsPage() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        LinearLayout p = subPage(R.string.row_controls);
         p.addView(toggleRow(R.string.twice_label, getString(R.string.twice_help), prefs.getBoolean(PREF_TAP_TWICE, false), true, PREF_TAP_TWICE));
+        p.addView(line());
+        p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
+        p.addView(line());
+        p.addView(unfolds(R.string.gestures, R.string.gestures_help, getString(R.string.gestures_all)));
+        return p;
+    }
 
-        p.addView(heading(R.string.hdr_saves));
+    private LinearLayout savesPage() {
+        LinearLayout p = subPage(R.string.row_saves);
         saveStatus = note("");
         p.addView(saveStatus);
         p.addView(buttons(button(R.string.btn_import_save, v -> pickSaveImport()), button(R.string.btn_export_save, v -> pickSaveExportSlot())));
-        p.addView(note(getString(R.string.save_where)));
         strays(p, p.getChildCount(), true);
         p.addView(row(getString(R.string.copies_title), getString(R.string.copies_help), arrow(0), v -> show(PAGE_COPIES)));
+        p.addView(line());
+        p.addView(unfolds(R.string.where_title, R.string.where_help, getString(R.string.save_where)));
+        return p;
+    }
+
+    private LinearLayout appPage() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        LinearLayout p = subPage(R.string.row_app);
+        p.addView(languageRow());
+        p.addView(line());
+        p.addView(toggleRow(R.string.row_direct, getString(R.string.row_direct_help), prefs.getBoolean(PREF_SKIP_MENU, false), true, PREF_SKIP_MENU));
 
         p.addView(heading(R.string.hdr_game_data));
         dataInfo = note("");
@@ -501,10 +611,15 @@ public class Launcher extends Activity {
         TextView again = button(R.string.btn_import_data, v -> pickFolder());
         if (BuildConfig.LAZY_JIT) clearJitBtn = button(R.string.btn_clear_jit, v -> clearJitCache());
         p.addView(clearJitBtn == null ? buttons(again) : buttons(again, clearJitBtn));
-        p.addView(note(getString(R.string.help_footer, importDir(this).getAbsolutePath(),
+        if (clearJitBtn != null) p.addView(note(getString(R.string.clear_jit_help)));
+        p.addView(unfolds(R.string.files_title, R.string.files_help, getString(R.string.help_footer, importDir(this).getAbsolutePath(),
                 obbDir(this) != null ? obbDir(this).getAbsolutePath() : "Android/obb/" + getPackageName())));
+        return p;
+    }
 
-        p.addView(heading(R.string.hdr_diagnostics));
+    private LinearLayout helpPage() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        LinearLayout p = subPage(R.string.row_help);
         p.addView(toggleRow(R.string.perf_label, getString(R.string.perf_help), prefs.getBoolean(PREF_PERF, false), true, PREF_PERF));
         p.addView(buttons(button(R.string.btn_copy_log, v -> copyDiagnosticLog()), button(R.string.btn_export_log, v -> exportDiagnosticLog())));
 
@@ -513,6 +628,22 @@ public class Launcher extends Activity {
         p.addView(note(getString(R.string.about, BuildConfig.VERSION_NAME, BuildConfig.LAZY_JIT ? "Lazy JIT" : "AOT")));
         p.addView(row(getString(R.string.licenses_title), getString(R.string.licenses_help), arrow(0), v -> show(PAGE_LICENSES)));
         return p;
+    }
+
+    /** A row that opens under itself what does not fit in its line. */
+    private View unfolds(int title, int help, String all) {
+        LinearLayout box = column();
+        TextView words = note(all);
+        words.setVisibility(View.GONE);
+        ImageView turn = arrow(90);
+        box.addView(row(getString(title), getString(help), turn, v -> {
+            boolean open = words.getVisibility() != View.VISIBLE;
+            words.setVisibility(open ? View.VISIBLE : View.GONE);
+            turn.setRotation(open ? 270 : 90);
+            if (open) pages.post(() -> words.requestRectangleOnScreen(new Rect(0, 0, words.getWidth(), words.getHeight())));
+        }));
+        box.addView(words);
+        return box;
     }
 
     /** What others wrote and is in the app, each with its license (assets/licenses.txt, made by tools/licenses.py). */
@@ -772,10 +903,9 @@ public class Launcher extends Activity {
         { R.string.own_hacker, R.string.own_hacker_help }, { R.string.own_grandmaster, R.string.own_grandmaster_help }, { R.string.own_chef, R.string.own_chef_help },
         { R.string.own_handyman, R.string.own_handyman_help }, { R.string.own_bomber, R.string.own_bomber_help } };
 
-    /** What espi0207 has made for the game: the new classes, that come in the app, and the game without its heaviest effects. */
+    /** What espi0207 has made for the game: the new classes, that come in the app. */
     private LinearLayout ownPage() {
         LinearLayout p = subPage(R.string.own_title);
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         p.addView(heading(R.string.own_classes));
         p.addView(note(getString(R.string.own_how)));
         for (int i = 0; i < OwnMods.ALL.length; i++) {
@@ -795,9 +925,6 @@ public class Launcher extends Activity {
             r.addView(pic, 0, lp);
             p.addView(r);
         }
-        p.addView(heading(R.string.own_speed));
-        p.addView(toggleRow(R.string.effects_label, getString(R.string.effects_help), prefs.getBoolean(PREF_EFFECTS, false), true, PREF_EFFECTS));
-        p.addView(toggleRow(R.string.weather_label, getString(R.string.weather_help), prefs.getBoolean(PREF_WEATHER, false), true, PREF_WEATHER));
         return p;
     }
 
@@ -867,7 +994,7 @@ public class Launcher extends Activity {
     private boolean looking;
     private final java.util.concurrent.ExecutorService web = java.util.concurrent.Executors.newFixedThreadPool(3);
 
-    @Override protected void onDestroy() { stopAsking(); web.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() { getSystemService(android.hardware.display.DisplayManager.class).unregisterDisplayListener(screens); stopAsking(); web.shutdownNow(); super.onDestroy(); }
 
     /** What there is on GameBanana for this game, each with its picture and its author. */
     private LinearLayout libraryPage() {
@@ -959,7 +1086,7 @@ public class Launcher extends Activity {
         back.setBackground(rowStates());
         back.setFocusable(true);
         back.setContentDescription(getString(R.string.back_from, getString(title)));
-        back.setOnClickListener(v -> show(title == R.string.lib_title || title == R.string.own_title ? PAGE_MODS : title == R.string.copies_title || title == R.string.licenses_title ? PAGE_MORE : PAGE_MAIN));
+        back.setOnClickListener(v -> show(above(page), true));
         back.addView(arrow(180));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.leftMargin = dp(8);
@@ -1266,7 +1393,7 @@ public class Launcher extends Activity {
         refreshInfo();
     }
 
-    /** What "More options" says about saves and game files. */
+    /** What the pages of the saves and of the app say about them. */
     private void refreshInfo() {
         if (saveStatus != null) saveStatus.setText(SaveManager.allSlotsSummary(this, userDir(this)));
         long cache = BuildConfig.LAZY_JIT ? jitCacheBytes() : 0;
@@ -1542,6 +1669,7 @@ public class Launcher extends Activity {
                 bar.setVisibility(View.GONE);
                 importBtn.setEnabled(true);
                 refresh();
+                if (page == PAGE_MAIN) show(PAGE_MAIN);                // now with the mods, and the language in its place
                 if (!r.ok || !GameImporter.installed(gameDir(this))) say(r.message, true);
                 else if (Prepare.needed(this)) prepare(false);
                 else say(r.message + getString(R.string.status_ready_suffix), false);
