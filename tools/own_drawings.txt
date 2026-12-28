@@ -107,7 +107,7 @@ Grandmaster GmFxDesvia_D 45 33
 Grandmaster GmFxDiagonal 47 0
 Grandmaster GmFxDiagonal_D 47 74
 Grandmaster GmFxEnfila 35 0
-Grandmaster GmFxEnfila_D 35 14
+Grandmaster GmFxEnfila_D 35 21
 Grandmaster GmFxEnroque 57 0
 Grandmaster GmFxEnroque_D 57 53
 Grandmaster GmFxEscudo 57 0
@@ -168,7 +168,6 @@ Grandmaster GmFxTurno 43 0
 Grandmaster GmFxTurno_D 43 22
 Grandmaster GmFxZugzwang 59 0
 Grandmaster GmFxZugzwang_D 59 46
-Grandmaster GmLanza 1 1
 Grandmaster GrandmasterPieza_body 1 0
 Grandmaster GrandmasterPieza_head 1 0
 Grandmaster GrandmasterPieza_leg 1 0
