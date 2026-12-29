@@ -82,4 +82,6 @@ const TX = {
   "Pantalla de arriba en combate": "Top screen in fights", "Completa": "Full", "Limpia": "Clean",
   "Ataques": "Attacks", "Ataque elegido": "Chosen attack", "Elige dónde en la pantalla de arriba": "Pick a target on the top screen", "Gatos animados": "Animated cats",
   "Habitaciones": "Rooms", "Nv. {0}": "Lv. {0}", "libre": "empty", "{0}, en la caja": "{0}, in the box",
+  // moving cats
+  "Gatos": "Cats", "Mapa": "Map", "Fuera": "Outside", "Dejarlo": "Never mind", "Ver ficha": "See cat", "Cambiar de habitación": "Change room", "Toca un gato y luego su nueva habitación, o arrástralo": "Tap a cat, then its new room, or drag it", "Toca el gato que quieres mover": "Tap the cat you want to move", "{0} ya está en: {1}": "{0} is now in: {1}", "Buena pareja: {0}": "Good match: {0}", "Familia: {0}": "Family: {0}", "No se ha movido": "Not moved", "El juego no deja llevar ahí a {0}": "The game does not let {0} go there", "{0} no está en casa ahora mismo": "{0} is not at home right now", "Ahora no se puede": "Not right now", "Mira que arriba se vea la casa, sin menús abiertos": "The house has to be on the top screen, with no menus open",
 };

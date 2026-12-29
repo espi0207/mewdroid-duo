@@ -41,6 +41,7 @@ android {
         getByName("debug") { isDebuggable = true }
         getByName("release") {
             isMinifyEnabled = false
+            isDebuggable = System.getenv("MEW_DEBUG") == "1"      // to look into the panel from a computer; never for a release
             signingConfig = signingConfigs.getByName(if (ks != null) "own" else "debug")
         }
     }

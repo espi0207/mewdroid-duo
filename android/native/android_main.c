@@ -12,6 +12,7 @@
 #include <android/log.h>
 #include <dirent.h>
 #include <jni.h>
+#include <math.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <sys/system_properties.h>
@@ -864,7 +865,9 @@ static int ev_nombre(char *out, int max)
  * juego para ponerle [img:retired] delante del nombre, 0x1401faf3c). Día actual: [0x1413dac30]+0x580. */
 #define DIRECTOR mew_build->campaign
 typedef struct { int64_t id; int st[7], mx, hp; uint8_t ab, nino, jub, ultra; } gato_real;
-typedef struct { uint64_t p; char hab[32]; int gatos, comodidad, n; struct { char k[24]; double v; } e[16]; } sala_real;
+typedef struct { uint64_t p; char hab[32]; int gatos, comodidad, n, an, al; double x, y; struct { char k[24]; double v; } e[16]; } sala_real;
+typedef struct { int64_t id; int sala; } gato_sala;     /* en qué habitación está ahora (la partida guardada lo dice con retraso) */
+static gato_sala g_ha[2][256]; static int g_nha[2];
 static pthread_mutex_t g_gr_mx = PTHREAD_MUTEX_INITIALIZER;
 static gato_real g_gr[2][512]; static sala_real g_sr[2][16];
 static int g_ngr, g_nsr, g_nfu[2], g_dia = -1; static uint64_t g_gr_ver; static int64_t g_fu[2][64];
@@ -880,9 +883,96 @@ static uint64_t llamar(CPU *c, uint64_t fn, uint64_t a, uint64_t b, uint64_t d, 
     dispatch(&c2, fn);
     return c2.rax;
 }
+/* ---- Cambiar a un gato de habitación ---------------------------------------------------------------
+ * Idea de MewDroid DS, de Maximiliano Cortés (https://github.com/MaximilianoCortes/mewdroid-DS, GPL-3.0-or-later): llamar a
+ * la función con la que el juego suelta a un gato (0x1402e88d0(sitio, gato)). Visto en el programa: primero pregunta al
+ * sitio si lo acepta (su método 31) y, si no, no toca nada; si sí, lo saca de donde estuviera (la caja incluida) y lo mete.
+ * Una habitación (0x1402eaac0) lo acepta si el punto (x, y − 0,5) del gato cae dentro de su suelo. Así que aquí se le pone
+ * en un punto del suelo, se le pregunta, y si ninguno vale vuelve a su sitio exacto.
+ * Como en la caja: la petición caduca, y el gato tiene que llevar un rato quieto en el mismo objeto. */
+static struct { int64_t id, res_id; char hab[32]; uint64_t ms; int res; } g_mov = { .id = -1, .res_id = -1 };   /* res: 0 nada · 1 movido · 2 el juego no lo deja · 3 no está · 4 pendiente · 5 ahora no */
+static pthread_mutex_t g_mov_mx = PTHREAD_MUTEX_INITIALIZER;
+static void mov_fin(int64_t id, int res)
+{
+    pthread_mutex_lock(&g_mov_mx);
+    if (g_mov.id == id) { g_mov.id = -1; g_mov.res = res; }     /* si entretanto se ha pedido otro, ese manda */
+    pthread_mutex_unlock(&g_mov_mx);
+}
+static uint64_t gato_de_casa(uint64_t mundo, int64_t id)
+{
+    int k; uint64_t d = lista_de(mundo, T_HOUSECAT, &k);
+    for (int q = 0; q < k; q++) {
+        uint64_t h = rd_q(d + 8 * (uint64_t)q); uint8_t vivo = 0; int64_t num = 0;
+        if (h && vol_read(h + 0x88, &vivo, 1) && vivo && vol_read(h + 0x80, &num, 8) && num == id) return h;
+    }
+    return 0;
+}
+static uint64_t sala_de(uint64_t mundo, const char *hab)
+{
+    int k; uint64_t d = lista_de(mundo, T_FURNITUREGRID, &k);
+    for (int q = 0; q < k; q++) {
+        uint64_t h = rd_q(d + 8 * (uint64_t)q); char nom[32] = "";
+        if (h && rd_q(h) == mew_build->grid_vt && rd_str(h + 0x40, nom, sizeof nom) && !strcmp(nom, hab)) return h;
+    }
+    return 0;
+}
+static void mover_sirve(CPU *c)
+{
+    static uint64_t tick, antes; static int quieto;
+    char hab[32];
+    pthread_mutex_lock(&g_mov_mx);
+    int64_t id = g_mov.id; uint64_t ms = g_mov.ms; memcpy(hab, g_mov.hab, sizeof hab);
+    pthread_mutex_unlock(&g_mov_mx);
+    if (id < 0) { quieto = 0; antes = 0; return; }
+    if (vol_now_ms() - ms > 2500) { mov_fin(id, 5); w64_log("[sala] gato %lld: ahora no se puede", (long long)id); return; }
+    uint64_t t = g_hc_tick; int anda = t != tick; tick = t;
+    if (g_saliendo || !mew_build || !asa_viva(&g_casa)) { quieto = 0; return; }
+    if (!anda) return;                                          /* la casa está parada: pausa o cambio de pantalla */
+    /* el que lleva y suelta gatos (glaiel::HouseCatClickManager, +0x38 el que está en el dedo): sin él, o con uno cogido, se espera.
+     * Un vagabundo que sigue fuera tampoco tiene sitio (+0xe8 = 0), así que por ahí no se distinguen. */
+    uint64_t arr = unico(g_casa.p, mew_build->drag, mew_build->drag_vt);
+    if (!arr || rd_q(arr + 0x38)) { quieto = 0; return; }
+    uint64_t mundo = mundo_de(g_casa.p), gato = gato_de_casa(mundo, id), sala = sala_de(mundo, hab);
+    if (gato != antes) { antes = gato; quieto = 0; }
+    if (++quieto < ASENTADO) return;
+    if (!gato || !sala) { mov_fin(id, 3); w64_log("[sala] gato %lld -> %s: %s", (long long)id, hab, gato ? "no existe esa habitación" : "no está en casa"); return; }
+    uint64_t desde = rd_q(gato + 0xe8);
+    if (desde == sala) { mov_fin(id, 1); return; }
+    uint64_t tg = rd_q(gato + 0x40), ts = rd_q(sala + 0x38), acepta = rd_q(mew_build->grid_vt + 0xf8);
+    double x0, y0, sx, sy; int an = 0, al = 0, ok = 0;
+    if (!tg || !ts || !acepta || !vol_read(tg + 0x80, &x0, 8) || !vol_read(tg + 0x88, &y0, 8) || !vol_read(ts + 0x80, &sx, 8) || !vol_read(ts + 0x88, &sy, 8)
+        || !rd_i(sala + 0xf0, &an) || !rd_i(sala + 0xf4, &al) || !isfinite(sx) || !isfinite(sy) || an < 1 || an > 200 || al < 1 || al > 200) {
+        mov_fin(id, 2); w64_log("[sala] gato %lld -> %s: no entiendo la habitación (%d x %d)", (long long)id, hab, an, al); return;
+    }
+    volatile double *px = (volatile double *)(uintptr_t)(tg + 0x80), *py = (volatile double *)(uintptr_t)(tg + 0x88);
+    static const double fx[] = { .5, .35, .65, .25, .75 }, fy[] = { 1.8, 1.0, 2.6, .6 };
+    int p = (int)((uint64_t)id % 5);                            /* que no caigan todos en el mismo punto */
+    for (int j = 0; j < 4 && !ok; j++) for (int i = 0; i < 5 && !ok; i++) {
+        *px = sx + an * fx[(i + p) % 5]; *py = sy + (fy[j] < al ? fy[j] : al * .5);
+        ok = (llamar(c, acepta, sala, gato, 0, 0) & 0xff) != 0;
+    }
+    if (ok) { llamar(c, mew_build->place_cat, sala, gato, 0, 0); ok = rd_q(gato + 0xe8) == sala; }
+    if (!ok) { *px = x0; *py = y0; }
+    mov_fin(id, ok ? 1 : 2);
+    w64_log("[sala] gato %lld -> %s: %s (%.1f, %.1f) -> (%.1f, %.1f)", (long long)id, hab, ok ? "movido" : "el juego no lo deja", x0, y0, *px, *py);
+}
+JNIEXPORT void JNICALL Java_ch_plum_mewgenics_MewPanel_nativeMover(JNIEnv *e, jclass cl, jlong id, jstring jhab)
+{
+    (void)cl;
+    const char *h = jhab ? (*e)->GetStringUTFChars(e, jhab, NULL) : NULL;
+    if (!h) return;
+    if (id > 0 && *h && strlen(h) < sizeof g_mov.hab) {
+        pthread_mutex_lock(&g_mov_mx);
+        snprintf(g_mov.hab, sizeof g_mov.hab, "%s", h); g_mov.id = g_mov.res_id = id; g_mov.res = 4; g_mov.ms = vol_now_ms();
+        pthread_mutex_unlock(&g_mov_mx);
+    }
+    (*e)->ReleaseStringUTFChars(e, jhab, h);
+}
+
 void mew_frame_hook(CPU *c)
 {
     static int cur, n, ns; static uint64_t espera;
+    mover_sirve(c);
     uint64_t ya = vol_now_ms();
     if (g_saliendo || ya - g_gr_pide > 1500) { cur = n = 0; espera = 0; return; }
     if (ya < espera || !mew_build) return;
@@ -926,11 +1016,13 @@ void mew_frame_hook(CPU *c)
                 if (rd_str(e, s->e[s->n].k, sizeof s->e[0].k) && vol_read(e + 0x20, &s->e[s->n].v, 8)) s->n++;
             llamar(c, mew_build->comfort, h, 0, 0, 0);
             rd_str(h + 0x40, s->hab, sizeof s->hab);           /* «Attic», «Floor1_Large»… */
+            { uint64_t ts = rd_q(h + 0x38); rd_i(h + 0xf0, &s->an); rd_i(h + 0xf4, &s->al); if (ts) { vol_read(ts + 0x80, &s->x, 8); vol_read(ts + 0x88, &s->y, 8); } }
+            if (!isfinite(s->x) || !isfinite(s->y)) s->x = s->y = 0;
             double co = 0; vol_read(h + 0x120, &co, 8); rd_i(h + 0x6c, &s->gatos);
             co = co * 10 - 10; s->comodidad = (int)(co < 0 ? co - .5 : co + .5);
         }
     }
-    g_nfu[1] = 0;
+    g_nfu[1] = 0; g_nha[1] = 0;
     if (asa_viva(&g_casa)) {
         int k; uint64_t d = lista_de(mundo_de(g_casa.p), T_HOUSECAT, &k);
         for (int q = 0; q < k && g_nfu[1] < 64; q++) {
@@ -938,27 +1030,33 @@ void mew_frame_hook(CPU *c)
             if (!h || !vol_read(h + 0x88, &vivo, 1) || !vivo || !vol_read(h + 0x80, &num, 8)) continue;
             uint64_t donde = rd_q(h + 0xe8), vt = donde ? rd_q(donde) : 0, f = vt ? rd_q(vt + 0x18) : 0;
             int dentro = 0;
+            for (int i = 0; donde && i < ns; i++) if (g_sr[1][i].p == donde && g_nha[1] < 256) { g_ha[1][g_nha[1]++] = (gato_sala){ num, i }; break; }
             if (f) {
                 uint64_t s = llamar(c, f, donde, 0, 0, 0) & 0x00FFFFFFFFFFFFFFull; int64_t cu = 0;
                 if (s && vol_read(s + 0x40, &cu, 8) && cu > 0 && cu <= 64)
                     for (int64_t i = 0; i < cu && !dentro; i++) { int ti = 0; dentro = rd_i(s + 4 * (uint64_t)i, &ti) && ti == T_FURNITUREGRID; }
             }
-            if (!dentro) g_fu[1][g_nfu[1]++] = num;
+            if (!dentro) {
+                static uint64_t dicho = 1; if (donde != dicho && donde != g_box_ptr) { dicho = donde; w64_log("[sala] fuera de casa: %s", donde ? rtti(donde) : "sin sitio"); }
+                g_fu[1][g_nfu[1]++] = num;
+            }
         }
     }
     int dia = -1; rd_i(dir.p + 0x580, &dia);
     pthread_mutex_lock(&g_gr_mx);
     if (n != g_ngr || ns != g_nsr || dia != g_dia || g_nfu[1] != g_nfu[0] || memcmp(g_fu[0], g_fu[1], sizeof(int64_t) * (size_t)g_nfu[1])
+        || g_nha[1] != g_nha[0] || memcmp(g_ha[0], g_ha[1], sizeof(gato_sala) * (size_t)g_nha[1])
         || memcmp(g_gr[0], g_gr[1], sizeof(gato_real) * (size_t)n) || memcmp(g_sr[0], g_sr[1], sizeof(sala_real) * (size_t)ns)) {
         memcpy(g_gr[0], g_gr[1], sizeof(gato_real) * (size_t)n); memcpy(g_sr[0], g_sr[1], sizeof(sala_real) * (size_t)ns);
         memcpy(g_fu[0], g_fu[1], sizeof(int64_t) * (size_t)g_nfu[1]); g_nfu[0] = g_nfu[1];
+        memcpy(g_ha[0], g_ha[1], sizeof(gato_sala) * (size_t)g_nha[1]); g_nha[0] = g_nha[1];
         g_ngr = n; g_nsr = ns; g_dia = dia; g_gr_ver++;
         w64_log("[panel] números del juego: %d gatos, %d habitaciones, día %d, %d fuera de casa", n, ns, dia, g_nfu[0]);
     }
     pthread_mutex_unlock(&g_gr_mx);
-    memset(g_gr[1], 0, sizeof g_gr[1]); cur = n = 0; espera = ya + 1000;
+    memset(g_gr[1], 0, sizeof g_gr[1]); memset(g_ha[1], 0, sizeof g_ha[1]); cur = n = 0; espera = ya + 1000;
 }
-/* {"dia":N,"g":{"id":[fue,des,con,int,vel,car,sue,vida máx,vida,caído,gatito,jubilado,jubiladísimo]},"f":[vagabundos fuera de casa],"s":[{"hab","n":gatos,"c":comodidad,"e":{efecto:valor}}]};
+/* {"dia":N,"g":{"id":[fue,des,con,int,vel,car,sue,vida máx,vida,caído,gatito,jubilado,jubiladísimo]},"f":[vagabundos fuera de casa],"h":{"id":su habitación, por orden en «s»},"s":[{"hab","n":gatos,"c":comodidad,"z":[x, y, ancho, alto],"e":{efecto:valor}}]};
  * null si no ha cambiado desde la versión que ya tiene el panel */
 JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_MewPanel_nativeGatos(JNIEnv *e, jclass c, jboolean todo)
 {
@@ -976,10 +1074,12 @@ JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_MewPanel_nativeGatos(JNIEnv *e,
         }
         jb(&b, "},\"f\":[");
         for (int i = 0; i < g_nfu[0]; i++) jb(&b, "%s%lld", i ? "," : "", (long long)g_fu[0][i]);
-        jb(&b, "],\"s\":[");
+        jb(&b, "],\"h\":{");
+        for (int i = 0; i < g_nha[0]; i++) jb(&b, "%s\"%lld\":%d", i ? "," : "", (long long)g_ha[0][i].id, g_ha[0][i].sala);
+        jb(&b, "},\"s\":[");
         for (int i = 0; i < g_nsr; i++) {
             const sala_real *s = &g_sr[0][i];
-            jb(&b, "%s{\"hab\":\"%s\",\"n\":%d,\"c\":%d,\"e\":{", i ? "," : "", s->hab, s->gatos, s->comodidad);
+            jb(&b, "%s{\"hab\":\"%s\",\"n\":%d,\"c\":%d,\"z\":[%g,%g,%d,%d],\"e\":{", i ? "," : "", s->hab, s->gatos, s->comodidad, s->x, s->y, s->an, s->al);
             for (int q = 0; q < s->n; q++) jb(&b, "%s\"%s\":%g", q ? "," : "", s->e[q].k, s->e[q].v);
             jb(&b, "}}");
         }
@@ -1016,7 +1116,7 @@ JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_MewPanel_nativeCajaEstado(JNIEn
     if (g_ev_obj && !asa_viva(&g_evento)) { g_ev_obj = 0; w64_log("[evento] su objeto ya no existe"); }
     if (g_caja_id >= 0 && caja_caducada()) { g_caja_res_id = g_caja_id; g_caja_id = -1; g_caja_res = 5; }   /* nadie la ha atendido */
     if (casa) g_ev_obj = 0;   /* el último evento de la aventura anterior ya no cuenta */
-    char out[384], ev[96] = "";
+    char out[512], ev[96] = "";
     int n = snprintf(out, sizeof out, "{\"casa\":%s,\"hay\":%s,\"pausa\":%s,\"menu\":%llu,\"res\":%d,\"op\":%d,\"id\":%lld,", casa ? "true" : "false", hay_caja() ? "true" : "false", pausa ? "true" : "false", (unsigned long long)g_titulo_n, g_caja_res, g_caja_op, (long long)g_caja_res_id);
     if (g_ev_n && ev_nombre(ev, sizeof ev)) {
         n += snprintf(out + n, sizeof out - n, "\"ev\":\"%s\",\"evn\":%llu,", ev, (unsigned long long)g_ev_n);
@@ -1025,6 +1125,10 @@ JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_MewPanel_nativeCajaEstado(JNIEn
         int k = 0;
         if (rd_i(g_ev_obj + 0xd78, &k) && k > 0 && k < 1000000) n += snprintf(out + n, sizeof out - n, "\"evk\":%d,", k);
     }
+    pthread_mutex_lock(&g_mov_mx);
+    if (g_mov.id >= 0 && vol_now_ms() - g_mov.ms > 3000) { g_mov.id = -1; g_mov.res = 5; }   /* sin fotogramas nadie la atiende */
+    if (g_mov.res) n += snprintf(out + n, sizeof out - n, "\"mov\":{\"id\":%lld,\"res\":%d},", (long long)g_mov.res_id, g_mov.res);
+    pthread_mutex_unlock(&g_mov_mx);
     n += snprintf(out + n, sizeof out - n, "\"caja\":");
     uint64_t b = g_box_ptr, huecos = 0;
     if (b && g_box_visto + 30 >= g_box_frame && (huecos = rd_q(b + 0x100))) {

@@ -382,6 +382,28 @@ canvas.gato.ya { opacity: 1; }
 .sts .top { color: var(--oro); } .sts .les { color: #e0716f; } .balda .sts .marca { box-shadow: 0 4px 0 currentColor; }
 .balda .tag { position: absolute; left: 10px; top: 10px; } .tag { font-size: 24px; line-height: 1; padding: 6px 12px 8px; background: #000; color: #fff; } .tag.caja { background: var(--oro); color: #000; }
 .balda.gastado canvas.ya { opacity: .55; } .balda:active .nm { transform: translateY(3px); }
+/* el plano de la casa, en corte: tejado, plantas y sótano bajo tierra */
+.equipo.casa.mapa { background: #6f7f7c; }
+.fondo-casa { position: absolute; inset: 0; width: 100%; height: 100%; } .fondo-casa .tierra { fill: #2b2422; } .fondo-casa .hierba { stroke: #000; stroke-width: 14; } .fondo-casa .tejado { fill: #4d3433; stroke: #000; stroke-width: 16; stroke-linejoin: round; }
+.cuarto { position: absolute; border: 7px solid #000; margin: -3px; color: #fff; overflow: hidden; background: linear-gradient(#0000 calc(100% - 26px), #00000073 0), repeating-linear-gradient(90deg, #ffffff0d 0 26px, #0000 26px 52px), var(--pared); --pared: #6b5148; }
+.cuarto.p1 { --pared: #56604f; } .cuarto.p2 { --pared: #6a4a52; } .cuarto.p3 { --pared: #4b5a68; } .cuarto.p4 { --pared: #6a5f44; } .cuarto.sotano { --pared: #45413f; }
+.cuarto.techo { border: 0; background: none; overflow: visible; }
+.rotulo { position: absolute; left: 8px; top: 7px; z-index: 2; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px 3px; background: var(--papel); color: #000; font-size: 30px; line-height: 1; white-space: nowrap; clip-path: polygon(1% 5%, 100% 0, 99% 95%, 0 100%); }
+.rotulo i { font-style: normal; font-size: 26px; color: var(--lapiz); }
+.nums { position: absolute; right: 8px; top: 7px; z-index: 1; display: flex; gap: 4px 14px; font-size: 28px; line-height: 1; } .nums.dos { top: 56px; display: grid; grid-template-columns: auto auto; gap: 0 12px; font-size: 25px; } .nums.dos img { width: 27px; height: 27px; } .nums em { font-style: normal; display: flex; align-items: center; gap: 4px; height: 46px; } .nums img { width: 32px; height: 32px; object-fit: contain; } .nums .baja { color: #ff9f98; }
+.nums.dos em { height: 32px; }
+.techo .rotulo { left: 0; top: 0; } .techo .nums { left: 0; right: auto; top: 50px; } .techo .gs { left: 19%; right: 19%; }
+.atrae { position: absolute; right: 20px; height: 62px; padding: 0 14px 3px; display: flex; align-items: center; gap: 8px; font-size: 34px; background: var(--papel); color: #000; clip-path: polygon(2% 4%, 99% 0, 100% 95%, 0 100%); } .atrae .ci { width: 40px; height: 40px; filter: brightness(0); } .atrae i { font-style: normal; font-size: 28px; color: var(--lapiz); }
+.vistas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .vistas .cartel { transform: none; font-size: 38px; padding: 0 8px 6px; opacity: .55; } .vistas .cartel[aria-pressed=true] { opacity: 1; box-shadow: 0 7px 0 -1px var(--oro); }
+.cajon.elegido::after { content: ""; position: absolute; left: 50%; top: -4px; margin-left: -15px; border: 15px solid transparent; border-top: 20px solid var(--oro); border-bottom: 0; }
+.gs { position: absolute; left: 10px; right: 10px; bottom: 6px; } .vecino { position: absolute; bottom: 0; padding: 0; border: 0; background: none; touch-action: none; } .vecino canvas { display: block; } .vecino.elegido { z-index: 1; } .vecino.cogido canvas { visibility: hidden; }
+.vecino.elegido::after { content: ""; position: absolute; left: 50%; top: -6px; margin-left: -15px; border: 15px solid transparent; border-top: 20px solid var(--oro); border-bottom: 0; }
+.nota-s { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 2; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto; padding: 5px 14px 8px; font-size: 28px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #000; color: #fff; } .nota-s.mal { background: #8f2726; } .nota-s.ideal { background: var(--oro); color: #000; }
+.cuarto.diana { cursor: pointer; } .cuarto.diana:not(.techo) { box-shadow: inset 0 0 0 5px var(--papel); } .cuarto.diana:active { filter: brightness(1.2); } .cuarto.aqui { filter: brightness(.72); }
+.patio { position: absolute; left: 890px; width: 340px; height: 214px; } .patio .rotulo { top: 0; }
+.barra-m { position: absolute; left: 0; right: 0; bottom: 0; height: 104px; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #000; color: #fff; } .barra-m p { font-size: 34px; line-height: 1.12; text-align: center; width: 100%; text-wrap: balance; }
+.bq { flex: 1; min-width: 0; } .bq b { display: block; font-size: 38px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bq .pmx { justify-content: flex-start; gap: 16px; margin-top: 2px; } .bq .pmx span { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 28px; } .bq .pmx img { width: 28px; height: 28px; filter: brightness(0) invert(1); } .barra-m .cartel { flex: none; padding: 0 30px 6px; font-size: 34px; transform: none; }
+button.pareja { width: 100%; text-align: left; color: inherit; } .pareja small { font-size: 26px; color: var(--lapiz); }
 .arrastre { position: absolute; left: 0; top: 0; z-index: 9; pointer-events: none; }
 .balda.cogido canvas { visibility: hidden; }
 

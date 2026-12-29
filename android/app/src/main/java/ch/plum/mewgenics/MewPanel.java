@@ -40,6 +40,7 @@ final class MewPanel extends Presentation {
     static native byte[] nativePollLog();
     static native String nativeLive();
     static native void nativeCaja(long id);
+    static native void nativeMover(long id, String room);
     static native void nativeLimpia(boolean on);
     static native String nativeCajaEstado();
     static native String nativeGatos(boolean todo);
@@ -146,6 +147,7 @@ final class MewPanel extends Presentation {
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        if ((act.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);   // only in a test build
         s.setDomStorageEnabled(true);          // ajustes del panel (localStorage)
         s.setAllowFileAccess(true);            // dibujos y letra del paquete
         s.setAllowContentAccess(false);
@@ -262,6 +264,11 @@ final class MewPanel extends Presentation {
         /** Mete en la caja de aventura al gato con esta clave (la de la tabla cats de la partida); con «-clave», lo saca. */
         @JavascriptInterface public void caja(String id) {
             try { nativeCaja(Long.parseLong(id)); } catch (Throwable t) { Log.w("Mewgenics", "panel caja: " + t); }
+        }
+
+        /** Cambia a un gato de habitación, con el nombre que le da el juego («Attic»…). La respuesta llega en mew.caja, en «mov». */
+        @JavascriptInterface public void mover(String id, String room) {
+            try { nativeMover(Long.parseLong(id), room); } catch (Throwable t) { Log.w("Mewgenics", "panel mover: " + t); }
         }
 
         /** ¿Quitar de arriba, en combate, lo que ya enseña el panel? */

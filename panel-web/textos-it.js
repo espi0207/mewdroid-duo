@@ -214,4 +214,6 @@ const TX = {
   "Nv. {0}": "Liv. {0}",
   "libre": "libera",
   "{0}, en la caja": "{0}, nella scatola",
+  // moving cats
+  "Gatos": "Gatti", "Mapa": "Mappa", "Fuera": "Fuori", "Dejarlo": "Lascia stare", "Ver ficha": "Vedi scheda", "Cambiar de habitación": "Cambia stanza", "Toca un gato y luego su nueva habitación, o arrástralo": "Tocca un gatto e poi la sua nuova stanza, oppure trascinalo", "Toca el gato que quieres mover": "Tocca il gatto da spostare", "{0} ya está en: {1}": "{0} ora è qui: {1}", "Buena pareja: {0}": "Buona coppia: {0}", "Familia: {0}": "Famiglia: {0}", "No se ha movido": "Non spostato", "El juego no deja llevar ahí a {0}": "Il gioco non lascia andare lì {0}", "{0} no está en casa ahora mismo": "{0} non è in casa in questo momento", "Ahora no se puede": "Ora non si può", "Mira que arriba se vea la casa, sin menús abiertos": "In alto si deve vedere la casa, senza menu aperti",
 };

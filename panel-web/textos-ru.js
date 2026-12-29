@@ -214,4 +214,6 @@ const TX = {
   "Nv. {0}": "Ур. {0}",
   "libre": "свободно",
   "{0}, en la caja": "{0}, в коробке",
+  // moving cats
+  "Gatos": "Коты", "Mapa": "Карта", "Fuera": "Снаружи", "Dejarlo": "Оставить", "Ver ficha": "О коте", "Cambiar de habitación": "Сменить комнату", "Toca un gato y luego su nueva habitación, o arrástralo": "Нажми на кота, затем на новую комнату, или перетащи его", "Toca el gato que quieres mover": "Нажми на кота, которого нужно переселить", "{0} ya está en: {1}": "{0} теперь здесь: {1}", "Buena pareja: {0}": "Хорошая пара: {0}", "Familia: {0}": "Родня: {0}", "No se ha movido": "Не получилось", "El juego no deja llevar ahí a {0}": "Игра не пускает туда: {0}", "{0} no está en casa ahora mismo": "{0} сейчас не дома", "Ahora no se puede": "Сейчас нельзя", "Mira que arriba se vea la casa, sin menús abiertos": "Наверху должен быть виден дом, без открытых меню",
 };
