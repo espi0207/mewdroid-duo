@@ -15,6 +15,13 @@ option) any later version** (see [`LICENSE`](LICENSE)). It comes without any war
 
 You can still take those parts under the MIT license, from the versions that had it: [`LICENSE-MIT.txt`](LICENSE-MIT.txt).
 
+## What comes from MewDroid DS
+
+[MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS), Copyright (C) 2026 **Maximiliano Cortés** and contributors, is a version of
+MewDroid Duo under the same license, GPL 3 or later. From it come, rewritten for this app: moving cats between rooms from the second screen
+(calling the game's own function, in `android/native/android_main.c`), filtering by several mutations and by room and what each mutation does
+(`panel-web/panel.js`), and the D-pad shortcuts (`DPad.java`).
+
 ## The Steam client is under version 3 only
 
 `android/native/steam/cm/` and the files that go with it come from **erofey88**'s isaac-repentance-plus-native-aarch64 v1.2, under the GNU GPL 3.0,

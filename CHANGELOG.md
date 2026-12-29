@@ -1,6 +1,15 @@
 # Changelog
 
-## MewDroid Duo 0.7.1
+## MewDroid Duo 0.8.0
+- **Move cats between rooms from the second screen.** In the house, *Map* shows your rooms as they are, with who is in each one. Touch a cat and then its new room, or drag it. Before you let go, each room says what would change: its comfort, a good pair, or family.
+  - It is the game itself that places the cat, as when you drag it with the mouse. The game writes the house to the save when you end the day, as always.
+- **More filters for your cats**: several at once, also by room and by mutation. *Show N cats* is always in sight.
+- **Mutations say what they do**, in the cat's page, with the game's own words and numbers.
+- **D-pad shortcuts in fights**, in *Controls*. Each direction can be what you want: move, basic attack, an ability, an item, end the turn, the tactical view or the speed. Only on your turn: in menus, on the pause and on the enemies' turn it works as always. Off until you choose one.
+- **Your Steam achievements**, in *Steam* and on the second screen: how many you have, when you got each one, and the ones you are missing. The secret ones stay covered until you touch them. When you get one while playing, a small notice says it.
+- **Your saves in Steam Cloud**, in *Steam*: you see what is on Steam and what is on this device, and choose which one to bring or to send. Nothing moves by itself, and what gets replaced is kept first. A save with things from mods cannot be sent: the game on the PC could not open it.
+- Moving cats, the filters by mutation and room, and the D-pad shortcuts come from MewDroid DS, Maximiliano Cortés's version of this app. Thank you!
+- **Fixed: after choosing a file, the lower edge of some buttons was cut**, on phones. And the dates of the copies are in the language of the app, not in the device's.
 - **The start menu, put in order.** One row for each thing, each with how it is now: *Saves*, *Mods*, *Picture and performance*, *Controls*, *Second screen* (only where there is one), *Steam*, *App* and *Help*. *More options* is gone, nothing is in two places, and going back leaves each page as it was. *Esc* on a keyboard goes back too.
   - Your settings keep their values: only their place changes. *Light effects* and *Light weather* are in *Picture and performance*, no longer also in *Mods by espi0207*.
 - **Tap twice to act**, in *Controls* (issue #15, thanks to LocalWeirdo). In fights, the first tap on a tile only shows what would happen, and a second quick tap on the same tile does it. Another tile, or more than half a second, and it starts again. Off unless you choose it.

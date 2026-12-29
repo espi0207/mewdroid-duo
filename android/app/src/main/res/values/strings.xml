@@ -16,7 +16,7 @@
     <string name="shortcut_options_long">MewDroid Duo options</string>
     <string name="hdr_game_data">Game files</string>
     <string name="hdr_about">About</string>
-    <string name="about">MewDroid Duo %1$s (%2$s). Based on mewgenics-android by zwaetschge (MIT). © 2026 espi0207 and contributors, free software under the GNU GPL 3 or later, without any warranty: github.com/espi0207/mewdroid-duo. Typeface: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics is © Glaiel Games / Edmund McMillen and Tyler Glaiel. This project is not affiliated with them and includes no game files: you need your own copy.</string>
+    <string name="about">MewDroid Duo %1$s (%2$s). Based on mewgenics-android by zwaetschge (MIT). With parts of MewDroid DS by Maximiliano Cortés (GNU GPL 3 or later). © 2026 espi0207 and contributors, free software under the GNU GPL 3 or later, without any warranty: github.com/espi0207/mewdroid-duo. Typeface: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics is © Glaiel Games / Edmund McMillen and Tyler Glaiel. This project is not affiliated with them and includes no game files: you need your own copy.</string>
 
     <string name="hdr_render_res">Picture size</string>
     <string name="res_min">Smallest</string>
@@ -225,7 +225,7 @@
     <string name="mod_zip_bad">Not added: that file is not a mod for this game (it would have folders such as data, levels or textures).</string>
     <string name="lib_other_kind">It comes in a kind of file that cannot be opened here (RAR or 7z). You can download it from its page, pack it again as a ZIP and add that.</string>
     <string name="row_steam">Steam</string>
-    <string name="row_steam_help">Your achievements, on your account</string>
+    <string name="row_steam_help">Your achievements and your saves</string>
     <string name="row_steam_in">Your achievements go to your account</string>
     <string name="badges">Achievements</string>
     <string name="badges_help">Those you have and those left</string>
@@ -269,7 +269,7 @@
     <string name="copy_cloud">before bringing Steam\'s</string>
     <string name="copy_in_cloud">the one on Steam</string>
     <string name="steam_what">Sign in only if this Steam account has the game: the achievements it gives you here will reach the account.</string>
-    <string name="steam_without">You do not need this to play. Without it, the game’s folder is enough and everything works the same; only the achievements stay off Steam.</string>
+    <string name="steam_without">You do not need this to play. Without it, the game’s folder is enough and everything works the same; you only miss the achievements on Steam and the saves in its cloud.</string>
     <string name="steam_no_game">This Steam account does not have the game, so it has been signed out and nothing has been kept. You can play just the same.</string>
     <string name="steam_safe">You do not type your password: you approve it in the Steam app on your phone. The key it gives is kept encrypted on this device and only ever sent to Steam. You can take it away in Steam whenever you like.</string>
     <string name="steam_enter">Sign in with Steam</string>

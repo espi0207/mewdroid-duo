@@ -170,7 +170,9 @@ Ablauf auf Geräten stehen in [`AGENTS.md`](AGENTS.md).
 
 Ab 0.5.2 ist MewDroid Duo freie Software unter der [GNU GPL, Version 3 oder später](LICENSE). Eigene Versionen sind erlaubt: Quellcode
 unter derselben Lizenz veröffentlichen, die Namensnennung behalten und einen eigenen Namen, ein eigenes Symbol und eine eigene
-App-ID verwenden. Der ursprüngliche Port von zwaetschge und alles bis 0.5.1 bleiben unter der [MIT-Lizenz](LICENSE-MIT.txt).
+App-ID verwenden. Der ursprüngliche Port von zwaetschge und alles bis 0.5.1 bleiben unter der [MIT-Lizenz](LICENSE-MIT.txt). Katzen vom zweiten Bildschirm
+aus umziehen, die Filter nach Mutation und Zimmer und die Kürzel auf dem Steuerkreuz kommen aus
+[MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS), Maximiliano Cortés' Version dieser App, unter derselben Lizenz.
 Einzelheiten: [`NOTICE.md`](NOTICE.md).
 
 Fremdkomponenten und ihre Lizenzen: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Das Spiel, sein Code und seine

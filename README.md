@@ -238,5 +238,8 @@ From 0.5.2 on, MewDroid Duo is free software under the [GNU GPL, version 3 or la
 its source code under the same license, keep the credits, and give it its own name, icon and app id. The original port by
 zwaetschge and everything up to 0.5.1 stay under the [MIT license](LICENSE-MIT.txt). Details: [`NOTICE.md`](NOTICE.md).
 
+Moving cats from the second screen, the filters by mutation and room, and the D-pad shortcuts come from
+[MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS), Maximiliano Cortés's version of this app, under the same license.
+
 Third-party components and their licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The game, its code and its data
 are not covered and remain the property of their owners.
