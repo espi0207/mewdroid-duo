@@ -19,6 +19,8 @@ import android.view.View;
 
 public class SDLControllerManager
 {
+    /** MewDroid Duo: this axis of the D-pad has just been used as a shortcut (DPad.java), so the game does not get it. */
+    public static volatile boolean hatOffX, hatOffY;
 
     public static native int nativeSetupJNI();
 
@@ -312,8 +314,8 @@ class SDLJoystickHandler_API16 extends SDLJoystickHandler {
                     SDLControllerManager.onNativeJoy(joystick.device_id, i, value);
                 }
                 for (int i = 0; i < joystick.hats.size() / 2; i++) {
-                    int hatX = Math.round(event.getAxisValue(joystick.hats.get(2 * i).getAxis(), actionPointerIndex));
-                    int hatY = Math.round(event.getAxisValue(joystick.hats.get(2 * i + 1).getAxis(), actionPointerIndex));
+                    int hatX = SDLControllerManager.hatOffX ? 0 : Math.round(event.getAxisValue(joystick.hats.get(2 * i).getAxis(), actionPointerIndex));
+                    int hatY = SDLControllerManager.hatOffY ? 0 : Math.round(event.getAxisValue(joystick.hats.get(2 * i + 1).getAxis(), actionPointerIndex));
                     SDLControllerManager.onNativeHat(joystick.device_id, i, hatX, hatY);
                 }
             }

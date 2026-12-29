@@ -1104,7 +1104,18 @@ JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_MewPanel_nativePartida(JNIEnv *
 static volatile uint64_t g_titulo_n, g_pausa_tick;
 void mew_salir_hook(void) { g_saliendo = 1; g_titulo_n++; g_ev_obj = 0; w64_log("[título] saliendo al menú"); }
 void mew_titulo_hook(void) { g_saliendo = 0; g_titulo_n++; g_ev_obj = 0; w64_log("[título] abierto (%llu)", (unsigned long long)g_titulo_n); }
-void mew_pausa_hook(void) { g_pausa_tick++; }
+static volatile uint64_t g_pausa_ms;
+void mew_pausa_hook(void) { g_pausa_tick++; g_pausa_ms = vol_now_ms(); }
+/* Para los atajos de la cruceta (DPad.java): hay combate, le toca a un gato del jugador, el juego aceptaría «Terminar turno» (así apaga
+ * también lo demás: el turno de otros, el tutorial, el final) y no está abierto el menú de pausa. Solo lee. */
+JNIEXPORT jboolean JNICALL Java_ch_plum_mewgenics_MewActivity_nativeMyTurn(JNIEnv *e, jclass c)
+{
+    (void)e; (void)c;
+    if (!mew_build || g_saliendo || vol_now_ms() - g_pausa_ms < 150 || !asa_viva(&g_uni) || !is_char(g_uni.p)) return 0;
+    uint64_t u = g_uni.p, nv = unico(u, T_LEVEL, mew_build->level_vt), m = nv ? unico(u, T_COMBATMENU, mew_build->menu_vt) : 0;
+    uint8_t off = 1, fin[3] = { 1, 1, 1 };
+    return m && !hostil(u) && vol_read(m + 0x143, &off, 1) && !off && vol_read(nv + mew_build->result, fin, 3) && !fin[0] && !fin[2];
+}
 
 /* {"casa":bool,"menu":veces que se ha abierto el título,"res":N,"id":ID,"caja":[ids de los gatos que hay en la caja] | null si no hay caja a la vista} */
 JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_MewPanel_nativeCajaEstado(JNIEnv *e, jclass c)

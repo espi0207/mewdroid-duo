@@ -56,6 +56,11 @@
     <string name="touch_help">R es el clic derecho y M, el central</string>
     <string name="twice_label">Dos toques para actuar</string>
     <string name="twice_help">En combate, el primero enseña lo que pasaría y otro rápido en la misma casilla lo hace</string>
+    <string name="dpad_label">Cruceta en combate</string>
+    <string name="dpad_help">Elige qué hace cada dirección en tu turno</string>
+    <string name="dpad_more">Solo en el turno de tus gatos. En los menús, y donde la dejes como en el juego, la cruceta va como siempre.</string>
+    <string-array name="dpad_ways"><item>Arriba</item><item>Derecha</item><item>Abajo</item><item>Izquierda</item></string-array>
+    <string-array name="dpad_actions"><item>Como en el juego</item><item>Moverse</item><item>Ataque básico</item><item>Hechizo 1</item><item>Hechizo 2</item><item>Hechizo 3</item><item>Hechizo 4</item><item>Hechizo 5</item><item>Arma</item><item>Abalorio</item><item>Vista táctica</item><item>Terminar turno</item></string-array>
     <string name="panel_push">Antes, copia sus dibujos desde el PC: tools/panel_push.sh.</string>
     <string name="panel_missing">La segunda pantalla no es compatible con esta versión del juego.</string>
     <string name="help_footer">Mewgenics.exe y resources.gpak (unos 5,1 GB), de tu propia copia de Steam.\n\nCarpeta de importación: %1$s\n\nOBB de Plum Hub: %2$s</string>

@@ -59,6 +59,11 @@
     <string name="touch_help">R is the right click and M, the middle one</string>
     <string name="twice_label">Tap twice to act</string>
     <string name="twice_help">In fights, the first tap shows what would happen and a second quick one on the same tile does it</string>
+    <string name="dpad_label">D-pad in fights</string>
+    <string name="dpad_help">Choose what each direction does in your turn</string>
+    <string name="dpad_more">Only in your cats\' turn. In menus, and wherever you leave it as in the game, the D-pad works as always.</string>
+    <string-array name="dpad_ways"><item>Up</item><item>Right</item><item>Down</item><item>Left</item></string-array>
+    <string-array name="dpad_actions"><item>As in the game</item><item>Move</item><item>Basic attack</item><item>Spell 1</item><item>Spell 2</item><item>Spell 3</item><item>Spell 4</item><item>Spell 5</item><item>Weapon</item><item>Trinket</item><item>Tactical view</item><item>End turn</item></string-array>
     <string name="panel_push">Copy its drawings from your PC first: tools/panel_push.sh.</string>
     <string name="panel_missing">This game build is not supported on the second screen.</string>
     <string name="help_footer">Mewgenics.exe and resources.gpak (about 5.1 GB), from your own copy on Steam.\n\nImport folder: %1$s\n\nPlum Hub OBB: %2$s</string>

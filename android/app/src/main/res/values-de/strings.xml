@@ -59,6 +59,11 @@
     <string name="touch_help">R ist der Rechtsklick und M der Mittelklick</string>
     <string name="twice_label">Zweimal tippen zum Handeln</string>
     <string name="twice_help">In Kämpfen zeigt das erste Tippen, was passieren würde, und ein zweites schnelles auf dasselbe Feld führt es aus</string>
+    <string name="dpad_label">Steuerkreuz in Kämpfen</string>
+    <string name="dpad_help">Wähle, was jede Richtung in deinem Zug macht</string>
+    <string name="dpad_more">Nur im Zug deiner Katzen. In Menüs, und wo du es wie im Spiel lässt, funktioniert das Steuerkreuz wie immer.</string>
+    <string-array name="dpad_ways"><item>Hoch</item><item>Rechts</item><item>Runter</item><item>Links</item></string-array>
+    <string-array name="dpad_actions"><item>Wie im Spiel</item><item>Bewegen</item><item>Grundangriff</item><item>Zauber 1</item><item>Zauber 2</item><item>Zauber 3</item><item>Zauber 4</item><item>Zauber 5</item><item>Waffe</item><item>Zubehör</item><item>Taktische Ansicht</item><item>Zug beenden</item></string-array>
     <string name="panel_push">Kopiere zuerst die Zeichnungen vom PC: tools/panel_push.sh.</string>
     <string name="panel_missing">Diese Spielversion wird auf dem zweiten Bildschirm nicht unterstützt.</string>
     <string name="help_footer">Mewgenics.exe und resources.gpak (etwa 5,1 GB), aus deiner eigenen Steam-Kopie.\n\nImport-Ordner: %1$s\n\nPlum Hub OBB: %2$s</string>

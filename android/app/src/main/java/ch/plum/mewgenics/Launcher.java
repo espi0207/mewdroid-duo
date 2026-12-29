@@ -71,7 +71,7 @@ public class Launcher extends Activity {
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
     private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_SAVES = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7, PAGE_OWN = 8,
-            PAGE_PICTURE = 9, PAGE_CONTROLS = 10, PAGE_APP = 11, PAGE_HELP = 12, PAGE_SIZE = 13, PAGE_DETAIL = 14, PAGES = 15;
+            PAGE_PICTURE = 9, PAGE_CONTROLS = 10, PAGE_APP = 11, PAGE_HELP = 12, PAGE_SIZE = 13, PAGE_DETAIL = 14, PAGE_DPAD = 15, PAGES = 16;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -335,6 +335,7 @@ public class Launcher extends Activity {
             case PAGE_SIZE: return sizePage();
             case PAGE_DETAIL: return detailPage();
             case PAGE_CONTROLS: return controlsPage();
+            case PAGE_DPAD: return dpadPage();
             case PAGE_STEAM: return steamPage();
             case PAGE_APP: return appPage();
             case PAGE_HELP: return helpPage();
@@ -349,6 +350,7 @@ public class Launcher extends Activity {
             case PAGE_LIBRARY: case PAGE_OWN: return PAGE_MODS;
             case PAGE_COPIES: return PAGE_SAVES;
             case PAGE_SIZE: case PAGE_DETAIL: return PAGE_PICTURE;
+            case PAGE_DPAD: return PAGE_CONTROLS;
             case PAGE_LANGUAGE: return GameImporter.installed(gameDir(this)) ? PAGE_APP : PAGE_MAIN;
             case PAGE_LICENSES: return PAGE_HELP;
             default: return PAGE_MAIN;
@@ -605,7 +607,31 @@ public class Launcher extends Activity {
         p.addView(line());
         p.addView(toggleRow(R.string.touch_pill_label, getString(R.string.touch_help), prefs.getBoolean(PREF_TOUCH_PILL, true), true, PREF_TOUCH_PILL));
         p.addView(line());
+        StringBuilder pad = new StringBuilder();
+        for (int i = 0; i < 4; i++) if (DPad.action(prefs, i) != 0) pad.append(pad.length() > 0 ? " · " : "").append(getResources().getStringArray(R.array.dpad_actions)[DPad.action(prefs, i)]);
+        p.addView(row(getString(R.string.dpad_label), pad.length() > 0 ? pad.toString() : getString(R.string.dpad_help), arrow(0), v -> show(PAGE_DPAD)));
+        p.addView(line());
         p.addView(unfolds(R.string.gestures, R.string.gestures_help, getString(R.string.gestures_all)));
+        return p;
+    }
+
+    /** What each direction of the D-pad does in your turn (DPad.java). */
+    private LinearLayout dpadPage() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        LinearLayout p = subPage(R.string.dpad_label);
+        p.addView(note(getString(R.string.dpad_more)));
+        String[] ways = getResources().getStringArray(R.array.dpad_ways), acts = getResources().getStringArray(R.array.dpad_actions);
+        for (int i = 0; i < 4; i++) {
+            final int way = i;
+            if (i > 0) p.addView(line());
+            p.addView(row(ways[i], acts[DPad.action(prefs, i)], arrow(0), v ->
+                ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(ways[way]).setNegativeButton(R.string.btn_cancel, null)
+                    .setSingleChoiceItems(acts, DPad.action(prefs, way), (d, a) -> {
+                        prefs.edit().putInt(DPad.PREFS[way], a).apply();
+                        d.dismiss();
+                        ((TextView) ((LinearLayout) ((LinearLayout) v).getChildAt(0)).getChildAt(1)).setText(acts[a]);
+                    }))));
+        }
         return p;
     }
 

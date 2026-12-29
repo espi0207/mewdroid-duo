@@ -29,6 +29,8 @@ public class MewActivity extends SDLActivity {
     static native int nativeGetMouseMode();
     static native void nativeSetMiddleHold(boolean on);
     static native boolean nativeGetMiddleHold();
+    /** In a fight, one of the player's cats can act now and no menu is open. */
+    static native boolean nativeMyTurn();
     private static native int nativeFrames();
     private static native void nativeDiag(String line);
 
@@ -36,6 +38,7 @@ public class MewActivity extends SDLActivity {
     private FpsView fps;
     private TextView btnRight, btnMid, btnFold;
     private LinearLayout pill;
+    private DPad dpad;                     // null until onCreate
     private boolean folded;
     private MewPanel panel;
     private boolean resumed;
@@ -82,6 +85,7 @@ public class MewActivity extends SDLActivity {
         super.onCreate(b);
         try { SteamAccount.play(this); } catch (UnsatisfiedLinkError e) { Log.w("mew", "steam", e); }
         SharedPreferences prefs = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
+        dpad = new DPad(this, ui, prefs);
         if (perf) {
             perfThread = new android.os.HandlerThread("mew-perf");
             perfThread.start();
@@ -378,6 +382,7 @@ public class MewActivity extends SDLActivity {
     // with the first button or stick, and come back with the first touch. Not while one of them is on: it has to be seen.
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (e.getAction() == KeyEvent.ACTION_DOWN && (KeyEvent.isGamepadButton(e.getKeyCode()) || e.isFromSource(InputDevice.SOURCE_DPAD))) showPill(false);
+        if (dpad != null && dpad.key(e)) return true;
         return super.dispatchKeyEvent(e);
     }
 
@@ -385,6 +390,7 @@ public class MewActivity extends SDLActivity {
         if (e.isFromSource(InputDevice.SOURCE_CLASS_JOYSTICK) && (pushed(e, MotionEvent.AXIS_X) || pushed(e, MotionEvent.AXIS_Y)
                 || pushed(e, MotionEvent.AXIS_Z) || pushed(e, MotionEvent.AXIS_RZ)
                 || pushed(e, MotionEvent.AXIS_HAT_X) || pushed(e, MotionEvent.AXIS_HAT_Y))) showPill(false);
+        if (dpad != null && e.isFromSource(InputDevice.SOURCE_CLASS_JOYSTICK) && e.getActionMasked() == MotionEvent.ACTION_MOVE) dpad.axis(e);
         return super.dispatchGenericMotionEvent(e);
     }
 
