@@ -5,7 +5,7 @@
   - It is the game itself that places the cat, as when you drag it with the mouse. The game writes the house to the save when you end the day, as always.
 - **More filters for your cats**: several at once, also by room and by mutation. *Show N cats* is always in sight.
 - **Mutations say what they do**, in the cat's page, with the game's own words and numbers.
-- **D-pad shortcuts in fights**, in *Controls*. Each direction can be what you want: move, basic attack, an ability, an item, end the turn, the tactical view or the speed. Only on your turn: in menus, on the pause and on the enemies' turn it works as always. Off until you choose one.
+- **D-pad shortcuts in fights**, in *Controls*. Each direction can be what you want: move, basic attack, an ability, your weapon or trinket, the tactical view or end the turn. Only on your turn: in menus, on the pause and on the enemies' turn it works as always. Off until you choose one.
 - **Your Steam achievements**, in *Steam* and on the second screen: how many you have, when you got each one, and the ones you are missing. The secret ones stay covered until you touch them. When you get one while playing, a small notice says it.
 - **Your saves in Steam Cloud**, in *Steam*: you see what is on Steam and what is on this device, and choose which one to bring or to send. Nothing moves by itself, and what gets replaced is kept first. A save with things from mods cannot be sent: the game on the PC could not open it.
 - Moving cats, the filters by mutation and room, and the D-pad shortcuts come from MewDroid DS, Maximiliano Cortés's version of this app. Thank you!
