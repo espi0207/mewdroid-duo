@@ -154,8 +154,9 @@ first time) and writes `out/MewDroid-Duo-AOT-<version>.apk`. To sign with your o
 
 Touch controls: tap = click (on a battle tile it acts at once; with **Tap twice to act**, in *Controls*, the first
 tap only shows what would happen and a second quick tap on the same tile does it), drag with one finger = drag (cats
-into the house, items), pinch in the house = go up to a room and back (with the furniture too), two-finger tap = right click,
-three-finger tap = middle click (tactical view), Android back = Escape (pause menu). A compact draggable/collapsible floating **R / M** helper pill (enabled by default, in
+into the house, items), two-finger tap = right click, three-finger tap = middle click (tactical view), Android
+back = Escape (pause menu). **In the house, pinch to zoom**: the whole house or one room, also while you place
+furniture. A compact draggable/collapsible floating **R / M** helper pill (enabled by default, in
 *Controls*) makes right-click (tap `R` for one-shot right click, long-press `R` to lock) and
 middle-click / tactical view (tap `M` to toggle) effortless with one thumb.
 
