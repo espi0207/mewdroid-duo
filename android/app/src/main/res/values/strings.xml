@@ -340,6 +340,9 @@
     <string name="get_go_on">Continue</string>
     <string name="get_more">A save played on the beta may not open on the normal version afterwards. Before the version changes, a copy of your saves is kept.</string>
     <string name="get_forget">Delete the unfinished download</string>
+    <string name="get_forget_ask">Delete the unfinished download?</string>
+    <string name="get_forget_text">What is already here will have to be downloaded again. The game you have is not touched.</string>
+    <string name="get_forget_yes">Delete</string>
     <string name="get_forgotten">Deleted. The game you already had is as it was.</string>
     <string name="get_mb">%1$d MB</string>
     <string name="get_gb">%1$.1f GB</string>
@@ -349,7 +352,7 @@
     <string name="get_ask_more">The game you have is not touched until everything is downloaded and checked. Your saves and your mods stay, and a copy of the saves is kept first.</string>
     <string name="get_paid">Careful: this connection has limited data.</string>
     <string name="get_working">Downloading the game: %1$s of %2$s</string>
-    <string name="get_speed">" (%1$.0f MB/s)"</string>
+    <string name="get_speed">" (%1$.1f\u00a0MB/s)"</string>
     <string name="get_putting">Putting the game together from what you already have…</string>
     <string name="get_checking">Checking that everything is right…</string>
     <string name="get_stop">Stop</string>

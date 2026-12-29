@@ -340,6 +340,9 @@
     <string name="get_go_on">Weiter</string>
     <string name="get_more">Ein in der Beta gespielter Spielstand lässt sich danach in der normalen Version vielleicht nicht öffnen. Vor dem Wechsel wird eine Kopie deiner Spielstände aufbewahrt.</string>
     <string name="get_forget">Halben Download löschen</string>
+    <string name="get_forget_ask">Halben Download löschen?</string>
+    <string name="get_forget_text">Was schon geladen ist, muss dann noch einmal geladen werden. Das Spiel, das du hast, bleibt unberührt.</string>
+    <string name="get_forget_yes">Löschen</string>
     <string name="get_forgotten">Gelöscht. Das Spiel, das du schon hattest, ist unverändert.</string>
     <string name="get_mb">%1$d MB</string>
     <string name="get_gb">%1$.1f GB</string>
@@ -349,7 +352,7 @@
     <string name="get_ask_more">Das Spiel, das du hast, bleibt unberührt, bis alles geladen und geprüft ist. Deine Spielstände und Mods bleiben, und vorher wird eine Kopie der Spielstände aufbewahrt.</string>
     <string name="get_paid">Achtung: Diese Verbindung hat begrenztes Datenvolumen.</string>
     <string name="get_working">Das Spiel wird geladen: %1$s von %2$s</string>
-    <string name="get_speed">" (%1$.0f MB/s)"</string>
+    <string name="get_speed">" (%1$.1f\u00a0MB/s)"</string>
     <string name="get_putting">Das Spiel wird aus dem zusammengesetzt, was du schon hast…</string>
     <string name="get_checking">Es wird geprüft, ob alles stimmt…</string>
     <string name="get_stop">Anhalten</string>

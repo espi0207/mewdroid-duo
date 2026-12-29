@@ -331,6 +331,9 @@
     <string name="get_go_on">Seguir</string>
     <string name="get_more">Una partida jugada en la beta puede no abrirse después en la normal. Antes de cambiar de versión se guarda una copia de tus partidas.</string>
     <string name="get_forget">Borrar la descarga a medias</string>
+    <string name="get_forget_ask">¿Borrar la descarga a medias?</string>
+    <string name="get_forget_text">Lo que ya está descargado habrá que volver a bajarlo. El juego que tienes no se toca.</string>
+    <string name="get_forget_yes">Borrar</string>
     <string name="get_forgotten">Borrada. El juego que ya tenías sigue igual.</string>
     <string name="get_mb">%1$d MB</string>
     <string name="get_gb">%1$.1f GB</string>
@@ -340,7 +343,7 @@
     <string name="get_ask_more">El juego que tienes no se toca hasta que esté todo descargado y comprobado. Tus partidas y tus mods se quedan, y antes se guarda una copia de las partidas.</string>
     <string name="get_paid">Ojo: esta conexión tiene los datos limitados.</string>
     <string name="get_working">Descargando el juego: %1$s de %2$s</string>
-    <string name="get_speed">" (%1$.0f MB/s)"</string>
+    <string name="get_speed">" (%1$.1f\u00a0MB/s)"</string>
     <string name="get_putting">Montando el juego con lo que ya tienes…</string>
     <string name="get_checking">Comprobando que está todo bien…</string>
     <string name="get_stop">Parar</string>

@@ -867,13 +867,14 @@ public class Launcher extends Activity {
                     in.addView(row(title, help, copyMark(has[k] ? R.string.get_here : started ? R.string.get_go_on : R.string.get_bring), has[k] ? null : v -> askCopy(one, title, bring)));
                 }
                 in.addView(note(getString(R.string.get_more)));
-                if (half != null) in.addView(buttons(button(R.string.get_forget, v -> { DepotCopy.forget(dir); show(PAGE_COPY); say(getString(R.string.get_forgotten), false); })));
+                if (half != null) in.addView(buttons(button(R.string.get_forget, v -> ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(R.string.get_forget_ask).setMessage(R.string.get_forget_text)
+                        .setNegativeButton(R.string.btn_cancel, null).setPositiveButton(R.string.get_forget_yes, (d, w) -> { DepotCopy.forget(dir); show(PAGE_COPY); say(getString(R.string.get_forgotten), false); })))));
             });
         }, "steam-look").start();
         return p;
     }
 
-    private String size(long n) { return n < 1000000000L ? getString(R.string.get_mb, Math.max(1, n / 1000000)) : getString(R.string.get_gb, n / 1e9); }
+    private String size(long n) { return n < 1000000000L ? getString(R.string.get_mb, n == 0 ? 0 : Math.max(1, n / 1000000)) : getString(R.string.get_gb, n / 1e9); }
 
     private TextView copyMark(int words) {
         TextView t = text(getString(words), 15, strong, words == R.string.get_here ? SMOKE : BRASS);
@@ -918,10 +919,12 @@ public class Launcher extends Activity {
         if (!j.over()) {
             long done, total, net; int stage;
             synchronized (j) { done = j.done; total = j.total; net = j.net; stage = j.stage; }
-            bar.setProgress((int) (done * 1000 / Math.max(1, total)));
+            boolean bringing = stage != DepotCopy.CHECKING && net < j.toCome;
+            double part = done / (double) Math.max(1, total);                  // it also counts what was already here: not ahead of what the text says
+            bar.setProgress((int) (1000 * (bringing ? Math.min(part, net / (double) j.toCome) : part)));
             double v = j.speed();
-            say(stage == DepotCopy.CHECKING ? getString(R.string.get_checking) : j.toCome == 0 ? getString(R.string.get_putting)
-                    : getString(R.string.get_working, size(Math.min(net, j.toCome)), size(j.toCome)) + (v >= 0.1 ? getString(R.string.get_speed, v) : ""), false);
+            say(stage == DepotCopy.CHECKING ? getString(R.string.get_checking) : !bringing ? getString(R.string.get_putting)
+                    : getString(R.string.get_working, size(net), size(j.toCome)) + (v >= 0.1 ? getString(R.string.get_speed, v) : ""), false);
             ui.postDelayed(this::followed, 300);
             return;
         }
