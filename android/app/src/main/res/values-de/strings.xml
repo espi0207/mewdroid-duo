@@ -250,6 +250,10 @@
     <string name="cloud_here">Auf diesem Gerät</string>
     <string name="cloud_empty">Leer</string>
     <string name="cloud_same">Sie sind gleich.</string>
+    <string name="cloud_newest">Neuester</string>
+    <string name="cloud_loses_newer">Achtung: Der Spielstand, den du ersetzt (%1$s), ist neuer.</string>
+    <string name="cloud_loses_longer">Achtung: Der Spielstand, den du ersetzt (%1$s), hat mehr Spielstunden.</string>
+    <string name="cloud_loses_both">Achtung: Der Spielstand, den du ersetzt (%1$s), ist neuer und hat mehr Spielstunden.</string>
     <string name="cloud_none">Es gibt keine Spielstände, weder hier noch auf Steam.</string>
     <string name="cloud_down">Hierher holen</string>
     <string name="cloud_up">An Steam senden</string>

@@ -250,6 +250,10 @@
     <string name="cloud_here">On this device</string>
     <string name="cloud_empty">Empty</string>
     <string name="cloud_same">They are the same.</string>
+    <string name="cloud_newest">Newest</string>
+    <string name="cloud_loses_newer">Careful: the save you are about to replace (%1$s) is newer.</string>
+    <string name="cloud_loses_longer">Careful: the save you are about to replace (%1$s) has more hours played.</string>
+    <string name="cloud_loses_both">Careful: the save you are about to replace (%1$s) is newer and has more hours played.</string>
     <string name="cloud_none">There are no saves, here or on Steam.</string>
     <string name="cloud_down">Bring it here</string>
     <string name="cloud_up">Send to Steam</string>

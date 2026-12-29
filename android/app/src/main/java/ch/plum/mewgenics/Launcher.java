@@ -793,11 +793,11 @@ public class Launcher extends Activity {
                     if (here[k] == null && there[k] == null) continue;
                     any = true;
                     in.addView(heading(getString(R.string.copies_slot, k + 1)));
-                    in.addView(row(getString(R.string.cloud_there), there[k] == null ? getString(R.string.cloud_empty) : what(there[k]) + "\n" + when(there[k]), null, null));
-                    in.addView(row(getString(R.string.cloud_here), here[k] == null ? getString(R.string.cloud_empty) : what(here[k]) + "\n" + when(here[k]), null, null));
+                    in.addView(row(getString(R.string.cloud_there), there[k] == null ? getString(R.string.cloud_empty) : what(there[k]) + "\n" + when(there[k]), newest(there[k], here[k], same[k]), null));
+                    in.addView(row(getString(R.string.cloud_here), here[k] == null ? getString(R.string.cloud_empty) : what(here[k]) + "\n" + when(here[k]), newest(here[k], there[k], same[k]), null));
                     if (same[k]) { in.addView(note(getString(R.string.cloud_same))); continue; }
                     final int slot = k;
-                    TextView down = button(R.string.cloud_down, v -> cloudDown(slot, got.slots[slot], there[slot])), up = button(R.string.cloud_up, v -> cloudUp(slot, got.slots[slot], here[slot], there[slot]));
+                    TextView down = button(R.string.cloud_down, v -> cloudDown(slot, got.slots[slot], there[slot], here[slot])), up = button(R.string.cloud_up, v -> cloudUp(slot, got.slots[slot], here[slot], there[slot]));
                     for (TextView b : new TextView[] { down, up }) if (b == down ? there[k] == null || !there[k].readable() : here[k] == null || !here[k].readable()) { b.setEnabled(false); b.setFocusable(false); b.setAlpha(0.4f); }
                     in.addView(buttons(down, up));
                 }
@@ -812,8 +812,24 @@ public class Launcher extends Activity {
                 : how == CloudSaves.NO_NET ? R.string.steam_no_net : R.string.cloud_error);
     }
 
-    private void cloudDown(int slot, CloudSaves.Save s, SaveManager.Copy c) {
-        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(getString(R.string.cloud_down_ask, slot + 1)).setMessage(what(c) + "\n" + when(c) + "\n\n" + getString(R.string.cloud_down_more))
+    private View newest(SaveManager.Copy a, SaveManager.Copy b, boolean same) {
+        if (same || a == null || b == null || a.when <= b.when) return null;
+        TextView t = text(getString(R.string.cloud_newest), 13, body, BRASS);
+        t.setGravity(Gravity.END);
+        t.setMaxWidth(dp(130));
+        return t;
+    }
+
+    /** What is lost with `gone`, first of all: a date alone deceives when an old copy has been brought back. */
+    private String better(SaveManager.Copy gone, SaveManager.Copy comes, int where) {
+        if (gone == null || comes == null) return "";
+        boolean later = gone.when > comes.when, longer = gone.frames / 3600 > comes.frames / 3600;
+        return !later && !longer ? "" : getString(later && longer ? R.string.cloud_loses_both : later ? R.string.cloud_loses_newer : R.string.cloud_loses_longer, getString(where)) + "\n\n";
+    }
+
+    private void cloudDown(int slot, CloudSaves.Save s, SaveManager.Copy c, SaveManager.Copy here) {
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(getString(R.string.cloud_down_ask, slot + 1)).setMessage(better(here, c, R.string.cloud_here) + getString(R.string.cloud_there) + ": " + what(c) + ", " + when(c)
+                        + "\n" + getString(R.string.cloud_here) + ": " + (here == null ? getString(R.string.cloud_empty) : what(here) + ", " + when(here)) + "\n\n" + getString(R.string.cloud_down_more))
                 .setNegativeButton(R.string.btn_cancel, null).setPositiveButton(R.string.cloud_down, (d, w) -> withGameClosed(() -> modWork(q -> {
                     SaveManager.Result r = SaveManager.fromCloud(this, s.file, userDir(this), slot);
                     return new Mods.Result(r.ok, r.message);
@@ -831,7 +847,7 @@ public class Launcher extends Activity {
             return;
         }
         ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(getString(R.string.cloud_up_ask, slot + 1))
-                .setMessage(getString(R.string.cloud_here) + ": " + what(here) + ", " + when(here) + "\n" + getString(R.string.cloud_there) + ": " + (there == null ? getString(R.string.cloud_empty) : what(there) + ", " + when(there))
+                .setMessage(better(there, here, R.string.cloud_there) + getString(R.string.cloud_here) + ": " + what(here) + ", " + when(here) + "\n" + getString(R.string.cloud_there) + ": " + (there == null ? getString(R.string.cloud_empty) : what(there) + ", " + when(there))
                         + "\n\n" + getString(there == null ? R.string.cloud_up_new : R.string.cloud_up_more))
                 .setNegativeButton(R.string.btn_cancel, null).setPositiveButton(R.string.cloud_up, (d, w) -> withGameClosed(() -> modWork(q -> {
                     try {
@@ -875,7 +891,7 @@ public class Launcher extends Activity {
                 if (isDestroyed() || me != badgesTurn || page != PAGE_BADGES) return;
                 if (now != null) { badges(list, now); how.setVisibility(View.GONE); return; }
                 String why = getString(was == SteamAccount.SIGN_IN_AGAIN ? R.string.steam_again : was == SteamAccount.NOT_OWNED ? R.string.steam_not_owned : R.string.steam_no_net);
-                how.setText(old == null ? why : why + " " + getString(R.string.badges_old, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, lang()).format(new java.util.Date(day))));
+                how.setText(old == null ? why : why + " " + getString(R.string.badges_old, when(day)));
             });
         }, "badges").start();
         return p;
@@ -1143,10 +1159,11 @@ public class Launcher extends Activity {
     }
 
     private java.util.Locale lang() { return getResources().getConfiguration().getLocales().get(0); }
-    private String when(SaveManager.Copy c) {
+    private String when(SaveManager.Copy c) { return when(c.when); }
+    private String when(long ms) {
         java.util.Locale l = lang();                        // the app's: Android would write it in the device's
         java.util.Calendar then = java.util.Calendar.getInstance(), now = java.util.Calendar.getInstance();
-        then.setTimeInMillis(c.when);
+        then.setTimeInMillis(ms);
         String k = then.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR) ? "EEEdMMM" : "EEEdMMMy";
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(l, k + (android.text.format.DateFormat.is24HourFormat(this) ? "Hm" : "hma")), l).format(then.getTime());
     }

@@ -241,6 +241,10 @@
     <string name="cloud_here">En este aparato</string>
     <string name="cloud_empty">Vacía</string>
     <string name="cloud_same">Son iguales.</string>
+    <string name="cloud_newest">La más reciente</string>
+    <string name="cloud_loses_newer">Ojo: la partida que vas a sustituir (%1$s) es más reciente.</string>
+    <string name="cloud_loses_longer">Ojo: la partida que vas a sustituir (%1$s) tiene más horas de juego.</string>
+    <string name="cloud_loses_both">Ojo: la partida que vas a sustituir (%1$s) es más reciente y tiene más horas de juego.</string>
     <string name="cloud_none">No hay partidas, ni aquí ni en Steam.</string>
     <string name="cloud_down">Traer aquí</string>
     <string name="cloud_up">Enviar a Steam</string>
