@@ -7,6 +7,7 @@
   - For moving, attacks, abilities and items. Buttons and cards still need one tap, and with a gamepad or a mouse nothing changes.
   - It is the game's own *double click* for empty tiles, with its half a second, asked on every tile. Only in the two versions of the game the app knows: 1.1.21239 and the beta 1.2.21765.
 - **Pinch in the house** to go up to a room and back, as with the mouse wheel (issue #15). Tapping with two fingers is still a right click.
+  - Also while you place furniture (issue #16): you can place and take things with the whole house in view, and a second finger does not drop what you are carrying.
 - **Show FPS**, in *Picture and performance* (issue #15, thanks to LocalWeirdo): the frames the game drew in the last second, small and dim, at the top right of the game's screen. It changes once a second, moves a few pixels now and then so that it leaves no mark on an OLED screen, and takes no touches. Off unless you choose it.
 - **New animations for the five classes.** The cat takes each thing out, holds it with its paw and uses it towards where it hits, on the four sides; over the enemy there is only the blow.
   - Things are now the size they should be next to a cat, in the Pyromaniac's too: a bomb, a pan or a monitor is about one cat wide, and the Grandmaster's lance a cat and a half.
