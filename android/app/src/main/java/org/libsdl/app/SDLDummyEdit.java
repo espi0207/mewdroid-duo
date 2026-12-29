@@ -22,7 +22,8 @@ public class SDLDummyEdit extends View implements View.OnKeyListener
     }
 
     public void setInputType(int input_type) {
-        this.input_type = input_type;
+        // MewDroid: what is written in the game is cats' names, and the keyboard changed them for words it knows
+        this.input_type = input_type & ~InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
     }
 
     @Override

@@ -115,7 +115,7 @@ static void method(CPU *c)
         /* All the game calls: SetAchievement(name) and StoreStats(). Nothing here can take one away. */
         if (k == 6 && w64_steam_achievement && c->rdx) {
             int got = w64_steam_achievement((const char *)(uintptr_t)c->rdx);
-            if (got > 0) w64_log("[steam] achievement %.63s", (const char *)(uintptr_t)c->rdx);
+            if (got) w64_log("[steam] achievement %.63s%s", (const char *)(uintptr_t)c->rdx, got < 0 ? ": not taken" : "");
             r = got >= 0;
         } else if (k == 9) r = w64_steam_achievement != 0;
     }

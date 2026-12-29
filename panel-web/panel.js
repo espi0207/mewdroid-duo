@@ -140,7 +140,7 @@ window.mew = {
   },
   // lo que calcula el propio juego fuera de combate: características, vida, gatitos y habitaciones (ver nativeGatos)
   reales(r) { reales = r; if (panel.classList.contains("equipando")) pintarFuera(); },
-  logro(i, url) { document.querySelectorAll(`#lLista .foto[data-i="${i}"]`).forEach(f => f.style.backgroundImage = `url(${url})`); },
+  logro(i, url) { document.querySelectorAll(`#lLista .foto[data-i="${i}"]`).forEach(f => { f.style.backgroundImage = `url(${url})`; f.classList.add("hay"); }); },
   toggles(ex, tac) { $("#uExaminar").classList.toggle("on", ex); $("#uExaminar").setAttribute("aria-pressed", ex); $("#uTactica").classList.toggle("on", tac); $("#uTactica").setAttribute("aria-pressed", tac); },
 };
 
@@ -889,7 +889,7 @@ function abrirLogros() {
   let l = []; try { l = JSON.parse(MEW.logros()); } catch (e) { }
   const tiene = l.filter(x => x.e).length, dia = t => t ? new Date(t * 1000).toLocaleDateString(IDIOMA, { day: "numeric", month: "short", year: "numeric" }) : "";
   const fila = x => { const tapado = x.o && !x.e && !destapados.has(x.id);
-    return `<button class="logro${x.e ? " si" : ""}${tapado ? " tapado" : ""}" data-id="${esc(x.id)}"><span class="foto"${tapado || !x.i ? "" : ` data-i="${x.i}"`}>${tapado ? "?" : ""}</span><span class="que"><b>${tapado ? T`Logro oculto` : esc(x.n)}</b><small>${tapado ? T`Toca para ver cuál es` : esc(x.d)}</small></span>${x.e === 2 ? `<em>${T`Por enviar`}</em>` : x.e && x.t ? `<em>${dia(x.t)}</em>` : ""}</button>`; };
+    return `<button class="logro${x.e ? " si" : ""}${tapado ? " tapado" : ""}" data-id="${esc(x.id)}"><span class="foto"${tapado || !x.i ? "" : ` data-i="${x.i}"`}>${tapado ? "?" : COPA}</span><span class="que"><b>${tapado ? T`Logro oculto` : esc(x.n)}</b><small>${tapado ? T`Toca para ver cuál es` : esc(x.d)}</small></span>${x.e === 2 ? `<em>${T`Por enviar`}</em>` : x.e && x.t ? `<em>${dia(x.t)}</em>` : ""}</button>`; };
   abrirHoja({ nombre: T`Logros`, completa: true, sub: l.length ? T`${tiene} de ${l.length}` + ` · ${tiene ? Math.max(1, Math.floor(tiene * 100 / l.length)) : 0} %` : "", html: l.length ? `<span class="regla"><i style="width:${tiene * 100 / l.length}%"></i></span><span class="clases bajas tres" id="lTipos"></span><span id="lLista"></span>` : T`Steam todavía no ha contestado. Aparecerán aquí en cuanto haya conexión.` });
   if (!l.length) return;
   const caja = $("#lLista"), listas = [l, l.filter(x => x.e), l.filter(x => !x.e)];

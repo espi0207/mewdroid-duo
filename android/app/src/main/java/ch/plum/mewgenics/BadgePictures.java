@@ -28,6 +28,7 @@ final class BadgePictures {
     private static final int MOST = 256 << 10;
     private static final ExecutorService work = Executors.newFixedThreadPool(4);
     private static final Handler ui = new Handler(Looper.getMainLooper());
+    private static final java.util.Set<String> none = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile long quiet;                                  // no connection: not one wait for each picture
 
     private BadgePictures() { }
@@ -38,6 +39,7 @@ final class BadgePictures {
     static void into(android.widget.ImageView v, String name) {
         Bitmap have = name == null ? null : seen.get(name);
         if (have != null) { v.setImageBitmap(have); return; }
+        v.setImageResource(R.drawable.ic_cup);                          // Steam has none of some
         Context a = v.getContext().getApplicationContext();
         ui.post(() -> work.execute(() -> {
             byte[] b = v.isAttachedToWindow() ? bytes(a, name) : null;
@@ -56,14 +58,16 @@ final class BadgePictures {
         if (name == null || !name.matches("[0-9a-f]{40}")) return null;
         File dir = new File(c.getCacheDir(), "steam-pictures"), f = new File(dir, name);
         try { if (f.isFile()) return Files.readAllBytes(f.toPath()); } catch (IOException e) { /* again, then */ }
-        if (System.currentTimeMillis() < quiet) return null;
+        if (System.currentTimeMillis() < quiet || none.contains(name)) return null;
         HttpURLConnection h = null;
         try {
             h = (HttpURLConnection) new URL(FROM + name + ".jpg").openConnection();
             h.setConnectTimeout(6000);
             h.setReadTimeout(6000);
             h.setInstanceFollowRedirects(false);
-            if (h.getResponseCode() != 200) return null;
+            int r = h.getResponseCode();
+            if (r == 404) none.add(name);
+            if (r != 200) return null;
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             try (InputStream in = h.getInputStream()) {
                 byte[] b = new byte[8192];

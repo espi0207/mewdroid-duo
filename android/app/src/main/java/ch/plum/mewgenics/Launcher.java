@@ -989,8 +989,9 @@ public class Launcher extends Activity {
         r.addView(pic, 0, lp);
         r.setBackground(rowStates());
         r.setFocusable(true);
-        if (!secret) BadgePictures.into(pic, have ? b.picture : b.grey);
-        else r.setOnClickListener(v -> {
+        if (secret) pic.setImageResource(R.drawable.ic_cup);
+        else BadgePictures.into(pic, have ? b.picture : b.grey);
+        if (secret) r.setOnClickListener(v -> {
             shown.add(b.id);
             LinearLayout p = (LinearLayout) v.getParent();
             int at = p.indexOfChild(v);
