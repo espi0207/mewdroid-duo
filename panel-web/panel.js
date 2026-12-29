@@ -1395,6 +1395,7 @@ function pintarMapa(el, todosCasa, cabecera) {
       : `<p>${mapa.dicho || T`Toca un gato y luego su nueva habitación, o arrástralo`}</p>`}</div>`;
   el.querySelector(".plano").scrollTop = mapa.y || 0;
   vestirGatos(el); ajustarTitulo(); mandosCasa(todosCasa);
+  el.querySelectorAll(".corta .rotulo").forEach(r => r.classList.toggle("larga", r.offsetLeft + r.offsetWidth > r.parentNode.clientWidth));
   el.querySelectorAll(".dato.aj").forEach(b => b.onclick = () => b.classList.contains("copa") ? (vibrar(8), abrirLogros()) : abrirAjustes());
   const elegir = k => { mapa.k = mapa.k === k ? null : k; mapa.dicho = ""; vibrar(12); pintarFuera(); };
   el.querySelectorAll(".vecino, .cajon[data-g]").forEach(b => {
