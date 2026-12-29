@@ -1612,11 +1612,17 @@ function ajustarNombres() {
   // el nombre manda: si no caben los dos, primero encoge lo de al lado («Tanque • Nv. 2 • lesionado»)
   document.querySelectorAll("#equipo .tira-gato .lin").forEach(l => {
     const b = l.querySelector("b"), s = l.querySelector("small"); if (!b || !s) return;
-    b.style.fontSize = s.style.fontSize = "";
-    const f = parseFloat(getComputedStyle(s).fontSize), libre = b.clientWidth + s.offsetWidth - b.scrollWidth;
-    if (b.scrollWidth > b.clientWidth) s.style.fontSize = Math.max(f * .62, Math.floor(f * libre / s.offsetWidth) - 1) + "px";
+    for (;;) {
+      b.style.fontSize = s.style.fontSize = "";
+      const f = parseFloat(getComputedStyle(s).fontSize), libre = b.clientWidth + s.offsetWidth - b.scrollWidth;
+      if (b.scrollWidth > b.clientWidth) s.style.fontSize = Math.max(f * .62, Math.floor(f * libre / s.offsetWidth) - 1) + "px";
+      encajar(b, parseFloat(getComputedStyle(b).fontSize), 26, 1);
+      const corte = s.textContent.lastIndexOf(" · ");
+      if (b.scrollWidth <= b.clientWidth + 1 || corte < 0) break;
+      s.textContent = s.textContent.slice(0, corte);   // ni así: fuera lo último («lesionado» ya se ve en rojo en sus números)
+    }
+    if (b.scrollWidth > b.clientWidth + 1) encajar(b, 26, 18, 1);
   });
-  document.querySelectorAll("#equipo .tira-gato .lin > b").forEach(b => encajar(b, parseFloat(getComputedStyle(b).fontSize), 26, 1));
 }
 function abrirAjustes() { aplicarAjustes(); $("#bLogros").hidden = !hayLogros(); panel.classList.add("ajustando"); vibrar(15); }
 function cerrarAjustes() { panel.classList.remove("ajustando"); }
