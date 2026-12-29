@@ -49,6 +49,7 @@ final class SteamCopy {
             System.loadLibrary("SDL3");
             System.loadLibrary("main");
             o.how = open(SteamAccount.APP, s[0], s[1], SteamAccount.device());
+            SteamAccount.said(c, o.how == OK ? SteamAccount.OK : o.how == SIGN_IN_AGAIN ? SteamAccount.SIGN_IN_AGAIN : o.how == NOT_OWNED ? SteamAccount.NOT_OWNED : SteamAccount.NO_NET);
             if (o.how != OK) return o;
             try {
                 o.orders = DepotCopy.orders(new DepotCopy.Steam() {

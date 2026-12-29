@@ -57,6 +57,7 @@ final class CloudSaves {
         if (s == null) return SIGN_IN_AGAIN;
         try {
             int how = open(SteamAccount.APP, s[0], s[1], SteamAccount.device());
+            SteamAccount.said(c, how == OK ? SteamAccount.OK : how == SIGN_IN_AGAIN ? SteamAccount.SIGN_IN_AGAIN : how == NOT_OWNED ? SteamAccount.NOT_OWNED : SteamAccount.NO_NET);
             if (how != OK) return how;
             Pending p = new Pending(c, s[0]);
             try { p.settle(); return w.go(s[0]); }

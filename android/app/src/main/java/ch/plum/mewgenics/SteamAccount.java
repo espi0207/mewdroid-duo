@@ -134,6 +134,14 @@ final class SteamAccount {
         catch (IOException none) { return OFF; }
     }
 
+    /** Whoever asks Steam from the menu leaves said how it went, for the menu to tell it. Without an answer, what was known stays. */
+    static void said(Context c, int how) {
+        if (how == OK || how == SIGN_IN_AGAIN || how == NOT_OWNED) write(c, how);
+    }
+    private static void write(Context c, int how) {
+        try { Files.write(state(c).toPath(), new byte[] { (byte) ('0' + how) }); } catch (IOException e) { Log.w(TAG, "steam: " + e.getClass().getSimpleName()); }
+    }
+
     /** Achievements the game has given and Steam does not have yet. */
     static int waiting(Context c) {
         try { return Math.max(0, Files.readAllLines(list(c).toPath()).size() - 1); }
@@ -158,7 +166,10 @@ final class SteamAccount {
     /** Asks Steam what the account has. It blocks, and it only asks: nothing is sent to the account from here. OK, NO_NET... */
     static int look(Context c) {
         String[] s = session(c);
-        return s == null ? SIGN_IN_AGAIN : look(APP, s[0], s[1], device(), kept(c).getPath());
+        if (s == null) return SIGN_IN_AGAIN;
+        int how = look(APP, s[0], s[1], device(), kept(c).getPath());
+        said(c, how);
+        return how;
     }
     /** What Steam said the last time, in this language, with what has been given here and still waits; null if it has said nothing yet. */
     static java.util.List<Badges.Badge> badges(Context c, String language) {
@@ -189,6 +200,6 @@ final class SteamAccount {
         if (!on) return;
         hurry();
         int s = state() & 255;
-        if (s >= OK) try { Files.write(state(c).toPath(), new byte[] { (byte) ('0' + s) }); } catch (IOException e) { Log.w(TAG, "steam: " + e.getClass().getSimpleName()); }
+        if (s >= OK) write(c, s);
     }
 }
