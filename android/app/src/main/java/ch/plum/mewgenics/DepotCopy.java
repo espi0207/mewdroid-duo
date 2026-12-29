@@ -544,13 +544,19 @@ final class DepotCopy {
         return Math.max(0, t);
     }
 
+    /** Null if what is left of it fits in the disk. */
+    static NoRoom tooSmall(File dir, Order o) {
+        long need = toWrite(dir, o) + (64L << 20), free = dir.getUsableSpace();
+        return need > free ? new NoRoom(need, free) : null;
+    }
+
     /** From wherever it was to the end. Blocks. An IOException leaves what there is for the next time. */
     static void bring(File dir, Order o, Web web, Unpack unpack, int hands, Progress progress) throws IOException {
         settle(dir);
         Files.createDirectories(dir.toPath());
         if (!o.version.id().equals(halfway(dir))) { forget(dir); note(coming(dir), o.version.id(), o.items, null); }
-        long need = toWrite(dir, o) + (64L << 20), free = dir.getUsableSpace();
-        if (need > free) throw new NoRoom(need, free);
+        NoRoom small = tooSmall(dir, o);
+        if (small != null) throw small;
         List<RandomAccessFile> open = new ArrayList<>();
         try {
             List<Task> all = new ArrayList<>();

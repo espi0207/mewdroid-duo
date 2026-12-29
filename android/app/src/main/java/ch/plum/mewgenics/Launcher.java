@@ -298,7 +298,7 @@ public class Launcher extends Activity {
     /** What is going on matters more than what the app is: the line under the name gives it its place. */
     private void roomForStatus() {
         boolean low = getResources().getConfiguration().screenHeightDp < 420;
-        mark.setVisibility(low && status.getVisibility() == View.VISIBLE && status.length() > 90 ? View.GONE : View.VISIBLE);
+        mark.setVisibility(stopBtn.getVisibility() == View.VISIBLE || low && status.getVisibility() == View.VISIBLE && status.length() > 90 ? View.GONE : View.VISIBLE);
         tagline.setVisibility(status.getVisibility() == View.VISIBLE || importBtn.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
     }
 
@@ -874,7 +874,8 @@ public class Launcher extends Activity {
         return p;
     }
 
-    private String size(long n) { return n < 1000000000L ? getString(R.string.get_mb, n == 0 ? 0 : Math.max(1, n / 1000000)) : getString(R.string.get_gb, n / 1e9); }
+    private String size(long n) { return size(this, n); }
+    static String size(android.content.Context c, long n) { return n < 1000000000L ? c.getString(R.string.get_mb, n == 0 ? 0 : Math.max(1, n / 1000000)) : c.getString(R.string.get_gb, n / 1e9); }
 
     private TextView copyMark(int words) {
         TextView t = text(getString(words), 15, strong, words == R.string.get_here ? SMOKE : BRASS);
@@ -944,7 +945,7 @@ public class Launcher extends Activity {
         switch (how) {
             case SteamCopy.STOPPED: return getString(R.string.get_stopped);
             case SteamCopy.CUT: return getString(R.string.get_cut);
-            case SteamCopy.NO_ROOM: return getString(R.string.imp_no_space, j.need / 1e9, j.free / 1e9);
+            case SteamCopy.NO_ROOM: return getString(R.string.imp_no_space, size(j.need), size(j.free));
             case SteamCopy.NOT_OWNED: return getString(R.string.get_not_owned);
             case SteamCopy.NO_NET: return getString(R.string.steam_no_net);
             case SteamCopy.SIGN_IN_AGAIN: return getString(R.string.steam_again);

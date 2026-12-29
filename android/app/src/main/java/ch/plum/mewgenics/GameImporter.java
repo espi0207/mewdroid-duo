@@ -133,7 +133,7 @@ final class GameImporter {
             boolean keepGpak = same(gpakOut, gpak);
             long need = exe.size + (keepGpak ? 0 : gpak.size);
             if (need > freeBytes(dest) - (300L << 20))
-                return new Result(false, ctx.getString(R.string.imp_no_space, need / 1e9, freeBytes(dest) / 1e9));
+                return new Result(false, ctx.getString(R.string.imp_no_space, Launcher.size(ctx, need), Launcher.size(ctx, freeBytes(dest))));
             t0 = System.nanoTime(); done = 0;
             try {
                 copy(tree, exe, exePart);                        // exe first: a wrong build stops early

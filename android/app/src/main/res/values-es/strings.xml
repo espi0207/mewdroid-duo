@@ -88,7 +88,7 @@
     <string name="status_slot_empty">La ranura %1$d está vacía.</string>
     <string name="status_importing_slot">Importando la partida en la ranura %1$d…</string>
     <string name="imp_missing_files">En esta carpeta faltan Mewgenics.exe o resources.gpak. Elige la carpeta Mewgenics de tu instalación de Steam.</string>
-    <string name="imp_no_space">No hay espacio suficiente: hacen falta %1$.1f GB y quedan %2$.1f GB.</string>
+    <string name="imp_no_space">No hay espacio suficiente: hacen falta %1$s y quedan %2$s.</string>
     <string name="imp_cancelled">Importación cancelada.</string>
     <string name="imp_bad_pe">Mewgenics.exe no es un programa de Windows de 64 bits válido (PE32+).</string>
     <string name="imp_wrong_build">Este Mewgenics.exe es de otra versión del juego (SHA-256 %1$s…). Esta app se compiló con la versión %2$s….</string>

@@ -111,7 +111,12 @@ final class SteamCopy {
                 });
             } catch (DepotCopy.Stopped e) { how = STOPPED;
             } catch (DepotCopy.NoRoom e) { j.need = e.need; j.free = e.free; how = NO_ROOM;
-            } catch (IOException | RuntimeException | UnsatisfiedLinkError e) { Log.w(TAG, "steam copy: " + e); how = CUT; }
+            } catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
+                Log.w(TAG, "steam copy: " + e);
+                DepotCopy.NoRoom n = DepotCopy.tooSmall(dir, o);               // the disk may have filled up on the way: that is not the network's fault
+                if (n != null) { j.need = n.need; j.free = n.free; }
+                how = n != null ? NO_ROOM : CUT;
+            }
             j.how = how;
         }, "steam-copy").start();
     }

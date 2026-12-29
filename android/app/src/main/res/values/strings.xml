@@ -95,7 +95,7 @@
     <string name="status_importing_slot">Importing save into Slot %1$d …</string>
 
     <string name="imp_missing_files">Mewgenics.exe and/or resources.gpak not found in this folder. Pick the Mewgenics folder of your Steam installation.</string>
-    <string name="imp_no_space">Not enough free space: %1$.1f GB required, %2$.1f GB available.</string>
+    <string name="imp_no_space">Not enough free space: %1$s required, %2$s available.</string>
     <string name="imp_cancelled">Import cancelled.</string>
     <string name="imp_bad_pe">Mewgenics.exe is not a valid Windows 64-bit executable (PE32+).</string>
     <string name="imp_wrong_build">This Mewgenics.exe is from a different game version (SHA-256 %1$s…). This AOT build was compiled from version %2$s….</string>

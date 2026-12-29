@@ -95,7 +95,7 @@
     <string name="status_importing_slot">Importiere Spielstand in Slot %1$d …</string>
 
     <string name="imp_missing_files">In diesem Ordner fehlen Mewgenics.exe und/oder resources.gpak. Wähle den Mewgenics-Ordner deiner Steam-Installation.</string>
-    <string name="imp_no_space">Zu wenig freier Speicher: %1$.1f GB nötig, %2$.1f GB frei.</string>
+    <string name="imp_no_space">Zu wenig freier Speicher: %1$s nötig, %2$s frei.</string>
     <string name="imp_cancelled">Import abgebrochen.</string>
     <string name="imp_bad_pe">Mewgenics.exe ist keine gültige Windows-64-Bit-Datei (PE32+).</string>
     <string name="imp_wrong_build">Diese Mewgenics.exe stammt aus einer anderen Spielversion (SHA-256 %1$s…). Der AOT-Port wurde aus der Version %2$s… übersetzt.</string>
