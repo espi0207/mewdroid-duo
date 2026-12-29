@@ -11,6 +11,7 @@
 - **Bring the game from your own Steam account**, without a PC: *Steam*, *The game*. It is your copy, from Steam's own servers, and an account that does not have the game cannot download it.
   - You choose the version, normal or beta, and see how much there is to download before you start: 4.4 GB the first time, and about 340 MB to go from one version to the other. What you already have is not downloaded again.
   - You can stop and go on, and if the connection is cut nothing is lost. The game you have is not touched until everything has arrived and has been checked, and a copy of your saves is kept before the version changes.
+  - If there is no room it says how much is needed, before starting or if the device fills up on the way.
   - Copying the folder from your PC, without an account, works as always.
 - Moving cats, the filters by mutation and room, and the D-pad shortcuts come from MewDroid DS, Maximiliano Cortés's version of this app. Thank you!
 - **Fixed: when typing in the game, the keyboard changed words by itself.** It no longer corrects or suggests: the game gets what you type.
@@ -30,6 +31,7 @@
   - The texts are the same: compared more than 700,000 times in fights, none was different.
 - **Fixed: a black screen with *Smooth edges* or *As on PC* when the picture is smaller than the screen**, as with *Low*. The game went on, with its sound, but nothing was seen. The screen did not take the picture as it was; now it gets it by way of a copy (`runtime/src/gl_es.c`).
 - **Fixed: some cards on the second screen said "X damage" instead of the number**, most of them of the new classes. The number is the one the game has worked out for its own card, with its bonuses, and it changes when the game's does. Outside a fight there is no number yet, and it is still an X.
+- **Fixed: on the second screen, a long name could run into the class next to it.** And with large letters on a phone, *Play* was at the edge of the screen.
 - **Fixed: the page of *Mods by espi0207* went back to the top when a class was turned on or off.**
 - **Fixed: on the second screen, the map could show a cat with the class of another one of the same name** from a different save, seen in an earlier fight. Out of a fight, the class now comes from the save that is open.
 - **Fixed: a copy of a save could be broken if the game had been closed while it was saving** (by the player, or by Android). The save is then half written, and the rest is in a file next to it, the journal, that the game uses the next time it opens it. The app did not look at that file, so the copies it makes before importing, going back to an earlier save or changing mods, and the save it exports, could be only the broken half. Now they are the whole save (`SaveWhole.java`).
