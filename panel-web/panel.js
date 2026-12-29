@@ -1318,6 +1318,9 @@ function plantas(ss) {
   }
   return filas.map(f => f.sort((a, b) => a.z[0] - b.z[0]));
 }
+// el elegido va el primero de su fila, para que se vea aunque estén muy juntos; y cuántos quedarían en cada sitio
+const primero = (ms, k) => k ? ms.slice().sort((a, b) => (String(b.k) === k) - (String(a.k) === k)) : ms;
+const cuantos = (n, mas) => mas ? `${n}→${n + mas}` : n;
 // qué pasaría si el gato elegido se mudara aquí: la comodidad y con quién se juntaría
 function siSeMuda(m, s, vecinos) {
   const baja = Math.max(0, vecinos.length + 1 - 4) - Math.max(0, vecinos.length - 4);
@@ -1366,10 +1369,10 @@ function pintarMapa(el, todosCasa, cabecera) {
   filas.forEach((f, i) => {
     const h = hs[i], total = suma(f.map(s => s.z[2])) || 1; let x = PLANO.x;
     f.forEach((s, j) => {
-      const w = PLANO.ancho * s.z[2] / total, vec = todos.filter(o => o.hab === s.hab && !dentro(o)), aqui = !!m && m.hab === s.hab && !dentro(m);
+      const w = PLANO.ancho * s.z[2] / total, vec = primero(todos.filter(o => o.hab === s.hab && !dentro(o)), mapa.k), aqui = !!m && m.hab === s.hab && !dentro(m);
       const q = m && !aqui ? siSeMuda(m, s, vec) : null, techo = i === 0 && desvan, corta = !techo && w < 640, nom = nomSala(s.hab);
       html += `<div class="cuarto p${(i * 2 + j) % 5}${techo ? " techo" : ""}${corta ? " corta" : ""}${bajo(f) ? " sotano" : ""}${q ? " diana" : ""}${aqui ? " aqui" : ""}" data-hab="${esc(s.hab)}" role="button" tabindex="0" aria-label="${esc(nom)}: ${vec.length}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${Math.round(h)}px">
-        <span class="rotulo"><b>${esc(nom)}</b><i>${vec.length}</i></span>
+        <span class="rotulo"><b>${esc(nom)}</b><i>${cuantos(vec.length, q ? 1 : aqui ? -1 : 0)}</i></span>
         <span class="nums${techo || corta ? " dos" : ""}">${POR_SALA.map((k, z) => { const b = z === 0 && q && q.baja; return `<em${b ? ' class="baja"' : ""}>${CASA_IC(CASA[k][0])}${b ? `${s.v[k]}→${q.c}` : s.v[k]}</em>`; }).join("")}</span>
         ${q && q.nota ? `<span class="nota-s ${q.cls}">${q.nota}</span>` : ""}
         ${filaGatos(vec, techo ? w * .6 : corta ? w - 184 : w - 34, Math.round(Math.min(150, h - (techo ? 70 : 62))), mapa.k)}</div>`;
@@ -1377,15 +1380,15 @@ function pintarMapa(el, todosCasa, cabecera) {
     });
     y += h;
   });
-  const fueraL = todos.filter(o => o.fuera && !dentro(o));
+  const fueraL = primero(todos.filter(o => o.fuera && !dentro(o)), mapa.k), deFuera = !!m && fueraL.includes(m), deArriba = !!m && desvan && m.hab === filas[0][0].hab && !dentro(m);
   el.classList.remove("aventura"); el.classList.add("casa", "mapa");
   const ya = el.querySelector(".plano"); if (ya) mapa.y = ya.scrollTop;
   el.innerHTML = `${cabecera}
     ${htmlCaseta(todosCasa.filter(dentro).slice(0, 4), true)}
     <div class="plano${desliza ? " desliza" : ""}" style="top:${PLANO.y}px;height:${PLANO.alto}px"><div class="obra" style="height:${alto}px"><svg class="fondo-casa" viewBox="0 0 1240 ${alto}" aria-hidden="true"><path class="tierra" d="M0 ${suelo}H1240V${alto}H0Z"/><path class="hierba" d="M0 ${suelo + 4}H1240"/>
-      <path class="tejado" d="M${PLANO.x - 14} ${alero} L${PLANO.x + PLANO.ancho / 2} ${arriba + 10} L${X + 14} ${alero}Z"/></svg>
+      <path class="tejado${deArriba ? " aqui" : ""}" d="M${PLANO.x - 14} ${alero} L${PLANO.x + PLANO.ancho / 2} ${arriba + 10} L${X + 14} ${alero}Z"/></svg>
     ${html}
-    ${fueraL.length ? `<div class="patio" style="top:${suelo - 214}px"><span class="rotulo"><b>${T`Fuera`}</b><i>${fueraL.length}</i></span>${filaGatos(fueraL.slice(0, 6), 318, 140, mapa.k)}</div>` : ""}</div></div>
+    ${fueraL.length ? `<div class="patio${deFuera ? " aqui" : ""}" style="top:${suelo - 214}px"><span class="rotulo"><b>${T`Fuera`}</b><i>${cuantos(fueraL.length, deFuera ? -1 : 0)}</i></span>${filaGatos(fueraL.slice(0, 6), 318, 140, mapa.k)}</div>` : ""}</div></div>
     <button class="atrae" id="bNums" style="top:${PLANO.y + 4}px" aria-label="${esc(CASA[2][1])}: ${atractivo(ss)}">${CASA_IC("appeal")}${atractivo(ss)}<i>?</i></button>
     <div class="barra-m">${m ? `${mini(m)}<div class="bq"><b>${sexo(m)}${esc(m.nombre)}</b><span class="pmx">${CLAVE_ST.map((k, j) => `<span><img src="img/st-${k}.png" alt="${esc(stNombre(k))}">${m.st[j]}</span>`).join("")}</span></div>
         <button class="cartel" id="bFicha">${T`Ver ficha`}</button><button class="cartel" id="bSoltar">${T`Dejarlo`}</button>`

@@ -2,6 +2,7 @@
 
 ## MewDroid Duo 0.8.0
 - **Move cats between rooms from the second screen.** In the house, *Map* shows your rooms as they are, with who is in each one. Touch a cat and then its new room, or drag it. Before you let go, each room says what would change: its comfort, a good pair, or family.
+  - The room it comes from is in gold, with the cat you chose in front of the others, and each room says how many there would be.
   - It is the game itself that places the cat, as when you drag it with the mouse. The game writes the house to the save when you end the day, as always.
 - **More filters for your cats**: several at once, also by room and by mutation. *Show N cats* is always in sight.
 - **Mutations say what they do**, in the cat's page, with the game's own words and numbers.
@@ -36,6 +37,7 @@
 - **Fixed: on the second screen, the map could show a cat with the class of another one of the same name** from a different save, seen in an earlier fight. Out of a fight, the class now comes from the save that is open.
 - **Fixed: a copy of a save could be broken if the game had been closed while it was saving** (by the player, or by Android). The save is then half written, and the rest is in a file next to it, the journal, that the game uses the next time it opens it. The app did not look at that file, so the copies it makes before importing, going back to an earlier save or changing mods, and the save it exports, could be only the broken half. Now they are the whole save (`SaveWhole.java`).
   - The other way round too: if you put a good save by hand where one had been cut short, the game would mix the two. Before starting, the app sees that the journal belongs to another save and sets it aside.
+- **Fixed: an exported or copied log could have your network address, or the names of your folders.** Android writes them by itself when a connection or a file fails. Before the log goes out they are now taken away, and also the device's name and the Steam account's (`LogClean.java`).
 - **Fixed: when Android closed the game for lack of memory, the menu came back without saying anything.** Android had closed the menu too, so it did not know. It now asks Android how the game ended (Android 11 or later) and says it.
   - The game takes about 3 GB while it loads, with or without mods and at any picture size. A phone with 6 GB cannot hold it (tried on a Galaxy A52s): the menu says so before the files are copied. You can still go on.
 - **Fixed: without the game's files, the button to import them did not fit on a phone.** It now takes Play's place. With large letters, *Português (Brasil)* was cut too.
