@@ -749,6 +749,13 @@ const EQ = Object.assign({ gatos: {}, casa: false }, JSON.parse(localStorage.get
 const guardarEq = () => { try { localStorage.setItem("mewEquipo", JSON.stringify(EQ)); } catch (e) { } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const SALA = { Attic: T`Desván`, Floor1_Large: T`Planta baja`, Floor1_Small: T`Planta baja`, Floor2_Large: T`Primera planta`, Floor2_Small: T`Primera planta`, Basement: T`Sótano` };
+// en la casa grande hay dos habitaciones por planta y hasta cinco sótanos: se numeran, de izquierda a derecha y de arriba abajo, solo si hay más de una
+const PLANTA = { Floor1_Large: ["Floor1", 1], Floor1_Small: ["Floor1", 2], Floor2_Small: ["Floor2", 1], Floor2_Large: ["Floor2", 2] };
+const planta = h => PLANTA[h] || (/^Basement\d$/.test(h) ? ["Basement", +h.slice(8) + 1] : [h, 0]);
+function nomSala(h) {
+  const [p, n] = planta(h), base = SALA[h] || SALA[p] || bonito(h), casa = reales && reales.s && reales.s.length ? reales.s : [];
+  return n && casa.filter(s => planta(s.hab)[0] === p).length > 1 ? `${base} ${n}` : base;
+}
 const deAventura = () => partida ? !!partida.p.on_adventure : null;
 const suma = a => a.reduce((x, y) => x + y, 0);
 
@@ -902,7 +909,7 @@ function modelo(g, r) {
     else if (!q && g.hp >= 0) vida = [g.hp, g.hp];
   }
   return { ...m, nombre: g ? g.n : r.nombre, cl: claseDe(enCombate || !g || !g.cl ? r && r.clase || g && g.cl : g.cl), st, base, g,
-    vida, hab: habDe(g), sala: !r && habDe(g) ? SALA[habDe(g)] || bonito(habDe(g)) : "", caido: !!(vida && vida[0] <= 0),   // con la vida de ahora: la del combate anterior (en el que cayó) ya no vale
+    vida, hab: habDe(g), sala: !r && habDe(g) ? nomSala(habDe(g)) : "", caido: !!(vida && vida[0] <= 0),   // con la vida de ahora: la del combate anterior (en el que cayó) ya no vale
     // jubilado: ya ha ido de aventura y no puede volver a salir · jubiladísimo: ya ha defendido la casa y no lucha más
     les: lesiones(g),
     nv: g && g.nv ? g.nv : null,
@@ -1022,7 +1029,7 @@ function salas() {
 }
 const atractivo = ss => suma(ss.map(s => s.v[2]));
 function leerSalas() {
-  const ss = salas(), nom = s => esc(SALA[s.hab] || bonito(s.hab));
+  const ss = salas(), nom = s => esc(nomSala(s.hab));
   const fila = i => i === 2 ? `<em>${T`Toda la casa`} <b>${atractivo(ss)}</b></em>`
     : ss.map(s => `<em>${nom(s)} <b>${s.v[i]}</b>${i === 0 && s.gatos > 4 ? ` <small>${T`(${s.muebles} de muebles − ${s.gatos - 4} por gatos de más)`}</small>` : ""}</em>`).join("");
   abrirHoja({ nombre: T`Tu casa`, completa: true, sub: T`Los números de los carteles del juego · toca para cerrar`,
@@ -1278,35 +1285,42 @@ const puedeCaja = m => !!m && hayCaja && !enCaja.has(String(m.k)) && !m.jub && !
 function pintarMapa(el, todosCasa, cabecera) {
   const ss = salas(), todos = todosCasa.filter(m => !m.muerto), dentro = m => enCaja.has(String(m.k));
   let m = mapa.k ? todos.find(x => String(x.k) === mapa.k) : null; if (!m) mapa.k = null;
-  const filas = plantas(ss), desvan = filas.length > 0 && filas[0].length === 1 && filas[0][0].hab === "Attic", sotano = filas.some(f => f[0].hab === "Basement");
-  const pesos = filas.map((f, i) => i === 0 && desvan ? 1.15 : 1), tejado = desvan ? 0 : 96, porPeso = Math.min(250, (PLANO.alto - tejado) / suma(pesos));
-  const base = PLANO.y + PLANO.alto, suelo = Math.round(base - (sotano ? porPeso : 0)), arriba = base - porPeso * suma(pesos) - tejado, alero = arriba + (desvan ? porPeso * pesos[0] : tejado), X = PLANO.x + PLANO.ancho;
-  let y = arriba + tejado, html = "";
+  const filas = plantas(ss), desvan = filas.length > 0 && filas[0].length === 1 && filas[0][0].hab === "Attic", bajo = f => planta(f[0].hab)[0] === "Basement";
+  // si no caben todas las plantas a un tamaño que se pueda tocar, el plano se desliza (y entonces se arrastra manteniendo pulsado)
+  const altos = (techo, piso, sot) => filas.map((f, i) => i === 0 && desvan ? techo : bajo(f) ? sot : piso), cumbre = desvan ? 0 : 96;
+  const desliza = suma(altos(170, 135, 120)) + cumbre > PLANO.alto, hs = altos(...(desliza ? [190, 165, 140] : [1.15, 1, .85]));
+  if (!desliza) { const k = Math.min(250, (PLANO.alto - cumbre) / (suma(hs) || 1)); hs.forEach((h, i) => { hs[i] = h * k; }); }
+  const alto = Math.max(PLANO.alto, Math.round(suma(hs) + cumbre) + (desliza ? 16 : 0)), arriba = alto - suma(hs) - cumbre - (desliza ? 8 : 0), alero = arriba + (desvan ? hs[0] : cumbre), X = PLANO.x + PLANO.ancho;
+  const suelo = Math.round(arriba + cumbre + suma(hs.filter((h, i) => !bajo(filas[i]))));
+  let y = arriba + cumbre, html = "";
   filas.forEach((f, i) => {
-    const h = porPeso * pesos[i], total = suma(f.map(s => s.z[2])) || 1; let x = PLANO.x;
+    const h = hs[i], total = suma(f.map(s => s.z[2])) || 1; let x = PLANO.x;
     f.forEach((s, j) => {
       const w = PLANO.ancho * s.z[2] / total, vec = todos.filter(o => o.hab === s.hab && !dentro(o)), aqui = !!m && m.hab === s.hab && !dentro(m);
-      const q = m && !aqui ? siSeMuda(m, s, vec) : null, techo = i === 0 && desvan, nom = SALA[s.hab] || bonito(s.hab);
-      html += `<div class="cuarto p${(i * 2 + j) % 5}${techo ? " techo" : ""}${s.hab === "Basement" ? " sotano" : ""}${q ? " diana" : ""}${aqui ? " aqui" : ""}" data-hab="${esc(s.hab)}" role="button" tabindex="0" aria-label="${esc(nom)}: ${vec.length}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${Math.round(h)}px">
+      const q = m && !aqui ? siSeMuda(m, s, vec) : null, techo = i === 0 && desvan, corta = !techo && w < 640, nom = nomSala(s.hab);
+      html += `<div class="cuarto p${(i * 2 + j) % 5}${techo ? " techo" : ""}${corta ? " corta" : ""}${bajo(f) ? " sotano" : ""}${q ? " diana" : ""}${aqui ? " aqui" : ""}" data-hab="${esc(s.hab)}" role="button" tabindex="0" aria-label="${esc(nom)}: ${vec.length}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.round(w)}px;height:${Math.round(h)}px">
         <span class="rotulo"><b>${esc(nom)}</b><i>${vec.length}</i></span>
-        <span class="nums${techo || w < 480 ? " dos" : ""}">${POR_SALA.map((k, z) => { const b = z === 0 && q && q.baja; return `<em${b ? ' class="baja"' : ""}>${CASA_IC(CASA[k][0])}${b ? `${s.v[k]}→${q.c}` : s.v[k]}</em>`; }).join("")}</span>
+        <span class="nums${techo || corta ? " dos" : ""}">${POR_SALA.map((k, z) => { const b = z === 0 && q && q.baja; return `<em${b ? ' class="baja"' : ""}>${CASA_IC(CASA[k][0])}${b ? `${s.v[k]}→${q.c}` : s.v[k]}</em>`; }).join("")}</span>
         ${q && q.nota ? `<span class="nota-s ${q.cls}">${q.nota}</span>` : ""}
-        ${filaGatos(vec, techo ? w * .6 : w - 34, Math.round(Math.min(150, h - (techo ? 70 : 62))), mapa.k)}</div>`;
+        ${filaGatos(vec, techo ? w * .6 : corta ? w - 184 : w - 34, Math.round(Math.min(150, h - (techo ? 70 : 62))), mapa.k)}</div>`;
       x += w;
     });
     y += h;
   });
   const fueraL = todos.filter(o => o.fuera && !dentro(o));
   el.classList.remove("aventura"); el.classList.add("casa", "mapa");
-  el.innerHTML = `${cabecera}<svg class="fondo-casa" viewBox="0 0 1240 1080" aria-hidden="true"><path class="tierra" d="M0 ${suelo}H1240V1080H0Z"/><path class="hierba" d="M0 ${suelo + 4}H1240"/>
-      <path class="tejado" d="M${PLANO.x - 14} ${alero} L${PLANO.x + PLANO.ancho / 2} ${arriba + 4} L${X + 14} ${alero}Z"/></svg>
+  const ya = el.querySelector(".plano"); if (ya) mapa.y = ya.scrollTop;
+  el.innerHTML = `${cabecera}
     ${htmlCaseta(todosCasa.filter(dentro).slice(0, 4), true)}
-    <button class="atrae" id="bNums" style="top:${PLANO.y + 4}px" aria-label="${esc(CASA[2][1])}: ${atractivo(ss)}">${CASA_IC("appeal")}${atractivo(ss)}<i>?</i></button>
+    <div class="plano${desliza ? " desliza" : ""}" style="top:${PLANO.y}px;height:${PLANO.alto}px"><div class="obra" style="height:${alto}px"><svg class="fondo-casa" viewBox="0 0 1240 ${alto}" aria-hidden="true"><path class="tierra" d="M0 ${suelo}H1240V${alto}H0Z"/><path class="hierba" d="M0 ${suelo + 4}H1240"/>
+      <path class="tejado" d="M${PLANO.x - 14} ${alero} L${PLANO.x + PLANO.ancho / 2} ${arriba + 10} L${X + 14} ${alero}Z"/></svg>
     ${html}
-    ${fueraL.length ? `<div class="patio" style="top:${suelo - 214}px"><span class="rotulo"><b>${T`Fuera`}</b><i>${fueraL.length}</i></span>${filaGatos(fueraL.slice(0, 6), 318, 140, mapa.k)}</div>` : ""}
+    ${fueraL.length ? `<div class="patio" style="top:${suelo - 214}px"><span class="rotulo"><b>${T`Fuera`}</b><i>${fueraL.length}</i></span>${filaGatos(fueraL.slice(0, 6), 318, 140, mapa.k)}</div>` : ""}</div></div>
+    <button class="atrae" id="bNums" style="top:${PLANO.y + 4}px" aria-label="${esc(CASA[2][1])}: ${atractivo(ss)}">${CASA_IC("appeal")}${atractivo(ss)}<i>?</i></button>
     <div class="barra-m">${m ? `${mini(m)}<div class="bq"><b>${sexo(m)}${esc(m.nombre)}</b><span class="pmx">${CLAVE_ST.map((k, j) => `<span><img src="img/st-${k}.png" alt="${esc(stNombre(k))}">${m.st[j]}</span>`).join("")}</span></div>
         <button class="cartel" id="bFicha">${T`Ver ficha`}</button><button class="cartel" id="bSoltar">${T`Dejarlo`}</button>`
       : `<p>${mapa.dicho || T`Toca un gato y luego su nueva habitación, o arrástralo`}</p>`}</div>`;
+  el.querySelector(".plano").scrollTop = mapa.y || 0;
   vestirGatos(el); ajustarTitulo(); mandosCasa(todosCasa);
   el.querySelectorAll(".dato.aj").forEach(b => b.onclick = () => abrirAjustes());
   const elegir = k => { mapa.k = mapa.k === k ? null : k; mapa.dicho = ""; vibrar(12); pintarFuera(); };
@@ -1316,8 +1330,9 @@ function pintarMapa(el, todosCasa, cabecera) {
       if (m && mapa.k !== b.dataset.g && s) mudar(m, s.dataset.hab);
       else if (!m && s && b.parentNode.classList.contains("juntos")) quienHay(s.dataset.hab, todos, elegir);
       else elegir(b.dataset.g); };
-    b.onpointerdown = e => { ini = [e.clientX, e.clientY]; };
-    b.onpointermove = e => { if (!ini || cogido || movPedido || Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) < 16 || !registrar(o.g)) return; ini = null; vibrar(20); coger(b, o, e.clientX, e.clientY); };
+    const alza = (x, y) => { ini = null; if (cogido || movPedido || !registrar(o.g)) return; vibrar(20); coger(b, o, x, y); };
+    b.onpointerdown = e => { const p = ini = [e.clientX, e.clientY]; if (desliza) setTimeout(() => { if (ini === p) alza(p[0], p[1]); }, 280); };
+    b.onpointermove = e => { if (!ini || Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) < 16) return; if (desliza) ini = null; else alza(e.clientX, e.clientY); };
     b.onpointerup = b.onpointercancel = () => { ini = null; };
   });
   el.querySelectorAll(".cuarto").forEach(c => c.onclick = () => { if (Date.now() < noTocar) return; if (m) mudar(m, c.dataset.hab); else quienHay(c.dataset.hab, todos, elegir); });
@@ -1330,7 +1345,7 @@ function pintarMapa(el, todosCasa, cabecera) {
 function quienHay(hab, todos, elegir) {
   const ms = ordenar(todos.filter(o => o.hab === hab && !enCaja.has(String(o.k)))); if (!ms.length) return;
   vibrar(8);
-  abrirHoja({ nombre: SALA[hab] || bonito(hab), completa: true, sub: T`Toca el gato que quieres mover`,
+  abrirHoja({ nombre: nomSala(hab), completa: true, sub: T`Toca el gato que quieres mover`,
     html: `<div class="parejas">${ms.map(o => `<button class="pareja" data-q="${o.k}">${mini(o)}<div class="pq"><b>${sexo(o)}${esc(o.nombre)}</b><small>${esc(o.cl.nombre)}</small></div>
       <div class="pmx">${CLAVE_ST.map((k, j) => `<span><img src="img/st-${k}.png" alt="">${o.st[j]}</span>`).join("")}</div></button>`).join("")}</div>` });
   $("#hDesc").querySelectorAll("[data-q]").forEach(b => b.onclick = e => { e.stopPropagation(); cerrar(); elegir(b.dataset.q); });
@@ -1350,7 +1365,7 @@ function movContestado(res) {
   if (res === 1) {
     const i = reales && reales.h ? reales.s.findIndex(s => s.hab === hab) : -1;
     if (i >= 0) { const de = reales.h[k]; if (de !== undefined && reales.s[de]) reales.s[de].n--; reales.h[k] = i; reales.s[i].n++; reales.f = (reales.f || []).filter(x => String(x) !== k); }
-    enCaja.delete(k); if (mapa) { mapa.k = null; mapa.dicho = T`${esc(n)} ya está en: ${esc(SALA[hab] || bonito(hab))}`; }
+    enCaja.delete(k); if (mapa) { mapa.k = null; mapa.dicho = T`${esc(n)} ya está en: ${esc(nomSala(hab))}`; }
     vibrar(12); pintarFuera();
   } else if (res === 2) aviso(T`No se ha movido`, T`El juego no deja llevar ahí a ${n}`, "caida");
   else if (res === 3) aviso(T`No se ha movido`, T`${n} no está en casa ahora mismo`, "caida");
