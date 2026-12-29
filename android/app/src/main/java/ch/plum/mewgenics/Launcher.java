@@ -246,7 +246,7 @@ public class Launcher extends Activity {
         if (swing && ValueAnimator.areAnimatorsEnabled() && mark.getDrawable() instanceof Animatable)
             mark.postDelayed(((Animatable) mark.getDrawable())::start, 350);
 
-        TextView title = text(getString(R.string.app_name), low ? 46 : 58, display, PAPER);
+        TextView title = text(getString(R.string.app_name), (low ? 46 : 58) / Math.max(1, getResources().getConfiguration().fontScale / 1.2f), display, PAPER);  // a sign, not something to read: it grows less
         title.setIncludeFontPadding(false);
         col.addView(title, below(6));
         tagline = text(getString(R.string.tagline), 15, body, SMOKE);
@@ -261,7 +261,8 @@ public class Launcher extends Activity {
         play.setBackground(plate);
         play.setFocusable(true);
         play.setOnClickListener(v -> { if (Prepare.needed(this)) prepare(true); else play(); });
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        play.setMinHeight(dp(60));
         plp.topMargin = dp(low ? 14 : 20);
         col.addView(play, plp);
 
@@ -288,6 +289,7 @@ public class Launcher extends Activity {
         stopBtn.setVisibility(View.GONE);
         col.addView(stopBtn, wrap(8));
 
+        roomForStatus();
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
         sv.setVerticalScrollBarEnabled(false);
@@ -297,9 +299,10 @@ public class Launcher extends Activity {
 
     /** What is going on matters more than what the app is: the line under the name gives it its place. */
     private void roomForStatus() {
-        boolean low = getResources().getConfiguration().screenHeightDp < 420;
-        mark.setVisibility(stopBtn.getVisibility() == View.VISIBLE || low && status.getVisibility() == View.VISIBLE && status.length() > 90 ? View.GONE : View.VISIBLE);
-        tagline.setVisibility(status.getVisibility() == View.VISIBLE || importBtn.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        boolean low = getResources().getConfiguration().screenHeightDp < 420, said = status.getVisibility() == View.VISIBLE;
+        float big = low ? getResources().getConfiguration().fontScale : 1;       // large letters on a phone: Play first
+        mark.setVisibility(stopBtn.getVisibility() == View.VISIBLE || big > 1.5f || low && said && status.length() > 90 ? View.GONE : View.VISIBLE);
+        tagline.setVisibility(said || importBtn.getVisibility() == View.VISIBLE || big > 1.15f ? View.GONE : View.VISIBLE);
     }
 
     // ---------------------------------------------------------------- right: the pages
@@ -1091,7 +1094,7 @@ public class Launcher extends Activity {
             bs[i].setMinHeight(dp(44));
             bs[i].setFocusable(true);
             bs[i].setOnClickListener(v -> { badgesTab = k; tabs(bs); rows(rows, all); });
-            LinearLayout.LayoutParams t = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            LinearLayout.LayoutParams t = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);  // as tall as each other
             if (i > 0) t.leftMargin = dp(8);
             tabs.addView(bs[i], t);
         }
