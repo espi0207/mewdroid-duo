@@ -51,8 +51,8 @@ code generated from it (`gen/`), nor its data (`resources.gpak`) are part of thi
 
 `android/native/steam/cm/`, `android_steam_jni.c`, `android_steam_tls.h` and `SteamTls.java` come from
 [erofey88/isaac-repentance-plus-native-aarch64](https://github.com/erofey88/isaac-repentance-plus-native-aarch64) v1.2, under the
-GNU GPL 3.0 (`android/native/steam/cm/LICENSE`), with changes that are listed at the top of each part. An app built with them is
-under version 3 of the GPL as a whole.
+GNU GPL 3.0 (`android/native/steam/cm/LICENSE`), with changes that are listed at the top of each part. A program built with them is
+under version 3 of the GPL. The mods by espi0207 that come next to it are not: see [`NOTICE.md`](NOTICE.md).
 
 ## Mods
 
