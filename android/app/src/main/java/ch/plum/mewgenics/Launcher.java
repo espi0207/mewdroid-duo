@@ -2068,12 +2068,19 @@ public class Launcher extends Activity {
         return mi.totalMem / (1024 * 1024);
     }
 
+    /** Logs end in public: without the device's name nor the account's, among other things (LogClean). */
+    private String cleanLog(String log) {
+        String device = android.provider.Settings.Global.getString(getContentResolver(), "device_name"), model = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+        String account = SteamAccount.name(this);
+        return LogClean.of(log, device == null || model.contains(device.trim()) ? null : device, account.equals("Steam") ? null : account);
+    }
+
     private void copyDiagnosticLog() {
         String header = buildDiagnosticHeader();
         String body = LogExporter.readFilteredTail(new File(userDir(this), "runtime.log"), 100);
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) {
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("Mewgenics log", header + body));
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Mewgenics log", cleanLog(header + body)));
         }
         say(getString(R.string.status_log_copied), false);
     }
@@ -2166,7 +2173,7 @@ public class Launcher extends Activity {
             say(getString(R.string.status_log_exporting), false);
             new Thread(() -> {
                 try {
-                    String content = LogExporter.buildFullExport(hdr, udir, "runtime.log");
+                    String content = cleanLog(LogExporter.buildFullExport(hdr, udir, "runtime.log"));
                     long n = LogExporter.writeToUri(getContentResolver(), uri, content);
                     ui.post(() -> say(getString(R.string.status_log_exported, Math.max(1L, (n + 1023L) / 1024L)), false));
                 } catch (Exception e) {
