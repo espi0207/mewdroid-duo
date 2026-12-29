@@ -26,9 +26,10 @@ final class LogClean {
     /** Also a network card's address. Not a time of day (two colons), nor C++ names. */
     private static final Pattern IP6 = Pattern.compile("(?<![\\w:.])(?=[0-9A-Fa-f:]*\\d)(?:(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,6}(?::[0-9A-Fa-f]{1,4}){1,6})(?![\\w:])(?:%\\w+)?");
 
-    /** @param names the device's and the account's, when they are known; null or too short to be one is left alone */
+    /** Android's regular expressions are not the desktop's (it refuses UNICODE_CHARACTER_CLASS): LogCleanTest has to pass on a device too.
+     *  @param names the device's and the account's, when they are known; null or too short to be one is left alone */
     static String of(String s, String... names) {
-        for (String n : names) if (n != null && n.trim().length() > 2) s = Pattern.compile("(?<!\\w)" + Pattern.quote(n.trim()) + "(?!\\w)", Pattern.UNICODE_CHARACTER_CLASS).matcher(s).replaceAll("(name)");
+        for (String n : names) if (n != null && n.trim().length() > 2) s = Pattern.compile("(?<![\\p{L}\\p{N}_])" + Pattern.quote(n.trim()) + "(?![\\p{L}\\p{N}_])").matcher(s).replaceAll("(name)");
         s = FILE.matcher(s).replaceAll("(file)");
         s = CONTENT.matcher(s).replaceAll("content://(file)");
         s = MAIL.matcher(s).replaceAll("(mail)");
