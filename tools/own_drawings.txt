@@ -137,7 +137,7 @@ Grandmaster GmFxDebil_D 49 47
 Grandmaster GmFxDescubre 55 0
 Grandmaster GmFxDescubre_D 55 42
 Grandmaster GmFxDesvia 45 0
-Grandmaster GmFxDesvia_D 45 33
+Grandmaster GmFxDesvia_D 45 32
 Grandmaster GmFxDiagonal 41 0
 Grandmaster GmFxDiagonal_D 41 30
 Grandmaster GmFxEnfila 35 0
