@@ -16,7 +16,7 @@
     <string name="shortcut_options_long">MewDroid Duo options</string>
     <string name="hdr_game_data">Game files</string>
     <string name="hdr_about">About</string>
-    <string name="about">MewDroid Duo %1$s (%2$s). Based on mewgenics-android by zwaetschge (MIT). With parts of MewDroid DS by Maximiliano Cortés (GNU GPL 3 or later). © 2026 espi0207 and contributors, free software under the GNU GPL 3 or later, without any warranty: github.com/espi0207/mewdroid-duo. Typeface: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics is © Glaiel Games / Edmund McMillen and Tyler Glaiel. This project is not affiliated with them and includes no game files: you need your own copy.</string>
+    <string name="about">MewDroid Duo %1$s (%2$s). Based on mewgenics-android by zwaetschge (MIT). With parts of MewDroid DS by Maximiliano Cortés (GNU GPL 3 or later). © 2026 espi0207 and contributors, free software under the GNU GPL 3 or later, without any warranty: github.com/espi0207/mewdroid-duo. The mods by espi0207 are not under the GPL: © 2026 espi0207, all rights reserved. Typeface: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics is © Glaiel Games / Edmund McMillen and Tyler Glaiel. This project is not affiliated with them and includes no game files: you need your own copy.</string>
 
     <string name="hdr_render_res">Picture size</string>
     <string name="res_min">Smallest</string>
@@ -154,6 +154,7 @@
     <string name="own_help">New classes, made for this app</string>
     <string name="own_classes">New classes</string>
     <string name="own_how">They come with the app: turn on the ones you want. In a game you have already started, Butch gives you their collars when an adventure ends. Their texts are in English and Spanish.</string>
+    <string name="own_rights">© 2026 espi0207. All rights reserved. Playing them and showing them in videos is fine. Sharing them, changing them or using any part of them needs written permission first, and always with credit. The whole text is in LICENSE-MODS.md, at github.com/espi0207/mewdroid-duo.</string>
     <string name="own_hacker">Hacker</string>
     <string name="own_hacker_help">Infects enemies and turns them against their own side.</string>
     <string name="own_grandmaster">Grandmaster</string>

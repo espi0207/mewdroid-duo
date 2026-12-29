@@ -13,6 +13,8 @@ for d in sys.argv[2:]:
             i = zipfile.ZipInfo(name + '/' + os.path.relpath(path, d).replace(os.sep, '/'), (2026, 1, 1, 0, 0, 0))
             i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
             with open(path, 'rb') as f: z.writestr(i, f.read())
+        i = zipfile.ZipInfo(name + '/LICENSE.txt', (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
+        with open(os.path.join(out, 'LICENSE-MODS.md'), 'rb') as f: z.writestr(i, f.read())
     im = Image.open(os.path.join(sys.argv[1], name + '.png')).convert('RGBA'); im.thumbnail((168, 168), Image.LANCZOS); im.save(os.path.join(out, name + '.png'), optimize=True)
     with open(to, 'rb') as f: lines.append(name + ' ' + hashlib.sha256(f.read()).hexdigest())
 with open(os.path.join(out, 'list.txt'), 'w') as f: f.write('\n'.join(lines) + '\n')

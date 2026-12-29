@@ -1363,7 +1363,7 @@ public class Launcher extends Activity {
         LinearLayout p = subPage(R.string.row_mods);
         java.util.List<Mods.Mod> mods = new java.util.ArrayList<>(Mods.all(this));
         mods.removeIf(m -> OwnMods.is(Mods.folder(this), m.dir));     // those have their page
-        p.addView(row(getString(R.string.own_title), getString(R.string.own_help), arrow(0), v -> show(PAGE_OWN)));
+        if (OwnMods.here(Mods.own(this))) p.addView(row(getString(R.string.own_title), getString(R.string.own_help), arrow(0), v -> show(PAGE_OWN)));
         p.addView(row(getString(R.string.lib_title), getString(R.string.lib_help), arrow(0), v -> show(PAGE_LIBRARY)));
         p.addView(row("Nexus Mods", getString(R.string.nexus_help), arrow(0), v -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(NEXUS))); } catch (android.content.ActivityNotFoundException e) { say(NEXUS, false); } }));
         for (Mods.Mod m : mods) {
@@ -1402,6 +1402,7 @@ public class Launcher extends Activity {
             r.addView(pic, 0, lp);
             p.addView(r);
         }
+        p.addView(note(getString(R.string.own_rights)));
         return p;
     }
 
@@ -1999,16 +2000,17 @@ public class Launcher extends Activity {
         if (!missing.isEmpty()) {
             StringBuilder names = new StringBuilder();
             for (int i = 0; i < OwnMods.ALL.length; i++) if (missing.contains(OwnMods.ALL[i])) names.append(names.length() > 0 ? ", " : "").append(getString(OWN[i][0]));
-            ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(names).setMessage(R.string.own_needed).setNegativeButton(R.string.btn_cancel, null)
-                    .setNeutralButton(R.string.own_needed_out, (d, w) -> withGameClosed(() -> modWork(q -> Mods.fromSaves(this, missing))))
-                    .setPositiveButton(R.string.own_needed_yes, (d, w) -> modWork(q -> {
+            AlertDialog.Builder b = new AlertDialog.Builder(this, Dress.PLAIN).setTitle(names).setMessage(R.string.own_needed).setNegativeButton(R.string.btn_cancel, null)
+                    .setNeutralButton(R.string.own_needed_out, (d, w) -> withGameClosed(() -> modWork(q -> Mods.fromSaves(this, missing))));
+            if (OwnMods.here(Mods.own(this))) b.setPositiveButton(R.string.own_needed_yes, (d, w) -> modWork(q -> {
                         for (int i = 0; i < OwnMods.ALL.length; i++)
                             if (missing.contains(OwnMods.ALL[i])) {
                                 Mods.Result r = Mods.own(this, OwnMods.ALL[i], getString(OWN[i][0]), true, q);
                                 if (!r.ok) return r;
                             }
                         return new Mods.Result(true, getString(R.string.own_all_on));
-                    })));
+                    }));
+            ask(b);
             return;
         }
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);

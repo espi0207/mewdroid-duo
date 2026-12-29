@@ -102,7 +102,6 @@ collars and equipment, suspend/resume, "Save and Quit". Details and evidence: [`
 |---|---|---|
 | AYN Thor (Android 13, two screens) | Adreno 740 | 30 fps cap, also with the lowest CPU profile; tested with MewDroid Duo |
 | Galaxy S24 Ultra (Android 17) | Adreno 750 | 60 fps cap held in a fight, with a few short dips (54 at the lowest); *Standard* size and *Smooth edges*; tested with MewDroid Duo 0.8.0 |
-| POCO M3 Pro 5G (Android 13, 6 GB of memory) | Mali-G57 | about 31 fps (median), slower in heavy fights; reported by a player with MewDroid Duo 0.4.0 |
 | Galaxy Tab S8 Ultra (Android 16) | Adreno 730 | 60–120 fps, reported by the original port |
 | Galaxy Z Fold8 (Android 17) | Adreno 840 | 120 fps, reported by the original port |
 
@@ -245,6 +244,11 @@ device workflow are described in [`AGENTS.md`](AGENTS.md).
 From 0.5.2 on, MewDroid Duo is free software under the [GNU GPL, version 3 or later](LICENSE). You can make your own version: publish
 its source code under the same license, keep the credits, and give it its own name, icon and app id. The original port by
 zwaetschge and everything up to 0.5.1 stay under the [MIT license](LICENSE-MIT.txt). Details: [`NOTICE.md`](NOTICE.md).
+
+**The mods by espi0207 are not under the GPL.** From 0.8.0 on, the Hacker, Grandmaster, Chef, Handyman and Pyromaniac classes are
+© 2026 espi0207, all rights reserved. Play them and show them in videos as you like. Sharing them, changing them or using any part of
+them needs written permission first, asked for in an issue, and always with credit. Your own version of the app has to leave them out.
+[The whole license](android/app/src/main/assets/own/LICENSE-MODS.md).
 
 Moving cats from the second screen, the filters by mutation and room, and the D-pad shortcuts come from
 [MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS), Maximiliano Cortés's version of this app, under the same license.

@@ -56,7 +56,6 @@ Belege: [`port/RECOMP_STATUS.md`](port/RECOMP_STATUS.md).
 |---|---|---|
 | AYN Thor (Android 13, zwei Bildschirme) | Adreno 740 | 30 fps (Limit), auch mit dem niedrigsten CPU-Profil |
 | Galaxy S24 Ultra (Android 17) | Adreno 750 | 60 fps (Limit) im Kampf, mit wenigen kurzen Einbrüchen (mindestens 54); Größe *Standard* und *Glatte Kanten*; getestet mit MewDroid Duo 0.8.0 |
-| POCO M3 Pro 5G (Android 13, 6 GB Arbeitsspeicher) | Mali-G57 | etwa 31 fps (Median), langsamer in großen Kämpfen; von einem Spieler mit MewDroid Duo 0.4.0 gemeldet |
 | Galaxy Tab S8 Ultra (Android 16) | Adreno 730 | 60–120 fps, laut Original-Port |
 | Galaxy Z Fold8 (Android 17) | Adreno 840 | 120 fps, laut Original-Port |
 
@@ -177,6 +176,11 @@ App-ID verwenden. Der ursprüngliche Port von zwaetschge und alles bis 0.5.1 ble
 aus umziehen, die Filter nach Mutation und Zimmer und die Kürzel auf dem Steuerkreuz kommen aus
 [MewDroid DS](https://github.com/MaximilianoCortes/mewdroid-DS), Maximiliano Cortés' Version dieser App, unter derselben Lizenz.
 Einzelheiten: [`NOTICE.md`](NOTICE.md).
+
+**Die Mods von espi0207 stehen nicht unter der GPL.** Ab 0.8.0 gilt für die Klassen Hacker, Grandmaster, Chef, Handyman und Pyromaniac:
+© 2026 espi0207, alle Rechte vorbehalten. Spielen und in Videos zeigen ist frei. Wer sie weitergeben, ändern oder Teile davon verwenden
+will, braucht vorher eine schriftliche Erlaubnis (Anfrage als Issue) und muss immer den Autor nennen. Eine eigene Version der App muss
+sie weglassen. [Die ganze Lizenz (auf Englisch)](android/app/src/main/assets/own/LICENSE-MODS.md).
 
 Fremdkomponenten und ihre Lizenzen: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Das Spiel, sein Code und seine
 Daten sind davon nicht erfasst und gehören ihren Eigentümern.

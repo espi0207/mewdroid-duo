@@ -11,6 +11,8 @@ def pack(root, name):
             i = zipfile.ZipInfo(name + '/' + os.path.relpath(path, d).replace(os.sep, '/'), (2026, 1, 1, 0, 0, 0))
             i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
             z.writestr(i, open(path, 'rb').read())
+        i = zipfile.ZipInfo(name + '/LICENSE.txt', (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
+        z.writestr(i, open(OWN + 'LICENSE-MODS.md', 'rb').read())
     return b.getvalue()
 
 root, which = sys.argv[1], sys.argv[2:]; out = []; new = {}

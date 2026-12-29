@@ -18,6 +18,7 @@ import java.util.Locale;
  * time, one is opened into the mods folder; later it is turned on and off like any other. The folder keeps the mod's own name,
  * and a stamp with the ZIP it came from: when the app brings another, the folder is replaced. One put there by hand has no
  * stamp, and its files are not touched.
+ * This code is under the GPL; the mods are not: assets/own/LICENSE-MODS.md. Without them in assets/own, the app has no page for them.
  */
 final class OwnMods {
     static final String[] ALL = { "Hacker", "Grandmaster", "Chef", "Handyman", "Bomber" };
@@ -38,6 +39,9 @@ final class OwnMods {
     private static String words(File f) {
         try { return new String(all(new FileInputStream(f), 1 << 16), StandardCharsets.UTF_8); } catch (IOException e) { return ""; }
     }
+
+    /** Whether the app brings them: a version of it made by somebody else has to leave them out (assets/own/LICENSE-MODS.md). */
+    static boolean here(Source s) { try (InputStream in = s.open("list.txt")) { return true; } catch (IOException e) { return false; } }
 
     /** The SHA-256 of the ZIP that the app brings, from its list. */
     static String sum(Source s, String id) throws IOException {

@@ -2,8 +2,21 @@
 
 MewDroid Duo, Copyright (C) 2026 espi0207 and contributors.
 
-**From version 0.5.2 on, MewDroid Duo as a whole is free software under the GNU General Public License, version 3 or (at your
+**From version 0.5.2 on, the program MewDroid Duo is free software under the GNU General Public License, version 3 or (at your
 option) any later version** (see [`LICENSE`](LICENSE)). It comes without any warranty.
+
+## What is not under the GPL: the mods by espi0207
+
+From version 0.8.0 on, the five classes in `android/app/src/main/assets/own/` (Hacker, Grandmaster, Chef, Handyman and Pyromaniac) are
+a separate work that comes next to the app. **Copyright (C) 2026 espi0207. All rights reserved.**
+
+- Playing with them and showing them in videos and screenshots needs no permission.
+- Sharing them, changing them or using any part of them needs written permission first, asked for in an issue, and always with the
+  credit that the license says.
+- If you publish your own version of the app, delete what is in that folder. The app builds and works without it.
+
+The whole text: [`LICENSE-MODS.md`](android/app/src/main/assets/own/LICENSE-MODS.md). The code of the app that puts them in the game
+(`OwnMods.java`, `w64_own.c`, `tools/`) is under the GPL like the rest.
 
 ## What stays under the MIT license
 
@@ -25,12 +38,13 @@ MewDroid Duo under the same license, GPL 3 or later. From it come, rewritten for
 ## The Steam client is under version 3 only
 
 `android/native/steam/cm/` and the files that go with it come from **erofey88**'s isaac-repentance-plus-native-aarch64 v1.2, under the GNU GPL 3.0,
-with changes: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). An app that has them is, as a whole, under version 3 of the GPL.
+with changes: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). A program that has them is under version 3 of the GPL.
 
 ## If you share your own version
 
 Please do, that is what the license is for. The GPL asks you to:
 
+- leave out the mods by espi0207 (see above);
 - publish the complete source code of what you share, under the GPL too, an APK included;
 - keep the copyright and license notices;
 - say that you changed it, and when.

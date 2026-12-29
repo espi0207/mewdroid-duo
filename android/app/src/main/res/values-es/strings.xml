@@ -16,7 +16,7 @@
     <string name="shortcut_options_long">Opciones de MewDroid Duo</string>
     <string name="hdr_game_data">Archivos del juego</string>
     <string name="hdr_about">Acerca de</string>
-    <string name="about">MewDroid Duo %1$s (%2$s). Basado en mewgenics-android, de zwaetschge (MIT). Con partes de MewDroid DS, de Maximiliano Cortés (GNU GPL 3 o posterior). © 2026 espi0207 y colaboradores, software libre con licencia GNU GPL 3 o posterior, sin ninguna garantía: github.com/espi0207/mewdroid-duo. Letra: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics es © Glaiel Games / Edmund McMillen y Tyler Glaiel. Este proyecto no tiene relación con ellos y no incluye archivos del juego: necesitas tu propia copia.</string>
+    <string name="about">MewDroid Duo %1$s (%2$s). Basado en mewgenics-android, de zwaetschge (MIT). Con partes de MewDroid DS, de Maximiliano Cortés (GNU GPL 3 o posterior). © 2026 espi0207 y colaboradores, software libre con licencia GNU GPL 3 o posterior, sin ninguna garantía: github.com/espi0207/mewdroid-duo. Los mods de espi0207 no están bajo la GPL: © 2026 espi0207, todos los derechos reservados. Letra: Bricolage Grotesque, SIL Open Font License.\n\nMewgenics es © Glaiel Games / Edmund McMillen y Tyler Glaiel. Este proyecto no tiene relación con ellos y no incluye archivos del juego: necesitas tu propia copia.</string>
 
     <string name="hdr_render_res">Tamaño de imagen</string>
     <string name="res_min">Mínima</string>
@@ -145,6 +145,7 @@
     <string name="own_help">Clases nuevas, hechas para esta app</string>
     <string name="own_classes">Clases nuevas</string>
     <string name="own_how">Vienen con la app: activa las que quieras. En una partida ya empezada, Butch te da sus collares al acabar una aventura. Sus textos están en español y en inglés.</string>
+    <string name="own_rights">© 2026 espi0207. Todos los derechos reservados. Puedes jugarlos y enseñarlos en vídeos. Para compartirlos, cambiarlos o usar cualquier parte hace falta permiso escrito antes, y siempre nombrando al autor. El texto entero está en LICENSE-MODS.md, en github.com/espi0207/mewdroid-duo.</string>
     <string name="own_hacker">Hacker</string>
     <string name="own_hacker_help">Infecta a los enemigos y los usa contra los suyos.</string>
     <string name="own_grandmaster">Gran maestro</string>
