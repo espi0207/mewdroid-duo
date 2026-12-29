@@ -118,17 +118,12 @@ const TX = {
   "Jubiladísimos · ya defendieron la casa y no vuelven a luchar": "Aposentados de vez · já defenderam a casa e não lutam mais",
   "Jubiladísimo: ya defendió la casa y no vuelve a luchar": "Aposentado de vez: já defendeu a casa e não luta mais",
   "Jubilado: no puede volver a salir de aventura": "Aposentado: não pode mais ir em aventuras",
-  "No hay {0} en casa": "Nenhum {0} em casa",
-  "Toca la clase de arriba para quitar el filtro.": "Toque na classe acima para remover o filtro.",
   "No veo gatos en casa": "Não vejo gatos em casa",
   "Cuando el juego guarde la partida aparecerán aquí.": "Eles aparecerão aqui quando o jogo salvar.",
   "Sin cartas aprendidas": "Nenhuma carta aprendida",
   "Ordenar la lista": "Ordenar a lista",
   "Ordenar por {0}": "Ordenar por {0}",
   "Jóvenes": "Jovens",
-  "quitar filtro": "remover filtro",
-  "Filtrar por clase": "Filtrar por classe",
-  "Toca una para ver solo esos gatos": "Toque em uma para ver só esses gatos",
   "Sugerir equipo": "Sugerir equipe",
   "Equipo sugerido": "Equipe sugerida",
   "Los que más suman, con clases distintas si se puede y cubriendo todas las características": "Os maiores totais, com classes diferentes se possível e cobrindo todos os atributos",
@@ -216,4 +211,6 @@ const TX = {
   "{0}, en la caja": "{0}, na caixa",
   // moving cats
   "Gatos": "Gatos", "Mapa": "Mapa", "Fuera": "Fora", "Dejarlo": "Deixar", "Ver ficha": "Ver ficha", "Cambiar de habitación": "Mudar de cômodo", "Toca un gato y luego su nueva habitación, o arrástralo": "Toque em um gato e depois no novo cômodo, ou arraste", "Toca el gato que quieres mover": "Toque no gato que você quer mudar", "{0} ya está en: {1}": "{0} agora está em: {1}", "Buena pareja: {0}": "Bom par: {0}", "Familia: {0}": "Família: {0}", "No se ha movido": "Não mudou", "El juego no deja llevar ahí a {0}": "O jogo não deixa {0} ir para lá", "{0} no está en casa ahora mismo": "{0} não está em casa agora", "Ahora no se puede": "Agora não dá", "Mira que arriba se vea la casa, sin menús abiertos": "A casa precisa aparecer na tela de cima, sem menus abertos",
+  // filters, mutations and birth defects
+  "Cuerpo": "Corpo", "Cola": "Cauda", "Patas": "Patas", "Ojos": "Olhos", "Cejas": "Sobrancelhas", "Orejas": "Orelhas", "Boca": "Boca", "Pelaje": "Pelo", "Mutaciones": "Mutações", "Defectos de nacimiento": "Defeitos de nascença", "Solo cambia su aspecto": "Só muda a aparência", "Suma": "Soma", "Filtros": "Filtros", "{0} filtros": "{0} filtros", "Quitar los filtros": "Tirar os filtros", "Puedes juntar varios": "Você pode juntar vários", "Habitación": "Cômodo", "Con mutaciones": "Com mutações", "Con defectos": "Com defeitos", "Sin defectos": "Sem defeitos", "Ver 1 gato": "Ver 1 gato", "Ver {0} gatos": "Ver {0} gatos", "Ningún gato de casa cumple eso": "Nenhum gato em casa combina com isso", "Toca la × de arriba para quitar los filtros.": "Toque no × acima para tirar os filtros.",
 };

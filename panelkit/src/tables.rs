@@ -41,6 +41,7 @@ pub struct Data {
     furniture: Gon,
     injuries: Gon,
     events: Vec<Gon>,
+    mutations: Vec<(String, Gon)>,
     stat_mods: (Map<String, Value>, Vec<String>),
     mods: Vec<Mod>,
     /// label of AbilityIcon -> frame
@@ -131,6 +132,7 @@ impl Data {
             csv: g.dir("data/text/", ".csv").iter().map(|f| g.text(f)).collect::<Result<_, _>>()?,
             abilities,
             stat_mods: stats::stat_mods(&classes, &passives, &items_all, &mutations),
+            mutations,
             items: items_r,
             passives: { let mut p = last(&passives); for m in &mods { p.extend(last(&m.passives)) } p },
             characters: plain("data/characters/")?.into_iter().chain(mods.iter().flat_map(|m| m.characters.iter().cloned())).flat_map(|f| f.unique().pairs().to_vec()).filter(|p| p.1.is_obj()).collect(),
@@ -316,11 +318,20 @@ impl Data {
             (k.clone(), json!([all.get(s(v.get("text"))).unwrap_or(k), stats::row(v.get("stats"))]))
         }).collect();
 
+        // mutations and birth defects: "part:id" -> [what it does, 1 if the game counts it as a birth defect, shield, holy shield].
+        // What it adds to the characteristics is in STMOD. That the panel explains them comes from MewDroid DS (Maximiliano Cortés, GPL-3.0-or-later).
+        let muta: Map<String, Value> = self.mutations.iter().flat_map(|(kind, g)| g.pairs().iter().flat_map(|sec| sec.1.pairs()).filter(|p| p.1.is_obj()).map(move |(k, v)| (kind, k, v)))
+            .map(|(kind, k, v)| {
+                let defect = v.pairs().iter().any(|(t, x)| t == "tag" && match x { Gon::L(xs) => xs.iter().any(|y| y.str() == Some("birth_defect")), x => x.str() == Some("birth_defect") });
+                let n = |x: &str| crate::text::int(s(v.get(x)));
+                (format!("{kind}:{k}"), json!([v.get("desc").and_then(Gon::str).map_or(String::new(), |d| l(d)), defect as u8, n("shield"), n("divine_shield")]))
+            }).collect();
+
         let mut out = String::from("// Made on this device with texts from your own copy of the game.\n");
         for (n, v) in [("HAB", Value::Object(hab)), ("OBJ", Value::Object(obj)), ("OBJK", Value::Object(objk)), ("PAS", Value::Object(pas)),
             ("ENE", Value::Object(ene)), ("RET", Value::Object(ret)), ("CLASES", Value::Object(classes)), ("ST", json!(st)), ("EST", Value::Object(est)), ("CASA", json!(home)),
             ("MUE", Value::Object(mue)), ("ENDO", json!(inbred)), ("ZONA", Value::Object(zones)), ("EVENTOS", Value::Object(events)),
-            ("STMOD", Value::Object(self.stat_mods.0.clone())), ("TRAST", json!(self.stat_mods.1)), ("LES", Value::Object(les))] {
+            ("STMOD", Value::Object(self.stat_mods.0.clone())), ("TRAST", json!(self.stat_mods.1)), ("LES", Value::Object(les)), ("MUTA", Value::Object(muta)), ("SAGRADO", json!(l("KEYWORD_DIVINESHIELD_NAME")))] {
             out += &format!("const {n} = {v};\n");
         }
         out

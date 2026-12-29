@@ -40,10 +40,8 @@ const TX = {
   "Jubiladísimos · ya defendieron la casa y no vuelven a luchar": "Ultra retired · they defended the house and won't fight again",
   "Jubiladísimo: ya defendió la casa y no vuelve a luchar": "Ultra retired: defended the house and won't fight again",
   "Jubilado: no puede volver a salir de aventura": "Retired: can't go on adventures again",
-  "No hay {0} en casa": "No {0} at home", "Toca la clase de arriba para quitar el filtro.": "Tap the class above to clear the filter.",
   "No veo gatos en casa": "No cats at home", "Cuando el juego guarde la partida aparecerán aquí.": "They will show up here once the game saves.",
-  "Sin cartas aprendidas": "No cards learned", "Ordenar la lista": "Sort the list", "Ordenar por {0}": "Sort by {0}", "Jóvenes": "Young", "quitar filtro": "clear filter",
-  "Filtrar por clase": "Filter by class", "Toca una para ver solo esos gatos": "Tap one to see only those cats",
+  "Sin cartas aprendidas": "No cards learned", "Ordenar la lista": "Sort the list", "Ordenar por {0}": "Sort by {0}", "Jóvenes": "Young", 
   "Sugerir equipo": "Suggest team", "Equipo sugerido": "Suggested team",
   "Los que más suman, con clases distintas si se puede y cubriendo todas las características": "Highest totals, with different classes if possible and every stat covered",
   "el mejor en {0} ({1})": "best {0} ({1})", "{0} en total": "{0} in total", "Nadie puede salir": "Nobody can go", "No hay gatos libres para ir de aventura": "No cats are free to go on an adventure",
@@ -70,7 +68,6 @@ const TX = {
   "Ver el equipo": "See the team", "Sin tirada": "No check", "Pide llevar: {0}": "Needs: {0}", "Pide algo": "Has a requirement", "Lo lleva {0}": "Carried by {0}",
   ", pero el evento lo hace {0}": ", but {0} is doing the event", "Nadie del equipo lo lleva": "Nobody on the team has it", "lo hace": "doing it",
   "Si sale bien": "On success", "Si sale mal": "On failure", "Qué pasa": "What happens",
-
   // fixed texts of index.html
   "Orden de turnos": "Turn order", "Ficha del enemigo": "Enemy details", "Mover": "Move", "Terminar turno": "End Turn",
   "Pausa (mantén pulsado para los ajustes del panel)": "Pause (hold for the panel settings)", "Examinar": "Examine", "Vista táctica": "Tactical View",
@@ -84,4 +81,6 @@ const TX = {
   "Habitaciones": "Rooms", "Nv. {0}": "Lv. {0}", "libre": "empty", "{0}, en la caja": "{0}, in the box",
   // moving cats
   "Gatos": "Cats", "Mapa": "Map", "Fuera": "Outside", "Dejarlo": "Never mind", "Ver ficha": "See cat", "Cambiar de habitación": "Change room", "Toca un gato y luego su nueva habitación, o arrástralo": "Tap a cat, then its new room, or drag it", "Toca el gato que quieres mover": "Tap the cat you want to move", "{0} ya está en: {1}": "{0} is now in: {1}", "Buena pareja: {0}": "Good match: {0}", "Familia: {0}": "Family: {0}", "No se ha movido": "Not moved", "El juego no deja llevar ahí a {0}": "The game does not let {0} go there", "{0} no está en casa ahora mismo": "{0} is not at home right now", "Ahora no se puede": "Not right now", "Mira que arriba se vea la casa, sin menús abiertos": "The house has to be on the top screen, with no menus open",
+  // filters, mutations and birth defects
+  "Cuerpo": "Body", "Cola": "Tail", "Patas": "Legs", "Ojos": "Eyes", "Cejas": "Eyebrows", "Orejas": "Ears", "Boca": "Mouth", "Pelaje": "Fur", "Mutaciones": "Mutations", "Defectos de nacimiento": "Birth defects", "Solo cambia su aspecto": "Only changes how it looks", "Suma": "Sum", "Filtros": "Filters", "{0} filtros": "{0} filters", "Quitar los filtros": "Clear the filters", "Puedes juntar varios": "You can combine them", "Habitación": "Room", "Con mutaciones": "With mutations", "Con defectos": "With defects", "Sin defectos": "No defects", "Ver 1 gato": "Show 1 cat", "Ver {0} gatos": "Show {0} cats", "Ningún gato de casa cumple eso": "No cat at home matches", "Toca la × de arriba para quitar los filtros.": "Tap the × above to clear the filters.",
 };

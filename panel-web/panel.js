@@ -911,7 +911,7 @@ function modelo(g, r) {
   return { ...m, nombre: g ? g.n : r.nombre, cl: claseDe(enCombate || !g || !g.cl ? r && r.clase || g && g.cl : g.cl), st, base, g,
     vida, hab: habDe(g), sala: !r && habDe(g) ? nomSala(habDe(g)) : "", caido: !!(vida && vida[0] <= 0),   // con la vida de ahora: la del combate anterior (en el que cayó) ya no vale
     // jubilado: ya ha ido de aventura y no puede volver a salir · jubiladísimo: ya ha defendido la casa y no lucha más
-    les: lesiones(g),
+    les: lesiones(g), ...mutaciones(g),
     nv: g && g.nv ? g.nv : null,
     // vagabundo: aún fuera de las habitaciones (el juego lo cuenta así, ver «f» en android_main.c); sin eso, la partida lo guarda sin habitación
     fuera: !!(g && g.k != null && (reales && reales.f ? reales.f.some(x => String(x) === String(g.k)) : g.hab === "")),
@@ -929,18 +929,35 @@ function lesiones(g) {
   const mas = ult ? v.some((x, i) => x !== ult[1][i]) : true;
   return [ult ? ult[0] : "", v, mas, !!ult];
 }
+// Mutaciones y defectos de nacimiento, con lo que hacen (tablas MUTA y STMOD, de los datos del juego). La idea de explicarlos aquí es de
+// MewDroid DS (Maximiliano Cortés, GPL-3.0-or-later). Si falta la tabla (datos del panel hechos por una versión anterior), no se dice nada.
+const PARTE = { body: T`Cuerpo`, head: T`Cabeza`, tail: T`Cola`, legs: T`Patas`, eyes: T`Ojos`, eyebrows: T`Cejas`, ears: T`Orejas`, mouth: T`Boca`, texture: T`Pelaje` };
+function mutaciones(g) {
+  const muta = [], defe = [];
+  for (const id of (g && g.mut) || []) {
+    const d = typeof MUTA !== "undefined" && MUTA[id]; if (!d) continue;
+    const e = STMOD[id], v = Array.isArray(e) ? e : (e && e.v) || [];
+    (d[1] ? defe : muta).push({ parte: PARTE[id.split(":")[0]] || "", desc: d[0], v, esc: d[2], sag: d[3] });
+  }
+  return { muta, defe };
+}
+const htmlMutas = (titulo, xs, mal) => !xs.length ? "" : `<h3>${titulo}</h3><div class="mutas${mal ? " mal" : ""}">${xs.map(x => {
+  const n = CLAVE_ST.map((k, j) => x.v[j] ? `<em>${x.v[j] > 0 ? "+" : "−"}${Math.abs(x.v[j])}<img src="img/st-${k}.png" alt="${esc(stNombre(k))}"></em>` : "").join("")
+    + (x.esc ? `<em>+${x.esc} ${T`Escudo`}</em>` : "") + (x.sag ? `<em>+${x.sag} ${esc(SAGRADO)}</em>` : "");
+  return `<p><b>${esc(x.parte)}</b><span>${n}${x.desc ? `<span>${x.desc}</span>` : n ? "" : T`Solo cambia su aspecto`}</span></p>`; }).join("")}</div>`;
 const JUB = '<img class="jb" src="img/jubilado.png" alt="">';
 const SEXO = { 0: ["male", T`Macho`], 1: ["female", T`Hembra`], 2: ["neutral", T`Sin sexo`] };   // como en la ficha del juego (15 gatos comprobados)
 const sexo = m => SEXO[m.sx] ? `<img class="sx" src="img/casa/${SEXO[m.sx][0]}.png" alt="${SEXO[m.sx][1]}">` : "";
 const mini = m => gatoHtml(m.g, m.cl, 104, 96, .64, "data-busto") || `<span class="sincara"></span>`;
 const iconoSt = (m, top, marca) => (k, j) => {
   const les = m.les && m.les[1] && m.les[1][j] < 0;   // la característica que bajó la lesión (ya restada)
-  return `<span class="${[top && top[j] === m.st[j] ? "top" : "", marca === k ? "marca" : "", les ? "les" : ""].join(" ").trim()}"><img src="img/st-${k}.png" alt="${esc(stNombre(k))}">${m.st[j]}</span>`; };
+  return `<span class="${[top && top[j] === m.st[j] ? "top" : "", marca && marca.includes(k) ? "marca" : "", les ? "les" : ""].join(" ").trim()}"><img src="img/st-${k}.png" alt="${esc(stNombre(k))}">${m.st[j]}</span>`; };
 // en casa: cada gato en su balda
 function balda(m, i, top, marca) {
   const sub = [m.g && m.g.cl === "Colorless" ? "" : m.cl.nombre, m.nv > 1 ? T`Nv. ${m.nv}` : "", m.fuera ? T`Vagabundo, fuera de casa` : m.sala].filter(Boolean).join(" · ");
   return `<button class="balda${m.ultra || m.muerto ? " gastado" : ""}" data-i="${i}" aria-label="${esc(m.nombre)}, ${esc(sub)}">${gatoHtml(m.g, null, 236, 200, 1.02, `data-pose="${postura(m)}"`)}
-    <span class="sts">${CLAVE_ST.map(iconoSt(m, top, marca)).join("")}</span>${chapa(m.cl)}<span class="nm"><b>${sexo(m)}${esc(m.nombre)}</b><small>${esc(sub)}</small></span></button>`;
+    ${m.muta.length || m.defe.length ? `<span class="mk">${m.muta.length ? `<i aria-label="${T`Mutaciones`}: ${m.muta.length}"><img src="img/casa/evolution.png" alt="">${m.muta.length}</i>` : ""}${m.defe.length ? `<i class="mal" aria-label="${T`Defectos de nacimiento`}: ${m.defe.length}"><img src="img/casa/evolution.png" alt="">${m.defe.length}</i>` : ""}</span>` : ""}
+    <span class="sts">${CLAVE_ST.map(iconoSt(m, top, marca)).join("")}${marca && marca.length > 1 ? `<b class="sm" aria-label="${T`Suma`}">= ${puntos(m)}</b>` : ""}</span>${chapa(m.cl)}<span class="nm"><b>${sexo(m)}${esc(m.nombre)}</b><small>${esc(sub)}</small></span></button>`;
 }
 // de aventura: un cartel del color de su clase
 function cartelGato(m, i, n, alto, top) {
@@ -1038,33 +1055,60 @@ function leerSalas() {
       <div class="nota-c">${T`Cada habitación cuenta por separado, salvo el atractivo, que es de toda la casa. La comodidad baja 1 por cada gato a partir del quinto en la misma habitación: repartirlos ayuda. La caca resta comodidad y salud.`}</div>` });
 }
 
-// ----- orden y filtro de la lista de casa (se recuerdan) -----
-const ORD = Object.assign({ k: "total", cl: "" }, JSON.parse(localStorage.getItem("mewOrden") || "{}"));
+// ----- orden y filtros de la lista de casa (se recuerdan) -----
+// Se ordena por el total, por una característica o por la suma de las que se toquen, y se filtra por clase, habitación y mutaciones.
+// Sumar varias y filtrar por habitación y mutaciones son ideas de MewDroid DS (Maximiliano Cortés, GPL-3.0-or-later).
+const ORD = Object.assign({ k: "total", ks: [], cl: "", hab: "", mut: "" }, JSON.parse(localStorage.getItem("mewOrden") || "{}"));
+if (CLAVE_ST.includes(ORD.k)) { ORD.ks = [ORD.k]; ORD.k = "total"; }   // guardado por una versión anterior
+ORD.ks = (ORD.ks || []).filter(k => CLAVE_ST.includes(k));
 const guardarOrd = () => { try { localStorage.setItem("mewOrden", JSON.stringify(ORD)); } catch (e) { } };
+const puntos = m => ORD.ks.length ? suma(ORD.ks.map(k => m.st[CLAVE_ST.indexOf(k)])) : suma(m.st);
 function ordenar(ms) {
-  const j = CLAVE_ST.indexOf(ORD.k);
-  const f = ORD.k === "edad" ? (a, b) => (b.nac || 0) - (a.nac || 0) || suma(b.st) - suma(a.st)
-    : j >= 0 ? (a, b) => b.st[j] - a.st[j] || suma(b.st) - suma(a.st) : (a, b) => suma(b.st) - suma(a.st);
-  return ms.sort(f);
+  return ms.sort(ORD.k === "edad" ? (a, b) => (b.nac || 0) - (a.nac || 0) || suma(b.st) - suma(a.st) : (a, b) => puntos(b) - puntos(a) || suma(b.st) - suma(a.st));
 }
+const FMUT = { mut: [T`Con mutaciones`, m => m.muta.length > 0], def: [T`Con defectos`, m => m.defe.length > 0], sin: [T`Sin defectos`, m => !m.defe.length] };
+// lo que se puede filtrar por habitación: las de ahora y «Fuera»; si la guardada ya no está, no cuenta
+const habitables = () => [...(salasReales() || []).map(s => [s.hab, nomSala(s.hab)]), ["-", T`Fuera`]];
+const FILTROS = {
+  cl: [() => CLASES[ORD.cl] ? esc(claseDe(ORD.cl).nombre) : "", m => m.g && m.g.cl === ORD.cl],
+  hab: [() => esc((habitables().find(h => h[0] === ORD.hab) || [])[1] || ""), m => ORD.hab === "-" ? m.fuera : m.hab === ORD.hab],
+  mut: [() => FMUT[ORD.mut] ? FMUT[ORD.mut][0] : "", m => FMUT[ORD.mut][1](m)],
+};
+const puestos = () => Object.keys(FILTROS).filter(k => ORD[k] && FILTROS[k][0]());
+const filtrar = ms => puestos().reduce((x, k) => x.filter(FILTROS[k][1]), ms);
+const sinFiltros = () => { ORD.cl = ORD.hab = ORD.mut = ""; guardarOrd(); };
 function htmlHerramientas() {
-  const cl = ORD.cl && CLASES[ORD.cl] ? claseDe(ORD.cl) : null;
+  const f = puestos(), cl = f.length === 1 && f[0] === "cl" ? claseDe(ORD.cl) : null;
   return `<div class="herr">
     <div class="ord" role="group" aria-label="${T`Ordenar la lista`}">
-      <button data-o="total" aria-pressed="${ORD.k === "total"}">${T`Total`}</button>
-      ${CLAVE_ST.map(k => `<button class="ic" data-o="${k}" aria-pressed="${ORD.k === k}" aria-label="${T`Ordenar por ${esc(stNombre(k))}`}"><img src="img/st-${k}.png" alt=""></button>`).join("")}
+      <button data-o="total" aria-pressed="${ORD.k === "total" && !ORD.ks.length}">${T`Total`}</button>
+      ${CLAVE_ST.map(k => `<button class="ic" data-o="${k}" aria-pressed="${ORD.k !== "edad" && ORD.ks.includes(k)}" aria-label="${T`Ordenar por ${esc(stNombre(k))}`}"><img src="img/st-${k}.png" alt=""></button>`).join("")}
       <button data-o="edad" aria-pressed="${ORD.k === "edad"}">${T`Jóvenes`}</button>
     </div>
-    <button class="fcl${cl ? " on" : ""}" id="bClase">${cl ? `${chapa(cl)}${esc(cl.nombre)} <i aria-label="${T`quitar filtro`}">×</i>` : T`Clases`}</button>
+    <button class="fcl${f.length ? " on" : ""}" id="bFiltros">${cl ? chapa(cl) : ""}<span>${f.length === 1 ? FILTROS[f[0]][0]() : f.length ? T`${f.length} filtros` : T`Filtros`}</span></button>${f.length ? `<button class="fcl on fx" id="bSinF" aria-label="${T`Quitar los filtros`}">×</button>` : ""}
   </div>`;
 }
-function elegirClase(todos) {
-  const cuenta = {};
-  todos.forEach(m => { const c = m.g && m.g.cl; if (c) cuenta[c] = (cuenta[c] || 0) + 1; });
-  abrirHoja({ nombre: T`Filtrar por clase`, completa: true, sub: T`Toca una para ver solo esos gatos`,
-    html: `<div class="clases">${Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]).map(c => { const x = claseDe(c);
-      return `<button class="cla" data-c="${c}">${chapa(x)}<span>${esc(x.nombre)}</span><small>${cuenta[c]}</small></button>`; }).join("")}</div>` });
-  $("#hDesc").querySelectorAll(".cla").forEach(b => b.onclick = e => { e.stopPropagation(); ORD.cl = b.dataset.c; guardarOrd(); vibrar(8); cerrar(); pintarFuera(); });
+function tocarOrden(k) {
+  if (k === "total" || k === "edad") { ORD.k = k; ORD.ks = []; }
+  else { if (ORD.k === "edad") ORD.ks = []; ORD.k = "total"; ORD.ks = ORD.ks.includes(k) ? ORD.ks.filter(x => x !== k) : [...ORD.ks, k]; if (ORD.ks.length === CLAVE_ST.length) ORD.ks = []; }
+  guardarOrd(); vibrar(8); pintarFuera();
+}
+function abrirFiltros(todos) {
+  const de = (k, v) => todos.filter(m => { const a = ORD[k]; ORD[k] = v; const si = FILTROS[k][1](m); ORD[k] = a; return si; }).length;   // cuántos hay de cada
+  const op = (k, v, txt, ch) => `<button class="cla" data-k="${k}" data-v="${esc(v)}" aria-pressed="${ORD[k] === v}">${ch || ""}<span>${txt}</span><small>${de(k, v)}</small></button>`;
+  const cuenta = {}; todos.forEach(m => { const c = m.g && m.g.cl; if (c) cuenta[c] = (cuenta[c] || 0) + 1; });
+  const pintar = () => {
+    const n = filtrar(todos).length;
+    return `<button class="a-caja" id="aVer">${n === 1 ? T`Ver 1 gato` : T`Ver ${n} gatos`}</button>${salasReales() ? `<h3>${T`Habitación`}</h3><div class="clases bajas">${habitables().map(([h, t]) => op("hab", h, esc(t))).join("")}</div>` : ""}
+      ${typeof MUTA !== "undefined" ? `<h3>${T`Mutaciones`}</h3><div class="clases bajas">${Object.keys(FMUT).map(x => op("mut", x, FMUT[x][0])).join("")}</div>` : ""}
+      <h3>${T`Clases`}</h3><div class="clases">${Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]).map(c => op("cl", c, esc(claseDe(c).nombre), chapa(claseDe(c)))).join("")}</div>`; };
+  const enlazar = () => {
+    $("#hDesc").querySelectorAll(".cla").forEach(b => b.onclick = e => { e.stopPropagation(); vibrar(8); const { k, v } = b.dataset; ORD[k] = ORD[k] === v ? "" : v; guardarOrd();
+      const y = $("#hDesc").scrollTop; $("#hDesc").innerHTML = pintar(); $("#hDesc").scrollTop = y; enlazar(); pintarFuera(); });
+    $("#aVer").onclick = e => { e.stopPropagation(); vibrar(8); cerrar(); };
+  };
+  abrirHoja({ nombre: T`Filtros`, completa: true, sub: T`Puedes juntar varios`, html: pintar() });
+  enlazar();
 }
 
 // ----- sugerir equipo: los 4 mejores que pueden salir, con clases distintas si se puede -----
@@ -1188,8 +1232,7 @@ function pintarFuera() {
     // grupos: los que pueden salir de aventura, los gatitos, los jubilados (defienden la casa) y los jubiladísimos
     const dentro = m => m.k && enCaja.has(String(m.k)) ? 1 : 0;
     todosCasa = (partida.casa || []).map(g => modelo(g, null));
-    const filtro = ORD.cl ? todosCasa.filter(m => m.g && m.g.cl === ORD.cl) : todosCasa;
-    const todos = ordenar(filtro.slice());
+    const todos = ordenar(filtrar(todosCasa).slice());
     const vivos = todos.filter(m => !m.muerto);
     // los vagabundos que siguen fuera también pueden salir de aventura (0x1400aec00 no mira si está en casa): van con los demás
     const grupos = [[T`Pueden ir de aventura`, vivos.filter(m => !m.jub && !m.ultra && !m.gatito && !dentro(m)), true],
@@ -1203,13 +1246,12 @@ function pintarFuera() {
     if (p.house_food != null) datos.push(`<span class="dato rec">${ICO_COMIDA}${p.house_food}</span>`);
     datos.push(jefe);
     if (mapa) { pintarMapa(el, todosCasa, `<div class="cabecera"><div class="cinta"><h2>${T`En casa`}</h2></div><div class="datos">${datos.join("")}${BOTON_AJ}</div></div>`); return; }
-    const marca = CLAVE_ST.includes(ORD.k) ? ORD.k : null;
     html = `<div class="cabecera"><div class="cinta"><h2>${T`En casa`}</h2></div><div class="datos">${datos.join("")}${BOTON_AJ}</div></div>
       ${htmlCaseta(caja, false)}
       ${htmlHerramientas()}
       <div class="lista">${vista.length > caja.length ? grupos.map(([titulo, ms, oro]) =>
-          `<h3 class="grupo">${titulo.replace(/ · (.+)/, "")} <b>${ms.length}</b>${/ · /.test(titulo) ? `<small>${titulo.split(" · ")[1]}</small>` : ""}</h3><div class="rejilla">${ms.map(m => balda(m, vista.indexOf(m), oro ? mejores(ms) : null, marca)).join("")}</div>`).join("")
-        : ORD.cl ? `<div class="vacio"><b>${T`No hay ${esc(claseDe(ORD.cl).nombre)} en casa`}</b>${T`Toca la clase de arriba para quitar el filtro.`}</div>`
+          `<h3 class="grupo">${titulo.replace(/ · (.+)/, "")} <b>${ms.length}</b>${/ · /.test(titulo) ? `<small>${titulo.split(" · ")[1]}</small>` : ""}</h3><div class="rejilla">${ms.map(m => balda(m, vista.indexOf(m), oro ? mejores(ms) : null, ORD.ks)).join("")}</div>`).join("")
+        : puestos().length ? `<div class="vacio"><b>${T`Ningún gato de casa cumple eso`}</b>${T`Toca la × de arriba para quitar los filtros.`}</div>`
         : caja.length ? "" : `<div class="vacio"><b>${T`No veo gatos en casa`}</b>${T`Cuando el juego guarde la partida aparecerán aquí.`}</div>`}</div>`;
   } else {
     vista = equipoAventura();
@@ -1231,8 +1273,9 @@ function pintarFuera() {
   el.querySelectorAll(".dato.aj").forEach(b => b.onclick = () => abrirAjustes());
   ajustarTitulo(); ajustarNombres(); vestirGatos(el);
   mandosCasa(todosCasa);
-  el.querySelectorAll(".ord button").forEach(b => b.onclick = () => { ORD.k = b.dataset.o; guardarOrd(); vibrar(8); pintarFuera(); });
-  const bc = $("#bClase"); if (bc) bc.onclick = () => { vibrar(8); if (ORD.cl) { ORD.cl = ""; guardarOrd(); pintarFuera(); } else elegirClase(todosCasa); };
+  el.querySelectorAll(".ord button").forEach(b => b.onclick = () => tocarOrden(b.dataset.o));
+  const bc = $("#bFiltros"); if (bc) bc.onclick = () => { vibrar(8); abrirFiltros(todosCasa); };
+  const bx = $("#bSinF"); if (bx) bx.onclick = () => { vibrar(8); sinFiltros(); pintarFuera(); };
 }
 
 // ----- el plano de la casa: cada gato en su habitación; se elige uno y se toca (o se arrastra a) otra -----
@@ -1460,6 +1503,7 @@ function leerGato(m) {
     ${m.cartas.length ? `<h3>${T`Cartas`}</h3><div class="lst">${m.cartas.map(c => item(c, coste(c))).join("")}</div>` : ""}
     ${m.pasivas.length ? `<h3>${T`Pasivas`}</h3><div class="lst">${m.pasivas.map(x => item(x, x.sub)).join("")}</div>` : ""}
     ${m.objs.length ? `<h3>${T`Lleva`}</h3><div class="lst">${m.objs.map(o => item(o, o.sub || T`Objeto`)).join("")}</div>` : ""}
+    ${htmlMutas(T`Mutaciones`, m.muta)}${htmlMutas(T`Defectos de nacimiento`, m.defe, true)}
     ${partida && !partida.p.on_adventure ? htmlFamilia(m) : ""}`;
   abrirHoja({ cabeza: poseHtml(m.g, m.cl, postura(m)), gatuna: true, nombre: m.nombre, completa: true,
     sub: [m.cl.nombre, m.nv ? T`nivel ${m.nv}` : "", SEXO[m.sx] ? SEXO[m.sx][1] : "", m.vida ? T`vida ${Math.max(0, m.vida[0])}/${m.vida[1]}` : "", m.fuera ? T`Vagabundo, fuera de casa` : m.sala].filter(Boolean).join(" · ")

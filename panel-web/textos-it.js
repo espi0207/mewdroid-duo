@@ -118,17 +118,12 @@ const TX = {
   "Jubiladísimos · ya defendieron la casa y no vuelven a luchar": "Pensione definitiva · hanno difeso la casa e non combatteranno più",
   "Jubiladísimo: ya defendió la casa y no vuelve a luchar": "Pensione definitiva: ha difeso la casa e non combatterà più",
   "Jubilado: no puede volver a salir de aventura": "In pensione: non può più andare in avventura",
-  "No hay {0} en casa": "Nessun {0} in casa",
-  "Toca la clase de arriba para quitar el filtro.": "Tocca la classe in alto per togliere il filtro.",
   "No veo gatos en casa": "Non vedo gatti in casa",
   "Cuando el juego guarde la partida aparecerán aquí.": "Appariranno qui quando il gioco salverà la partita.",
   "Sin cartas aprendidas": "Nessuna carta imparata",
   "Ordenar la lista": "Ordina l'elenco",
   "Ordenar por {0}": "Ordina per {0}",
   "Jóvenes": "Giovani",
-  "quitar filtro": "togli filtro",
-  "Filtrar por clase": "Filtra per classe",
-  "Toca una para ver solo esos gatos": "Toccane una per vedere solo quei gatti",
   "Sugerir equipo": "Suggerisci squadra",
   "Equipo sugerido": "Squadra suggerita",
   "Los que más suman, con clases distintas si se puede y cubriendo todas las características": "I totali più alti, con classi diverse se possibile e tutte le statistiche coperte",
@@ -216,4 +211,6 @@ const TX = {
   "{0}, en la caja": "{0}, nella scatola",
   // moving cats
   "Gatos": "Gatti", "Mapa": "Mappa", "Fuera": "Fuori", "Dejarlo": "Lascia stare", "Ver ficha": "Vedi scheda", "Cambiar de habitación": "Cambia stanza", "Toca un gato y luego su nueva habitación, o arrástralo": "Tocca un gatto e poi la sua nuova stanza, oppure trascinalo", "Toca el gato que quieres mover": "Tocca il gatto da spostare", "{0} ya está en: {1}": "{0} ora è qui: {1}", "Buena pareja: {0}": "Buona coppia: {0}", "Familia: {0}": "Famiglia: {0}", "No se ha movido": "Non spostato", "El juego no deja llevar ahí a {0}": "Il gioco non lascia andare lì {0}", "{0} no está en casa ahora mismo": "{0} non è in casa in questo momento", "Ahora no se puede": "Ora non si può", "Mira que arriba se vea la casa, sin menús abiertos": "In alto si deve vedere la casa, senza menu aperti",
+  // filters, mutations and birth defects
+  "Cuerpo": "Corpo", "Cola": "Coda", "Patas": "Zampe", "Ojos": "Occhi", "Cejas": "Sopracciglia", "Orejas": "Orecchie", "Boca": "Bocca", "Pelaje": "Pelo", "Mutaciones": "Mutazioni", "Defectos de nacimiento": "Difetti di nascita", "Solo cambia su aspecto": "Cambia solo l’aspetto", "Suma": "Somma", "Filtros": "Filtri", "{0} filtros": "{0} filtri", "Quitar los filtros": "Togli i filtri", "Puedes juntar varios": "Puoi combinarne più di uno", "Habitación": "Stanza", "Con mutaciones": "Con mutazioni", "Con defectos": "Con difetti", "Sin defectos": "Senza difetti", "Ver 1 gato": "Mostra 1 gatto", "Ver {0} gatos": "Mostra {0} gatti", "Ningún gato de casa cumple eso": "Nessun gatto in casa corrisponde", "Toca la × de arriba para quitar los filtros.": "Tocca la × in alto per togliere i filtri.",
 };

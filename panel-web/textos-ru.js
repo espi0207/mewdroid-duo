@@ -118,17 +118,12 @@ const TX = {
   "Jubiladísimos · ya defendieron la casa y no vuelven a luchar": "На вечной пенсии · уже защитили дом и больше не дерутся",
   "Jubiladísimo: ya defendió la casa y no vuelve a luchar": "На вечной пенсии: уже защитил дом и больше не дерётся",
   "Jubilado: no puede volver a salir de aventura": "На пенсии: больше не ходит в походы",
-  "No hay {0} en casa": "Дома нет: {0}",
-  "Toca la clase de arriba para quitar el filtro.": "Нажми на класс вверху, чтобы снять фильтр.",
   "No veo gatos en casa": "Дома не вижу котов",
   "Cuando el juego guarde la partida aparecerán aquí.": "Они появятся здесь, когда игра сохранится.",
   "Sin cartas aprendidas": "Нет изученных карт",
   "Ordenar la lista": "Сортировать список",
   "Ordenar por {0}": "Сортировать: {0}",
   "Jóvenes": "Молодые",
-  "quitar filtro": "снять фильтр",
-  "Filtrar por clase": "Фильтр по классу",
-  "Toca una para ver solo esos gatos": "Нажми, чтобы видеть только этих котов",
   "Sugerir equipo": "Подобрать отряд",
   "Equipo sugerido": "Предлагаемый отряд",
   "Los que más suman, con clases distintas si se puede y cubriendo todas las características": "Самые высокие суммы, по возможности разные классы и все статы покрыты",
@@ -216,4 +211,6 @@ const TX = {
   "{0}, en la caja": "{0}, в коробке",
   // moving cats
   "Gatos": "Коты", "Mapa": "Карта", "Fuera": "Снаружи", "Dejarlo": "Оставить", "Ver ficha": "О коте", "Cambiar de habitación": "Сменить комнату", "Toca un gato y luego su nueva habitación, o arrástralo": "Нажми на кота, затем на новую комнату, или перетащи его", "Toca el gato que quieres mover": "Нажми на кота, которого нужно переселить", "{0} ya está en: {1}": "{0} теперь здесь: {1}", "Buena pareja: {0}": "Хорошая пара: {0}", "Familia: {0}": "Родня: {0}", "No se ha movido": "Не получилось", "El juego no deja llevar ahí a {0}": "Игра не пускает туда: {0}", "{0} no está en casa ahora mismo": "{0} сейчас не дома", "Ahora no se puede": "Сейчас нельзя", "Mira que arriba se vea la casa, sin menús abiertos": "Наверху должен быть виден дом, без открытых меню",
+  // filters, mutations and birth defects
+  "Cuerpo": "Тело", "Cola": "Хвост", "Patas": "Лапы", "Ojos": "Глаза", "Cejas": "Брови", "Orejas": "Уши", "Boca": "Рот", "Pelaje": "Шерсть", "Mutaciones": "Мутации", "Defectos de nacimiento": "Врождённые дефекты", "Solo cambia su aspecto": "Меняет только внешность", "Suma": "Сумма", "Filtros": "Фильтры", "{0} filtros": "Фильтров: {0}", "Quitar los filtros": "Убрать фильтры", "Puedes juntar varios": "Можно выбрать несколько", "Habitación": "Комната", "Con mutaciones": "С мутациями", "Con defectos": "С дефектами", "Sin defectos": "Без дефектов", "Ver 1 gato": "Показать 1 кота", "Ver {0} gatos": "Показать котов: {0}", "Ningún gato de casa cumple eso": "Дома нет подходящих котов", "Toca la × de arriba para quitar los filtros.": "Нажми × сверху, чтобы убрать фильтры.",
 };
