@@ -1334,6 +1334,16 @@ int isaac_steamcm_exchange(unsigned emsg, const void *body, size_t len, unsigned
     return 0;
 }
 
+int isaac_steamcm_service(const char *method, const void *req, size_t len, int timeout_ms,
+                          const void **reply, size_t *reply_len, char *err, size_t errcap) {
+    *reply = g_reply_buf;
+    *reply_len = 0;
+    int r = cm_call(method, req, len, timeout_ms);
+    if (r < 0) set_err(err, errcap, "%s: no answer", method);
+    else *reply_len = g_cm.reply_len;
+    return r;
+}
+
 static void cm_transport_close(void *state) {
     (void)state;
     tls_close(&g_cm.tls);

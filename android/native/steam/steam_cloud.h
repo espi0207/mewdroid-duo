@@ -21,3 +21,7 @@ uint64_t steam_cloud_begin(const char *const *up, size_t nup, const char *const 
 int steam_cloud_end(uint64_t batch, int ok);
 int steam_cloud_call_off(const char *name, const char *sha_hex);
 void steam_cloud_close(void);
+/* In the same session, for the player's copy of the game (DepotCopy.java): a service method, or a message of the client and its
+ * answer. The eresult (a message has its own inside: 1), or -1. */
+int steam_cloud_service(const char *method, const void *ask, size_t n, const void **reply, size_t *len);
+int steam_cloud_message(unsigned what, const void *ask, size_t n, unsigned answer, const void **reply, size_t *len);

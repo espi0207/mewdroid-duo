@@ -127,6 +127,7 @@ final class GameImporter {
             total = exe.size + gpak.size;
             File exeOut = new File(dest, "Mewgenics.exe"), gpakOut = new File(dest, "resources.gpak");
             File exePart = part(exeOut), gpakPart = part(gpakOut);
+            DepotCopy.forget(dest);                              // half a download from Steam: this comes instead
             exePart.delete();
             gpakPart.delete();                                   // left by an import that was stopped
             boolean keepGpak = same(gpakOut, gpak);

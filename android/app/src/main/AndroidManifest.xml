@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- the mod library, only while it is open, and Steam, only for who signs in -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- to say, before downloading the game, that the connection has limited data -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- gives the buttons back to the game after opening the black screen under the panel (PanelBack) -->
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <!-- allowNativeHeapPointerTagging=false: the recompiled x86-64 code sees heap pointers as

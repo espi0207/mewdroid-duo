@@ -73,7 +73,7 @@ public class Launcher extends Activity {
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
     private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_SAVES = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7, PAGE_OWN = 8,
-            PAGE_PICTURE = 9, PAGE_CONTROLS = 10, PAGE_APP = 11, PAGE_HELP = 12, PAGE_SIZE = 13, PAGE_DETAIL = 14, PAGE_DPAD = 15, PAGE_BADGES = 16, PAGE_CLOUD = 17, PAGES = 18;
+            PAGE_PICTURE = 9, PAGE_CONTROLS = 10, PAGE_APP = 11, PAGE_HELP = 12, PAGE_SIZE = 13, PAGE_DETAIL = 14, PAGE_DPAD = 15, PAGE_BADGES = 16, PAGE_CLOUD = 17, PAGE_COPY = 18, PAGES = 19;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -81,6 +81,7 @@ public class Launcher extends Activity {
     private int page = PAGE_MAIN;
     private Typeface display, body, strong;
     private GameImporter importer;
+    private TextView steamBtn, stopBtn;                        // the game from Steam: to ask for it, and to stop it
     private int pendingExportSlot = 0;
     private boolean pendingExportClean = false;
     private boolean gameLaunched = false;
@@ -129,6 +130,7 @@ public class Launcher extends Activity {
         }
         importDir(this).mkdirs();
         userDir(this).mkdirs();
+        if (SteamCopy.job == null) try { DepotCopy.settle(importDir(this)); } catch (java.io.IOException e) { android.util.Log.w("MewDroid", "steam copy: " + e); }     // the phone went off between one file and the other
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         boolean oldMods = OwnMods.anyOld(Mods.folder(this), Mods.own(this));   // after an update of the app that brings others
@@ -265,7 +267,12 @@ public class Launcher extends Activity {
 
         importBtn = button(R.string.btn_import_data, v -> pickFolder());     // in Play's place, above what is said: it never scrolls out
         importBtn.setVisibility(View.GONE);
-        col.addView(importBtn, wrap(low ? 14 : 20));
+        LinearLayout two = column();                             // as wide as each other
+        col.addView(two, wrap(low ? 14 : 20));
+        two.addView(importBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        steamBtn = button(R.string.get_btn, v -> openCopy());
+        steamBtn.setVisibility(View.GONE);
+        two.addView(steamBtn, below(8));
 
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
@@ -277,6 +284,9 @@ public class Launcher extends Activity {
         status.setVisibility(View.GONE);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         col.addView(status, below(10));
+        stopBtn = button(R.string.get_stop, v -> { SteamCopy.Job j = SteamCopy.job; if (j != null) { j.stop = true; v.setEnabled(false); v.setAlpha(0.4f); } });
+        stopBtn.setVisibility(View.GONE);
+        col.addView(stopBtn, wrap(8));
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
@@ -342,6 +352,7 @@ public class Launcher extends Activity {
             case PAGE_STEAM: return steamPage();
             case PAGE_BADGES: return badgesPage();
             case PAGE_CLOUD: return cloudPage();
+            case PAGE_COPY: return copyPage();
             case PAGE_APP: return appPage();
             case PAGE_HELP: return helpPage();
             case PAGE_LICENSES: return licensesPage();
@@ -357,6 +368,7 @@ public class Launcher extends Activity {
             case PAGE_SIZE: case PAGE_DETAIL: return PAGE_PICTURE;
             case PAGE_DPAD: return PAGE_CONTROLS;
             case PAGE_BADGES: case PAGE_CLOUD: return PAGE_STEAM;
+            case PAGE_COPY: return copyFrom;
             case PAGE_LANGUAGE: return GameImporter.installed(gameDir(this)) ? PAGE_APP : PAGE_MAIN;
             case PAGE_LICENSES: return PAGE_HELP;
             default: return PAGE_MAIN;
@@ -668,6 +680,7 @@ public class Launcher extends Activity {
         TextView again = button(R.string.btn_import_data, v -> pickFolder());
         if (BuildConfig.LAZY_JIT) clearJitBtn = button(R.string.btn_clear_jit, v -> clearJitCache());
         p.addView(clearJitBtn == null ? buttons(again) : buttons(again, clearJitBtn));
+        if (BuildConfig.LAZY_JIT) p.addView(row(getString(R.string.get_title), getString(R.string.get_help), arrow(0), v -> openCopy()));
         if (clearJitBtn != null) p.addView(note(getString(R.string.clear_jit_help)));
         p.addView(unfolds(R.string.files_title, R.string.files_help, getString(R.string.help_footer, importDir(this).getAbsolutePath(),
                 obbDir(this) != null ? obbDir(this).getAbsolutePath() : "Android/obb/" + getPackageName())));
@@ -744,6 +757,10 @@ public class Launcher extends Activity {
             p.addView(line());
             p.addView(row(getString(R.string.cloud), getString(R.string.cloud_help), arrow(0), v -> show(PAGE_CLOUD)));
             p.addView(line());
+            if (BuildConfig.LAZY_JIT) {
+                p.addView(row(getString(R.string.get_title), getString(R.string.get_help), arrow(0), v -> openCopy()));
+                p.addView(line());
+            }
             p.addView(note(getString(R.string.steam_rules)));
             p.addView(buttons(button(R.string.steam_out, v -> modWork(x -> {
                 System.loadLibrary("SDL3");
@@ -805,6 +822,131 @@ public class Launcher extends Activity {
             });
         }, "cloud").start();
         return p;
+    }
+
+    // ---- the game, from Steam: SteamCopy.java
+
+    private int copyTurn, copyFrom = PAGE_STEAM;
+    private void openCopy() { if (page != PAGE_COPY) copyFrom = page == PAGE_APP ? PAGE_APP : SteamAccount.in(this) ? PAGE_STEAM : PAGE_MAIN; show(PAGE_COPY); }
+
+    private LinearLayout copyPage() {
+        LinearLayout p = subPage(R.string.get_title), in = column();
+        p.addView(note(getString(R.string.get_note)));
+        if (!SteamAccount.in(this)) {
+            p.addView(note(getString(R.string.get_out)));
+            p.addView(buttons(button(R.string.steam_enter, v -> show(PAGE_STEAM))));
+            return p;
+        }
+        if (SteamCopy.job != null) { p.addView(note(getString(R.string.get_going))); return p; }
+        TextView how = note(getString(R.string.badges_asking));
+        how.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        p.addView(how);
+        p.addView(in);
+        int me = ++copyTurn;
+        File dir = importDir(this);
+        new Thread(() -> {
+            SteamCopy.Offer o = SteamCopy.look(getApplicationContext());
+            int n = o.orders == null ? 0 : o.orders.size();
+            boolean[] has = new boolean[n];
+            long[] comes = new long[n];
+            String half = DepotCopy.halfway(dir);
+            for (int k = 0; k < n; k++) { has[k] = DepotCopy.has(dir, o.orders.get(k)); comes[k] = has[k] ? 0 : DepotCopy.toDownload(dir, o.orders.get(k)); }
+            ui.post(() -> {
+                if (isDestroyed() || me != copyTurn || page != PAGE_COPY) return;
+                if (o.how != SteamCopy.OK) { how.setText(copyWhy(o.how, null)); in.addView(buttons(button(R.string.lib_again, v -> show(PAGE_COPY)))); return; }
+                how.setVisibility(View.GONE);
+                for (int k = 0; k < n; k++) {
+                    DepotCopy.Order one = o.orders.get(k);
+                    boolean main = one.version.branch.equals("public"), started = !has[k] && one.version.id().equals(half);
+                    String name = SteamCopy.name(one.version), title = getString(main ? R.string.get_main : one.version.branch.equals("beta") ? R.string.get_beta : R.string.get_other, one.version.branch) + (name != null ? " · " + name : "");
+                    String help = getString(R.string.get_from, java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, getResources().getConfiguration().getLocales().get(0)).format(new java.util.Date(one.version.when * 1000)));
+                    if (!has[k]) help += "\n" + getString(started ? R.string.get_left : R.string.get_size, size(comes[k]));
+                    if (name == null) help += "\n" + getString(R.string.get_unknown);
+                    final long bring = comes[k];
+                    if (k > 0) in.addView(line());
+                    in.addView(row(title, help, copyMark(has[k] ? R.string.get_here : started ? R.string.get_go_on : R.string.get_bring), has[k] ? null : v -> askCopy(one, title, bring)));
+                }
+                in.addView(note(getString(R.string.get_more)));
+                if (half != null) in.addView(buttons(button(R.string.get_forget, v -> { DepotCopy.forget(dir); show(PAGE_COPY); say(getString(R.string.get_forgotten), false); })));
+            });
+        }, "steam-look").start();
+        return p;
+    }
+
+    private String size(long n) { return n < 1000000000L ? getString(R.string.get_mb, Math.max(1, n / 1000000)) : getString(R.string.get_gb, n / 1e9); }
+
+    private TextView copyMark(int words) {
+        TextView t = text(getString(words), 15, strong, words == R.string.get_here ? SMOKE : BRASS);
+        t.setGravity(Gravity.END);
+        t.setMaxWidth(dp(130));
+        return t;
+    }
+
+    private void askCopy(DepotCopy.Order o, String title, long comes) {
+        boolean first = !GameImporter.installed(gameDir(this));
+        android.net.ConnectivityManager net = getSystemService(android.net.ConnectivityManager.class);
+        boolean paid = false;
+        try { paid = net.isActiveNetworkMetered(); } catch (SecurityException e) { /* then it is not said */ }
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(getString(R.string.get_ask, title)).setMessage((paid ? getString(R.string.get_paid) + "\n\n" : "") + getString(R.string.get_ask_size, size(comes))
+                        + "\n\n" + getString(first ? R.string.get_ask_first : R.string.get_ask_more))
+                .setNegativeButton(R.string.btn_cancel, null).setPositiveButton(R.string.get_bring, (d, w) -> withGameClosed(() -> {
+                    if (modBusy || importer != null || Prepare.running() || SteamCopy.job != null) return;
+                    try { if (!first) SaveManager.keepAll(userDir(this)); } catch (java.io.IOException e) { say(getString(R.string.cloud_error), true); return; }
+                    SteamCopy.bring(getApplicationContext(), o);
+                    follow();
+                    show(PAGE_COPY);
+                })));
+    }
+
+    /** What is being brought, on the left, whatever page is on the right; and what to do when it ends. */
+    private boolean following;
+    private void follow() {
+        play.setEnabled(false);
+        play.setAlpha(0.4f);
+        importBtn.setVisibility(View.GONE);
+        steamBtn.setVisibility(View.GONE);
+        bar.setVisibility(View.VISIBLE);
+        stopBtn.setVisibility(View.VISIBLE);
+        stopBtn.setEnabled(true);
+        stopBtn.setAlpha(1f);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (!following) { following = true; ui.post(this::followed); }
+    }
+    private void followed() {
+        SteamCopy.Job j = SteamCopy.job;
+        if (isDestroyed() || j == null) { following = false; return; }
+        if (!j.over()) {
+            long done, total, net; int stage;
+            synchronized (j) { done = j.done; total = j.total; net = j.net; stage = j.stage; }
+            bar.setProgress((int) (done * 1000 / Math.max(1, total)));
+            double v = j.speed();
+            say(stage == DepotCopy.CHECKING ? getString(R.string.get_checking) : j.toCome == 0 ? getString(R.string.get_putting)
+                    : getString(R.string.get_working, size(Math.min(net, j.toCome)), size(j.toCome)) + (v >= 0.1 ? getString(R.string.get_speed, v) : ""), false);
+            ui.postDelayed(this::followed, 300);
+            return;
+        }
+        SteamCopy.job = null;
+        following = false;
+        bar.setVisibility(View.GONE);
+        stopBtn.setVisibility(View.GONE);
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        refresh();
+        show(j.how == SteamCopy.OK ? PAGE_MAIN : page);
+        if (j.how != SteamCopy.OK) say(copyWhy(j.how, j), j.how != SteamCopy.STOPPED);
+        else if (Prepare.needed(this)) prepare(false);
+        else say(getString(R.string.get_done), false);
+    }
+
+    private String copyWhy(int how, SteamCopy.Job j) {
+        switch (how) {
+            case SteamCopy.STOPPED: return getString(R.string.get_stopped);
+            case SteamCopy.CUT: return getString(R.string.get_cut);
+            case SteamCopy.NO_ROOM: return getString(R.string.imp_no_space, j.need / 1e9, j.free / 1e9);
+            case SteamCopy.NOT_OWNED: return getString(R.string.get_not_owned);
+            case SteamCopy.NO_NET: return getString(R.string.steam_no_net);
+            case SteamCopy.SIGN_IN_AGAIN: return getString(R.string.steam_again);
+            default: return getString(R.string.cloud_error);
+        }
     }
 
     private String cloudWhy(int how) {
@@ -1062,7 +1204,7 @@ public class Launcher extends Activity {
                             int how = SteamAccount.welcome(getApplicationContext(), r[1], r[2], r[3]);
                             String what = getString(how == SteamAccount.KEPT ? R.string.steam_done : how == SteamAccount.NOT_KEPT ? R.string.steam_cannot_keep : R.string.steam_no_game)
                                     + (how == SteamAccount.WITHOUT_GAME_UNTOLD ? " " + getString(R.string.steam_out_half) : "");
-                            ui.post(() -> { if (isDestroyed()) return; asking = 0; show(PAGE_STEAM); say(what, how != SteamAccount.KEPT); });
+                            ui.post(() -> { if (isDestroyed()) return; asking = 0; if (how == SteamAccount.KEPT && !GameImporter.installed(gameDir(this))) openCopy(); else show(PAGE_STEAM); say(what, how != SteamAccount.KEPT); });
                             return;
                         }
                         if (r[0].equals("code")) next = r[1];
@@ -1289,7 +1431,7 @@ public class Launcher extends Activity {
     private interface ModWork { Mods.Result run(Mods.Progress p); }
 
     private void modWork(ModWork w) {
-        if (modBusy || Prepare.running()) return;
+        if (modBusy || Prepare.running() || SteamCopy.job != null) return;
         modBusy = true;
         play.setEnabled(false);
         play.setAlpha(0.4f);
@@ -1719,11 +1861,13 @@ public class Launcher extends Activity {
     }
 
     private void refresh() {
+        if (SteamCopy.job != null) { follow(); return; }
         boolean ok = GameImporter.installed(gameDir(this));
         play.setEnabled(ok);
         play.setAlpha(ok ? 1f : 0.4f);
         play.setVisibility(ok ? View.VISIBLE : View.GONE);        // with nothing to play yet, its place goes to Import: on a phone both did not fit
         importBtn.setVisibility(ok ? View.GONE : View.VISIBLE);
+        steamBtn.setVisibility(ok || !BuildConfig.LAZY_JIT ? View.GONE : View.VISIBLE);
         roomForStatus();
         if (!ok) say(tightMemory() ? getString(R.string.memory_short, ramGb()) : getString(R.string.status_no_data), true);
         else {
@@ -2039,8 +2183,10 @@ public class Launcher extends Activity {
             return;
         }
         if (req != PICK_FOLDER) return;
+        if (SteamCopy.job != null || modBusy) return;
         play.setEnabled(false);
         importBtn.setEnabled(false);
+        steamBtn.setEnabled(false);
         bar.setVisibility(View.VISIBLE);
         importer = new GameImporter(this, getContentResolver(), importDir(this), (file, done, total, bps) -> ui.post(() -> {
             bar.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
@@ -2053,6 +2199,7 @@ public class Launcher extends Activity {
                 importer = null;
                 bar.setVisibility(View.GONE);
                 importBtn.setEnabled(true);
+                steamBtn.setEnabled(true);
                 refresh();
                 if (page == PAGE_MAIN) show(PAGE_MAIN);                // now with the mods, and the language in its place
                 if (!r.ok || !GameImporter.installed(gameDir(this))) say(r.message, true);

@@ -9,6 +9,7 @@
 #include "steam_cloud.h"
 #include "steam_link.h"
 #include "steam_game.h"
+#include "steam_unpack.h"
 #include "cm/native_steamauth.h"
 #include "cm/native_steamcm.h"
 #include "cm/native_qr.h"
@@ -147,3 +148,26 @@ JNIEXPORT jboolean JNICALL CLOUD_JNI(callOff)(JNIEnv *env, jclass cls, jstring n
   return (jboolean)ok;
 }
 JNIEXPORT void JNICALL CLOUD_JNI(close)(JNIEnv *env, jclass cls) { (void)env; (void)cls; steam_cloud_close(); }
+
+/* ---- The player's copy of the game: SteamCopy.java and DepotCopy.java. The session is the cloud's. ---- */
+#define COPY_JNI(name) Java_ch_plum_mewgenics_SteamCopy_##name
+JNIEXPORT jint JNICALL COPY_JNI(open)(JNIEnv *env, jclass cls, jint app, jstring account, jstring token, jstring device) { return CLOUD_JNI(open)(env, cls, app, account, token, device); }
+JNIEXPORT void JNICALL COPY_JNI(close)(JNIEnv *env, jclass cls) { (void)env; (void)cls; steam_cloud_close(); }
+/** By its method, or (null) by the number of the message and of its answer. how[0]: the eresult, or -1. Null if it is not 1. */
+JNIEXPORT jbyteArray JNICALL COPY_JNI(ask)(JNIEnv *env, jclass cls, jstring method, jint what, jbyteArray ask, jint answer, jintArray how) {
+  (void)cls; const char *m = method ? (*env)->GetStringUTFChars(env, method, NULL) : NULL; jbyte *b = (*env)->GetByteArrayElements(env, ask, NULL); jsize n = (*env)->GetArrayLength(env, ask);
+  const void *r; size_t len = 0; jint e = -1; jbyteArray a = NULL;
+  if (b && (m || !method)) e = m ? steam_cloud_service(m, b, (size_t)n, &r, &len) : steam_cloud_message((unsigned)what, b, (size_t)n, (unsigned)answer, &r, &len);
+  if (e == 1 && (a = (*env)->NewByteArray(env, (jsize)len))) (*env)->SetByteArrayRegion(env, a, 0, (jsize)len, r);
+  if (b) (*env)->ReleaseByteArrayElements(env, ask, b, JNI_ABORT);
+  if (m) (*env)->ReleaseStringUTFChars(env, method, m);
+  if (!(*env)->ExceptionCheck(env)) (*env)->SetIntArrayRegion(env, how, 0, 1, &e);
+  return a;
+}
+JNIEXPORT jboolean JNICALL COPY_JNI(unpack)(JNIEnv *env, jclass cls, jbyteArray in, jint n, jbyteArray out, jint len) {
+  (void)cls; if (n < 0 || len < 0 || n > (*env)->GetArrayLength(env, in) || len > (*env)->GetArrayLength(env, out)) return JNI_FALSE;
+  jbyte *i = (*env)->GetByteArrayElements(env, in, NULL), *o = i ? (*env)->GetByteArrayElements(env, out, NULL) : NULL; int ok = o && steam_unpack((const uint8_t *)i, (size_t)n, (uint8_t *)o, (size_t)len);
+  if (o) (*env)->ReleaseByteArrayElements(env, out, o, ok ? 0 : JNI_ABORT);
+  if (i) (*env)->ReleaseByteArrayElements(env, in, i, JNI_ABORT);
+  return (jboolean)ok;
+}

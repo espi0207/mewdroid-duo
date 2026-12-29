@@ -36,6 +36,8 @@ JIT (the original repository is no longer on GitHub). Without that work this pro
   seconds of the fight.
 - **Your achievements, on your Steam account**, if you want and it has the game: you approve a code in the Steam app and never type your password.
   You do not need it to play: without an account the game's folder is enough.
+- **Your own copy of the game, from Steam**, without a PC: with that same account you can download it on the device, normal or beta,
+  and change from one to the other. Steam only gives it to an account that has the game.
 - **Mods from the start menu.** A library with what is published on [GameBanana](https://gamebanana.com), with each author's name;
   mods in a ZIP; and turning them off or removing them. Your saves are copied before you play with other mods.
   From [Nexus Mods](https://www.nexusmods.com/games/mewgenics/mods), download the mod as a ZIP and open it with MewDroid Duo.
@@ -142,9 +144,11 @@ first time) and writes `out/MewDroid-Duo-AOT-<version>.apk`. To sign with your o
    own app id, so it lives next to the original port and does not touch its data.
    It is also in [Recompa](https://recompa.app), and [Obtainium](https://github.com/ImranR98/Obtainium) can install it
    and keep it updated: add `https://github.com/espi0207/mewdroid-duo` as an app.
-2. Put `Mewgenics.exe` and `resources.gpak` (5.1 GB) from your Steam folder on the device — either
-   in the start menu with "Import game data" (pick the Mewgenics folder), or copy both files to
-   `Android/data/io.github.espi0207.mewdroidduo/files/game/` or `Android/obb/io.github.espi0207.mewdroidduo/`.
+2. Bring your copy of the game, one of these two ways:
+   - **From Steam**, without a PC: in the start menu, sign in under *Steam* and choose *The game* (4.4 GB).
+   - **From your PC**: put `Mewgenics.exe` and `resources.gpak` (5.1 GB) from your Steam folder on the device, either
+     in the start menu with "Import game data" (pick the Mewgenics folder), or by copying both files to
+     `Android/data/io.github.espi0207.mewdroidduo/files/game/` or `Android/obb/io.github.espi0207.mewdroidduo/`.
 3. Open "MewDroid Duo" and tap "Play". The first time it prepares the game from your copy (a progress bar; under a
    minute on an AYN Thor) and then builds the texture atlases (~30 s).
 
@@ -207,7 +211,7 @@ free memory, plus a sampling profile of the game thread. It is off by default an
     keep the register file in locals for speed.
 - **Runtime** (`runtime/src`): PE loader at the preferred base, TEB/PEB/TLS, the kernel32 surface
   the CRT and game use, Win32 GUI stubs, Steam API stubs (there is no Steam on Android;
-  if the player signs in, `android/native/steam/` sends the achievements to their account),
+  if the player signs in, `android/native/steam/` talks to their account: achievements, cloud and their copy of the game),
   Win64-varargs printf, host replacements for the hottest library code (miniz, stb_dxt).
 - **SDL**: the game links SDL 3.2.12 statically *with dynapi*; the runtime answers
   `SDL_DYNAPI_entry` and fills its jump table with thunks to the real SDL3 on Android.

@@ -41,6 +41,9 @@ public final class SteamTls {
             catch (java.io.IOException | RuntimeException none) { /* not there */ }
     }
 
+    /** That port, or null: the real one. */
+    static Integer tried() { return BuildConfig.DEBUG ? tryOut : null; }
+
     public static synchronized int open(String host, int port, int timeoutMs) {
         lastError = "";
         try {

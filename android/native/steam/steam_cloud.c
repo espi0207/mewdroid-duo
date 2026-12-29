@@ -34,3 +34,9 @@ uint64_t steam_cloud_begin(const char *const *up, size_t nup, const char *const 
 }
 int steam_cloud_end(uint64_t batch, int ok) { char err[200] = "not open"; return told(!g_open || isaac_steamcm_batch_end(g_app, batch, ok, err, sizeof err), "batch", err); }
 int steam_cloud_call_off(const char *name, const char *sha_hex) { return g_open && !isaac_steamcm_call_off(g_app, name, sha_hex) ? 0 : -1; }
+int steam_cloud_service(const char *method, const void *ask, size_t n, const void **reply, size_t *len) {
+  char err[200] = "not open"; int r = g_open ? isaac_steamcm_service(method, ask, n, 20000, reply, len, err, sizeof err) : -1; if (r < 0) isaac_log("[steam] %s", err); return r;
+}
+int steam_cloud_message(unsigned what, const void *ask, size_t n, unsigned answer, const void **reply, size_t *len) {
+  char err[200] = "not open"; int r = g_open ? isaac_steamcm_exchange(what, ask, n, answer, 20000, reply, len, err, sizeof err) : -1; if (r < 0) isaac_log("[steam] %s", err); return r ? -1 : 1;
+}

@@ -113,17 +113,22 @@ final class SaveManager {
         return r;
     }
     /** What Steam had, before something from here takes its place there. On the disk when it returns, or it fails. */
-    static void keepCloud(File from, File userDir, int slot) throws IOException {
+    static void keepCloud(File from, File userDir, int slot) throws IOException { keep(from, userDir, slot, ".in_cloud_"); }
+    /** All of them, before another version of the game opens them. */
+    static void keepAll(File userDir) throws IOException {
+        for (int k = 0; k < SLOT_FILES.length; k++) { File f = slotFile(userDir, k); if (f.isFile() && f.length() > 0) keep(f, userDir, k, ".before_version_"); }
+    }
+    private static void keep(File from, File userDir, int slot, String why) throws IOException {
         File dir = new File(savesDir(userDir), "backups");
         dir.mkdirs();
-        File to = new File(dir, SLOT_FILES[slot] + ".in_cloud_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date()) + ".sav");
+        File to = new File(dir, SLOT_FILES[slot] + why + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date()) + ".sav");
         try (InputStream in = new FileInputStream(from); FileOutputStream out = new FileOutputStream(to)) {
             byte[] b = new byte[65536];
             for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
             out.getFD().sync();
         }
         if (to.length() != from.length()) throw new IOException("copy");
-        keepLast(dir, SLOT_FILES[slot] + ".in_cloud_", 5);
+        keepLast(dir, SLOT_FILES[slot] + why, 5);
     }
 
     /** Before the game opens them. See SaveWhole.aside. */
@@ -241,7 +246,7 @@ final class SaveManager {
     }
 
     private static final java.util.regex.Pattern OF_GAME = java.util.regex.Pattern.compile("steamcampaign0([1-3])_(\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d)\\.savbackup"),
-            OF_APP = java.util.regex.Pattern.compile("steamcampaign0([1-3])\\.sav\\.(pre_import|before_mods|before_return|before_class_off|before_cloud|in_cloud)_(\\d{8})[-_](\\d{6})\\.sav");
+            OF_APP = java.util.regex.Pattern.compile("steamcampaign0([1-3])\\.sav\\.(pre_import|before_mods|before_return|before_class_off|before_cloud|in_cloud|before_version)_(\\d{8})[-_](\\d{6})\\.sav");
 
     /** Every copy there is, the newest first, without opening them. The date is the one in the name: the file's own is lost
      *  when somebody moves the folder to another device. The game writes it in UTC, the clock this port gives it. */
@@ -257,7 +262,7 @@ final class SaveManager {
             try {
                 if (g.matches()) l.add(new Copy(f, g.group(1).charAt(0) - '1', game.parse(g.group(2)).getTime(), 0));
                 else if (a.matches()) l.add(new Copy(f, a.group(1).charAt(0) - '1', app.parse(a.group(3) + a.group(4)).getTime(),
-                        a.group(2).equals("pre_import") ? R.string.copy_import : a.group(2).equals("before_mods") ? R.string.copy_mods : a.group(2).equals("before_class_off") ? R.string.copy_class : a.group(2).equals("before_cloud") ? R.string.copy_cloud : a.group(2).equals("in_cloud") ? R.string.copy_in_cloud : R.string.copy_return));
+                        a.group(2).equals("pre_import") ? R.string.copy_import : a.group(2).equals("before_mods") ? R.string.copy_mods : a.group(2).equals("before_class_off") ? R.string.copy_class : a.group(2).equals("before_cloud") ? R.string.copy_cloud : a.group(2).equals("before_version") ? R.string.copy_version : a.group(2).equals("in_cloud") ? R.string.copy_in_cloud : R.string.copy_return));
             } catch (java.text.ParseException e) { /* not a name of ours */ }
         }
         l.sort((x, y) -> Long.compare(y.when, x.when));
