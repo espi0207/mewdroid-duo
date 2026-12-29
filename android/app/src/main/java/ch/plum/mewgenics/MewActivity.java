@@ -38,6 +38,7 @@ public class MewActivity extends SDLActivity {
     private FpsView fps;
     private TextView btnRight, btnMid, btnFold;
     private LinearLayout pill;
+    private BadgeNotice badge;
     private DPad dpad;                     // null until onCreate
     private boolean folded;
     private MewPanel panel;
@@ -83,9 +84,12 @@ public class MewActivity extends SDLActivity {
         catch (Exception e) { Log.w("mew", "setenv W64_TAP_TWICE", e); }
         perfEnv(perf);   // before SDL starts the game thread, which reads them once
         super.onCreate(b);
+        SteamTls.tryOut(this);
         try { SteamAccount.play(this); } catch (UnsatisfiedLinkError e) { Log.w("mew", "steam", e); }
         SharedPreferences prefs = getSharedPreferences(Launcher.PREFS, MODE_PRIVATE);
         dpad = new DPad(this, ui, prefs);
+        badge = new BadgeNotice(this, (RelativeLayout) mLayout, ui);
+        badge.start();
         if (perf) {
             perfThread = new android.os.HandlerThread("mew-perf");
             perfThread.start();
@@ -181,6 +185,7 @@ public class MewActivity extends SDLActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (badge != null) badge.start();
         resumed = true;
         showPanel();
         displays().registerDisplayListener(displayListener, ui);
@@ -190,6 +195,7 @@ public class MewActivity extends SDLActivity {
 
     @Override protected void onPause() {
         super.onPause();
+        if (badge != null) badge.stop();
         try { SteamAccount.pause(this); } catch (UnsatisfiedLinkError e) { Log.w("mew", "steam", e); }
         resumed = false;
         displays().unregisterDisplayListener(displayListener);

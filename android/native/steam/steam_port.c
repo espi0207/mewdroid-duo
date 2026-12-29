@@ -4,6 +4,7 @@
  * game has given an achievement. */
 #include <errno.h>
 #include <jni.h>
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -23,4 +24,15 @@ int sec_random(void *p, size_t n) {
 void sec_wipe(void *p, size_t n) { memset(p, 0, n); __asm__ volatile("" : : "r"(p) : "memory"); }       /* the compiler may not leave it out */
 void isaac_log(const char *f, ...) { char b[400]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); w64_log("%s", b); }
 
-JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *x) { (void)x; android_steam_jni_init(vm); w64_steam_achievement = steam_game_unlock; return JNI_VERSION_1_6; }
+/* Those just given, for the notice on the screen. The game gives them from its own thread. */
+static pthread_mutex_t g_m = PTHREAD_MUTEX_INITIALIZER; static char g_new[16][64]; static unsigned g_in, g_out;
+static int gives(const char *name) {
+  int k = steam_game_unlock(name);
+  if (k == 1) { pthread_mutex_lock(&g_m); if (g_in - g_out < 16) snprintf(g_new[g_in++ % 16], 64, "%s", name); pthread_mutex_unlock(&g_m); }
+  return k;
+}
+int steam_port_given(char name[64]) {
+  pthread_mutex_lock(&g_m); int k = g_in != g_out; if (k) memcpy(name, g_new[g_out++ % 16], 64); pthread_mutex_unlock(&g_m); return k;
+}
+
+JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *x) { (void)x; android_steam_jni_init(vm); w64_steam_achievement = gives; return JNI_VERSION_1_6; }

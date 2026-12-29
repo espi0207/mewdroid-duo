@@ -21,7 +21,7 @@ import javax.net.ssl.SSLSocketFactory;
  */
 public final class SteamTls {
     private static final class Conn {
-        SSLSocket socket;
+        java.net.Socket socket;
         InputStream in;
         OutputStream out;
     }
@@ -31,9 +31,30 @@ public final class SteamTls {
 
     private SteamTls() {}
 
+    /** The port of the fake Steam: files/steam-fake, in a test build, outside or (where adb cannot write there) inside. With it, the real one is never spoken to. */
+    private static Integer tryOut;
+    static void tryOut(android.content.Context a) {
+        if (!BuildConfig.DEBUG) return;
+        tryOut = null;
+        for (java.io.File d : new java.io.File[] { a.getExternalFilesDir(null), a.getFilesDir() })
+            try { if (tryOut == null) tryOut = Integer.valueOf(new String(java.nio.file.Files.readAllBytes(new java.io.File(d, "steam-fake").toPath())).trim()); }
+            catch (java.io.IOException | RuntimeException none) { /* not there */ }
+    }
+
     public static synchronized int open(String host, int port, int timeoutMs) {
         lastError = "";
         try {
+            if (BuildConfig.DEBUG && tryOut != null) {               // only in a test build: android/test/steam/fake_steam.py, never Steam
+                Conn c = new Conn();
+                c.socket = new java.net.Socket();
+                c.socket.setSoTimeout(timeoutMs);
+                c.socket.connect(new InetSocketAddress("127.0.0.1", tryOut), timeoutMs);
+                c.in = c.socket.getInputStream();
+                c.out = c.socket.getOutputStream();
+                c.out.write((host + "\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                conns.add(c);
+                return conns.size() - 1;
+            }
             SSLSocketFactory f = SSLContext.getDefault().getSocketFactory();
             SSLSocket s = (SSLSocket) f.createSocket();
             s.setTcpNoDelay(true);

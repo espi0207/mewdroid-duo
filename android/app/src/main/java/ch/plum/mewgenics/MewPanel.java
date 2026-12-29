@@ -271,6 +271,24 @@ final class MewPanel extends Presentation {
             try { nativeMover(Long.parseLong(id), room); } catch (Throwable t) { Log.w("Mewgenics", "panel mover: " + t); }
         }
 
+        /** ¿Hay logros que enseñar? Con la sesión de Steam iniciada en el menú, cuando Steam ya los ha dicho una vez. */
+        @JavascriptInterface public boolean hayLogros() { return SteamAccount.count(act) != null || SteamAccount.badgesDay(act) > 0; }
+
+        /** Los logros de la cuenta, en el idioma del panel: [{id, n nombre, d texto, i dibujo, o oculto, e 0 falta / 1 lo tiene / 2 por enviar, t segundos}]. */
+        @JavascriptInterface public String logros() {
+            org.json.JSONArray a = new org.json.JSONArray();
+            java.util.List<Badges.Badge> l = SteamAccount.badges(act, language(act));
+            if (l != null) for (Badges.Badge b : l) try {
+                a.put(new JSONObject().put("id", b.id).put("n", b.name).put("d", b.words).put("i", b.got || b.waiting ? b.picture : b.grey).put("o", b.hidden).put("e", b.waiting ? 2 : b.got ? 1 : 0).put("t", b.when));
+            } catch (org.json.JSONException e) { Log.w("Mewgenics", "panel logros: " + e); }
+            return a.toString();
+        }
+
+        /** El dibujo de un logro; la respuesta llega en mew.logro(dibujo, dirección). */
+        @JavascriptInterface public void dibujoLogro(String i) {
+            BadgePictures.raw(act, i, b -> { if (web != null) web.evaluateJavascript("mew.logro('" + i + "','data:image/jpeg;base64," + android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP) + "')", null); });
+        }
+
         /** ¿Quitar de arriba, en combate, lo que ya enseña el panel? */
         @JavascriptInterface public void limpia(boolean on) {
             clean = on;

@@ -3,6 +3,17 @@
 // Italian texts of the panel: Spanish text in the code → Italian. {0}, {1}… are filled in by T`…` (panel.js).
 // Same keys as textos-en.js. Game terms follow the game's own text in this language (data/text/combined.csv).
 const TX = {
+  "{0} de {1}": "{0} di {1}",
+  "Logros": "Obiettivi",
+  "Steam todavía no ha contestado. Aparecerán aquí en cuanto haya conexión.": "Steam non ha ancora risposto. Appariranno qui appena c'è connessione.",
+  "Logro oculto": "Obiettivo nascosto",
+  "Toca para ver cuál es": "Tocca per vedere qual è",
+  "Por enviar": "Da inviare",
+  "Todos": "Tutti",
+  "Conseguidos": "Ottenuti",
+  "Pendientes": "Mancanti",
+  "Todavía ninguno.": "Ancora nessuno.",
+  "No te falta ninguno.": "Non te ne manca nessuno.",
   " y ": " e ",
   " · escudo {0}": " · scudo {0}",
   "Escudo": "Scudo",

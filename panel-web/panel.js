@@ -140,6 +140,7 @@ window.mew = {
   },
   // lo que calcula el propio juego fuera de combate: características, vida, gatitos y habitaciones (ver nativeGatos)
   reales(r) { reales = r; if (panel.classList.contains("equipando")) pintarFuera(); },
+  logro(i, url) { document.querySelectorAll(`#lLista .foto[data-i="${i}"]`).forEach(f => f.style.backgroundImage = `url(${url})`); },
   toggles(ex, tac) { $("#uExaminar").classList.toggle("on", ex); $("#uExaminar").setAttribute("aria-pressed", ex); $("#uTactica").classList.toggle("on", tac); $("#uTactica").setAttribute("aria-pressed", tac); },
 };
 
@@ -879,6 +880,32 @@ function statsReales(g) {
 // y sea de otra clase (28-dic: dos copias de la misma partida, Coriasso Pirómano en una y Hacker en la otra)
 const deAhora = (r, g, q) => r && r[q] && (enCombate || !g || !g[q]) ? r[q] : g ? g[q] : null;
 // ajustes del panel también fuera de combate (en combate: mantener pulsada la pausa)
+// ----- logros de la cuenta de Steam (con la sesión iniciada en el menú). Los textos y los dibujos los manda Steam -----
+const hayLogros = () => { try { return !!MEW.hayLogros(); } catch (e) { return false; } };
+const COPA = `<svg viewBox="0 0 24 24"><path d="M7.5 3.8h9v5.4a4.5 4.5 0 0 1-9 0ZM7.5 5.4H4.2c0 3 1.2 4.9 3.6 5.2M16.5 5.4h3.3c0 3-1.2 4.9-3.6 5.2M12 13.7v3.4M8.2 20.2h7.6M9.6 20.2c0-1.8 1-3.1 2.4-3.1s2.4 1.3 2.4 3.1"/></svg>`;
+const botonLogros = () => hayLogros() ? `<button class="dato aj copa" aria-label="${T`Logros`}">${COPA}</button>` : "";
+let filtroLogros = 0, mirones = null; const destapados = new Set();
+function abrirLogros() {
+  let l = []; try { l = JSON.parse(MEW.logros()); } catch (e) { }
+  const tiene = l.filter(x => x.e).length, dia = t => t ? new Date(t * 1000).toLocaleDateString(IDIOMA, { day: "numeric", month: "short", year: "numeric" }) : "";
+  const fila = x => { const tapado = x.o && !x.e && !destapados.has(x.id);
+    return `<button class="logro${x.e ? " si" : ""}${tapado ? " tapado" : ""}" data-id="${esc(x.id)}"><span class="foto"${tapado || !x.i ? "" : ` data-i="${x.i}"`}>${tapado ? "?" : ""}</span><span class="que"><b>${tapado ? T`Logro oculto` : esc(x.n)}</b><small>${tapado ? T`Toca para ver cuál es` : esc(x.d)}</small></span>${x.e === 2 ? `<em>${T`Por enviar`}</em>` : x.e && x.t ? `<em>${dia(x.t)}</em>` : ""}</button>`; };
+  abrirHoja({ nombre: T`Logros`, completa: true, sub: l.length ? T`${tiene} de ${l.length}` + ` · ${tiene ? Math.max(1, Math.floor(tiene * 100 / l.length)) : 0} %` : "", html: l.length ? `<span class="regla"><i style="width:${tiene * 100 / l.length}%"></i></span><span class="clases bajas tres" id="lTipos"></span><span id="lLista"></span>` : T`Steam todavía no ha contestado. Aparecerán aquí en cuanto haya conexión.` });
+  if (!l.length) return;
+  const caja = $("#lLista"), listas = [l, l.filter(x => x.e), l.filter(x => !x.e)];
+  if (mirones) mirones.disconnect();
+  mirones = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { mirones.unobserve(e.target); try { MEW.dibujoLogro(e.target.dataset.i); } catch (x) { } } }), { root: $("#hDesc"), rootMargin: "300px" });
+  const pinta = () => {
+    $("#lTipos").innerHTML = [T`Todos`, T`Conseguidos`, T`Pendientes`].map((t, i) => `<button class="cla" data-f="${i}" aria-pressed="${filtroLogros === i}"><span>${t}</span><small>${listas[i].length}</small></button>`).join("");
+    caja.innerHTML = listas[filtroLogros].map(fila).join("") || `<span class="encaja">${filtroLogros === 1 ? T`Todavía ninguno.` : T`No te falta ninguno.`}</span>`;
+    caja.querySelectorAll(".foto[data-i]").forEach(f => mirones.observe(f));
+  };
+  $("#lTipos").onclick = e => { const b = e.target.closest(".cla"); e.stopPropagation(); if (!b) return; filtroLogros = +b.dataset.f; vibrar(8); pinta(); };
+  caja.onclick = e => { const b = e.target.closest(".tapado"); if (!b) return; e.stopPropagation(); vibrar(8); destapados.add(b.dataset.id);
+    const x = l.find(y => y.id === b.dataset.id), n = document.createElement("span"); n.innerHTML = fila(x); const nuevo = n.firstChild; b.replaceWith(nuevo); const f = nuevo.querySelector(".foto[data-i]"); if (f) mirones.observe(f); };
+  pinta();
+}
+
 const BOTON_AJ = `<button class="dato aj" aria-label="${T`Ajustes del panel`}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></button>`;
 // dibujos del juego para el contador (como arriba en el mapa)
 const ICO_MONEDA = `<img src="img/casa/moneda.png" alt="${T`Monedas`}">`, ICO_COMIDA = `<img src="img/casa/comida.png" alt="${T`Comida`}">`;
@@ -1245,8 +1272,8 @@ function pintarFuera() {
     if (p.house_gold != null) datos.push(`<span class="dato rec">${ICO_MONEDA}${p.house_gold}</span>`);
     if (p.house_food != null) datos.push(`<span class="dato rec">${ICO_COMIDA}${p.house_food}</span>`);
     datos.push(jefe);
-    if (mapa) { pintarMapa(el, todosCasa, `<div class="cabecera"><div class="cinta"><h2>${T`En casa`}</h2></div><div class="datos">${datos.join("")}${BOTON_AJ}</div></div>`); return; }
-    html = `<div class="cabecera"><div class="cinta"><h2>${T`En casa`}</h2></div><div class="datos">${datos.join("")}${BOTON_AJ}</div></div>
+    if (mapa) { pintarMapa(el, todosCasa, `<div class="cabecera"><div class="cinta"><h2>${T`En casa`}</h2></div><div class="datos">${datos.join("")}${botonLogros()}${BOTON_AJ}</div></div>`); return; }
+    html = `<div class="cabecera"><div class="cinta"><h2>${T`En casa`}</h2></div><div class="datos">${datos.join("")}${botonLogros()}${BOTON_AJ}</div></div>
       ${htmlCaseta(caja, false)}
       ${htmlHerramientas()}
       <div class="lista">${vista.length > caja.length ? grupos.map(([titulo, ms, oro]) =>
@@ -1261,7 +1288,7 @@ function pintarFuera() {
       datos.push(jefe);
     }
     const zona = partida && partida.zona && ZONA[partida.zona], n = Math.max(3, Math.min(5, vista.length)), alto = Math.floor(930 / n) - 8;
-    html = `<img class="noche" src="img/papel/noche.webp" alt=""><div class="cabecera"><div class="cinta"><h2>${p.on_adventure || preparando.length ? esc(p.on_adventure && zona || T`De aventura`) : T`Fuera de combate`}</h2></div><div class="datos">${datos.join("")}${BOTON_AJ}</div></div>
+    html = `<img class="noche" src="img/papel/noche.webp" alt=""><div class="cabecera"><div class="cinta"><h2>${p.on_adventure || preparando.length ? esc(p.on_adventure && zona || T`De aventura`) : T`Fuera de combate`}</h2></div><div class="datos">${datos.join("")}${botonLogros()}${BOTON_AJ}</div></div>
       <div class="lista${n < 4 ? " pocos" : ""}">${vista.length ? vista.slice(0, 5).map((m, i) => cartelGato(m, i, n, alto, mejores(vista))).join("")
         : `<div class="vacio"><b>${T`Aún no conozco a tu equipo`}</b>${T`Aparecerá aquí en cuanto el juego guarde o cada gato juegue su primer turno.`}</div>`}</div>`;
   }
@@ -1270,7 +1297,7 @@ function pintarFuera() {
   const li = el.querySelector(".lista"); if (li) li.scrollTop = arriba;
   el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { if (Date.now() < noTocar) return; vibrar(8); leerGato(vista[+b.dataset.i]); });
   el.querySelectorAll(".balda").forEach(b => cogible(b, vista[+b.dataset.i]));
-  el.querySelectorAll(".dato.aj").forEach(b => b.onclick = () => abrirAjustes());
+  el.querySelectorAll(".dato.aj").forEach(b => b.onclick = () => b.classList.contains("copa") ? (vibrar(8), abrirLogros()) : abrirAjustes());
   ajustarTitulo(); ajustarNombres(); vestirGatos(el);
   mandosCasa(todosCasa);
   el.querySelectorAll(".ord button").forEach(b => b.onclick = () => tocarOrden(b.dataset.o));
@@ -1365,7 +1392,7 @@ function pintarMapa(el, todosCasa, cabecera) {
       : `<p>${mapa.dicho || T`Toca un gato y luego su nueva habitación, o arrástralo`}</p>`}</div>`;
   el.querySelector(".plano").scrollTop = mapa.y || 0;
   vestirGatos(el); ajustarTitulo(); mandosCasa(todosCasa);
-  el.querySelectorAll(".dato.aj").forEach(b => b.onclick = () => abrirAjustes());
+  el.querySelectorAll(".dato.aj").forEach(b => b.onclick = () => b.classList.contains("copa") ? (vibrar(8), abrirLogros()) : abrirAjustes());
   const elegir = k => { mapa.k = mapa.k === k ? null : k; mapa.dicho = ""; vibrar(12); pintarFuera(); };
   el.querySelectorAll(".vecino, .cajon[data-g]").forEach(b => {
     const o = todos.find(x => String(x.k) === b.dataset.g), s = b.closest("[data-hab]"); let ini = null;
@@ -1481,7 +1508,7 @@ function pintarEvento() {
   vestirGatos(el);
   ajustarTitulo();
   $("#bVolver").onclick = () => { vibrar(8); evento.oculto = true; pintarFuera(); };
-  document.querySelectorAll("#equipo .dato.aj").forEach(b => b.onclick = () => abrirAjustes());
+  document.querySelectorAll("#equipo .dato.aj").forEach(b => b.onclick = () => b.classList.contains("copa") ? (vibrar(8), abrirLogros()) : abrirAjustes());
   ajustarTitulo();
 }
 
@@ -1591,13 +1618,14 @@ function ajustarNombres() {
   });
   document.querySelectorAll("#equipo .tira-gato .lin > b").forEach(b => encajar(b, parseFloat(getComputedStyle(b).fontSize), 26, 1));
 }
-function abrirAjustes() { aplicarAjustes(); panel.classList.add("ajustando"); vibrar(15); }
+function abrirAjustes() { aplicarAjustes(); $("#bLogros").hidden = !hayLogros(); panel.classList.add("ajustando"); vibrar(15); }
 function cerrarAjustes() { panel.classList.remove("ajustando"); }
 document.querySelectorAll(".seg").forEach(g => g.querySelectorAll("button").forEach(b => b.onclick = () => {
   AJ[g.dataset.k] = b.dataset.v; localStorage.setItem("mewAjustes", JSON.stringify(AJ)); vibrar(8);
   aplicarAjustes(); despertar(); if (vivo) pintar();
 }));
 $("#listo").onclick = cerrarAjustes;
+$("#bLogros").onclick = () => { cerrarAjustes(); abrirLogros(); };
 { let t = null, largo = false; const p = $("#uPausa");
   p.addEventListener("pointerdown", () => { largo = false; t = setTimeout(() => { largo = true; abrirAjustes(); }, 500); });
   p.addEventListener("pointerup", () => { clearTimeout(t); if (!largo) { vibrar(10); tecla("ESC"); } });

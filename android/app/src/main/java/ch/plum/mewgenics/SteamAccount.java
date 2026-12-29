@@ -46,6 +46,10 @@ final class SteamAccount {
     private static native int revoke(String account, String token);
     private static native int owns(int app, String account, String token);
     private static native boolean start(int app, String account, String token, String device, String list);
+    private static native int look(int app, String account, String token, String device, String file);
+    private static native void keepAt(String file);
+    /** An achievement that the game has just given, once; null when there are no more. */
+    static native String given();
     private static native void hurry();
     private static native int state();
 
@@ -54,6 +58,8 @@ final class SteamAccount {
     private static File list(Context c) { return new File(c.getNoBackupFilesDir(), "steam-waiting.txt"); }
     /** One digit. A file of its own: the game runs in another process, and two of them writing the same preferences undo each other. */
     private static File state(Context c) { return new File(c.getNoBackupFilesDir(), "steam-state"); }
+    /** Steam's last answer about the achievements, for the screen that shows them. */
+    private static File kept(Context c) { return new File(c.getNoBackupFilesDir(), "steam-achievements"); }
     /** As it will show in the account's list of devices. */
     static String device() { return "MewDroid Duo (" + Build.MODEL.replaceAll("[^ -~]", "").trim() + ")"; }
 
@@ -69,7 +75,7 @@ final class SteamAccount {
     }
 
     /** The account's number and its key, or null. One that cannot be read any more (another device, a wiped Keystore) is dropped. */
-    private static String[] session(Context c) {
+    static String[] session(Context c) {
         File f = file(c);
         if (!f.exists()) return null;
         byte[] clear = null;
@@ -103,6 +109,7 @@ final class SteamAccount {
             if (!t.renameTo(f)) throw new IOException("rename");
             prefs(c).edit().putString(NAME, name).apply();
             state(c).delete();
+            kept(c).delete();
             return true;
         } catch (GeneralSecurityException | IOException | RuntimeException e) {
             Log.w(TAG, "steam: the session cannot be kept: " + e.getClass().getSimpleName());
@@ -139,10 +146,33 @@ final class SteamAccount {
         boolean told = s != null && revoke(s[0], s[1]) == 0;
         file(c).delete();
         try { KeyStore k = KeyStore.getInstance("AndroidKeyStore"); k.load(null); k.deleteEntry(ALIAS); } catch (GeneralSecurityException | IOException e) { Log.w(TAG, "steam: " + e.getClass().getSimpleName()); }
-        prefs(c).edit().remove(NAME).apply();
+        prefs(c).edit().remove(NAME).remove(GOT).remove(ALL).apply();
         state(c).delete();
+        kept(c).delete();
         return told;
     }
+
+    // ---- the achievements' screen -----------------------------------------------------------------------------------
+
+    private static final String GOT = "steam_got", ALL = "steam_all";
+    /** Asks Steam what the account has. It blocks, and it only asks: nothing is sent to the account from here. OK, NO_NET... */
+    static int look(Context c) {
+        String[] s = session(c);
+        return s == null ? SIGN_IN_AGAIN : look(APP, s[0], s[1], device(), kept(c).getPath());
+    }
+    /** What Steam said the last time, in this language, with what has been given here and still waits; null if it has said nothing yet. */
+    static java.util.List<Badges.Badge> badges(Context c, String language) {
+        if (!in(c)) return null;
+        java.util.List<String> wait = new java.util.ArrayList<>();
+        try { wait = Files.readAllLines(list(c).toPath()); if (!wait.isEmpty()) wait.remove(0); } catch (IOException | RuntimeException none) { /* nothing waits */ }
+        try { return Badges.read(Files.readAllBytes(kept(c).toPath()), APP, Badges.language(language), wait); }
+        catch (IOException none) { return null; }
+    }
+    /** When Steam said it. */
+    static long badgesDay(Context c) { return kept(c).lastModified(); }
+    /** For the menu's first page, which does not read them all: {those it has, all}, or null. Written by the screen that does. */
+    static int[] count(Context c) { int n = prefs(c).getInt(ALL, 0); return n > 0 ? new int[] { prefs(c).getInt(GOT, 0), n } : null; }
+    static void counted(Context c, java.util.List<Badges.Badge> l) { prefs(c).edit().putInt(GOT, Badges.got(l)).putInt(ALL, l.size()).apply(); }
 
     // ---- while the game runs ---------------------------------------------------------------------------------------
 
@@ -150,8 +180,10 @@ final class SteamAccount {
     /** Before the game starts. */
     static void play(Context c) {
         String[] s = session(c);
+        if (s != null) keepAt(kept(c).getPath());
         on = s != null && start(APP, s[0], s[1], device(), list(c).getPath());
     }
+    static boolean playing() { return on; }
     /** The game goes to the background: what is waiting goes now. */
     static void pause(Context c) {
         if (!on) return;

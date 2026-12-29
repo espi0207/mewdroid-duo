@@ -4,6 +4,17 @@
 // One file per language (textos-<lang>.js), all with the same keys; tools/check_panel_texts.py checks them.
 // Game terms (Downed, Retired, Examine, Tactical View…) follow the game's own English text.
 const TX = {
+  "{0} de {1}": "{0} of {1}",
+  "Logros": "Achievements",
+  "Steam todavía no ha contestado. Aparecerán aquí en cuanto haya conexión.": "Steam has not answered yet. They will show here as soon as there is a connection.",
+  "Logro oculto": "Hidden achievement",
+  "Toca para ver cuál es": "Tap to see what it is",
+  "Por enviar": "To be sent",
+  "Todos": "All",
+  "Conseguidos": "Unlocked",
+  "Pendientes": "Left",
+  "Todavía ninguno.": "None yet.",
+  "No te falta ninguno.": "None left.",
   // words
   " y ": " and ", " · escudo {0}": " · shield {0}", "Escudo": "Shield", "Salud": "Health", "Maná": "Mana",
   "Abalorio": "Trinket", "Arma": "Weapon", "Comida": "Food", "Usar": "Use", "Va sobre este gato: toca «Usar» para confirmar": "Targets this cat: tap Use to confirm", "Usos que le quedan: {0}": "Uses left: {0}", "Objeto": "Item", "Cabeza": "Head", "Cara": "Face", "Cuello": "Neck",

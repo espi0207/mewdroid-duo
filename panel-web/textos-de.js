@@ -3,6 +3,17 @@
 // German texts of the panel: Spanish text in the code → German. {0}, {1}… are filled in by T`…` (panel.js).
 // Same keys as textos-en.js. Game terms follow the game's own text in this language (data/text/combined.csv).
 const TX = {
+  "{0} de {1}": "{0} von {1}",
+  "Logros": "Erfolge",
+  "Steam todavía no ha contestado. Aparecerán aquí en cuanto haya conexión.": "Steam hat noch nicht geantwortet. Sie erscheinen hier, sobald es eine Verbindung gibt.",
+  "Logro oculto": "Versteckter Erfolg",
+  "Toca para ver cuál es": "Tippen, um ihn zu sehen",
+  "Por enviar": "Wird gesendet",
+  "Todos": "Alle",
+  "Conseguidos": "Erreicht",
+  "Pendientes": "Offen",
+  "Todavía ninguno.": "Noch keiner.",
+  "No te falta ninguno.": "Es fehlt keiner.",
   " y ": " und ",
   " · escudo {0}": " · Schild {0}",
   "Escudo": "Schild",

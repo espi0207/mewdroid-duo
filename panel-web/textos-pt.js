@@ -3,6 +3,17 @@
 // Brazilian Portuguese texts of the panel: Spanish text in the code → Brazilian Portuguese. {0}, {1}… are filled in by T`…` (panel.js).
 // Same keys as textos-en.js. Game terms follow the game's own text in this language (data/text/combined.csv).
 const TX = {
+  "{0} de {1}": "{0} de {1}",
+  "Logros": "Conquistas",
+  "Steam todavía no ha contestado. Aparecerán aquí en cuanto haya conexión.": "A Steam ainda não respondeu. Elas aparecem aqui assim que houver conexão.",
+  "Logro oculto": "Conquista oculta",
+  "Toca para ver cuál es": "Toque para ver qual é",
+  "Por enviar": "A enviar",
+  "Todos": "Todas",
+  "Conseguidos": "Obtidas",
+  "Pendientes": "Faltam",
+  "Todavía ninguno.": "Nenhuma ainda.",
+  "No te falta ninguno.": "Não falta nenhuma.",
   " y ": " e ",
   " · escudo {0}": " · escudo {0}",
   "Escudo": "Escudo",

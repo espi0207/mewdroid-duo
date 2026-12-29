@@ -399,7 +399,7 @@ canvas.gato.ya { opacity: 1; }
 .cajon.elegido::after { content: ""; position: absolute; left: 50%; top: -4px; margin-left: -15px; border: 15px solid transparent; border-top: 20px solid var(--oro); border-bottom: 0; }
 .gs { position: absolute; left: 10px; right: 10px; bottom: 6px; } .vecino { position: absolute; bottom: 0; padding: 0; border: 0; background: none; touch-action: none; } .vecino canvas { display: block; } .vecino.elegido { z-index: 1; } .vecino.cogido canvas { visibility: hidden; }
 .vecino.elegido::after { content: ""; position: absolute; left: 50%; top: -6px; margin-left: -15px; border: 15px solid transparent; border-top: 20px solid var(--oro); border-bottom: 0; }
-.nota-s { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 2; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto; padding: 5px 14px 8px; font-size: 28px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #000; color: #fff; } .nota-s.mal { background: #8f2726; } .nota-s.ideal { background: var(--oro); color: #000; }
+.nota-s { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 2; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto; padding: 5px 14px 8px; font-size: 28px; line-height: 1.05; text-align: center; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; background: #000; color: #fff; } .nota-s.mal { background: #8f2726; } .nota-s.ideal { background: var(--oro); color: #000; }
 .cuarto.diana { cursor: pointer; } .cuarto.diana:not(.techo) { box-shadow: inset 0 0 0 5px var(--papel); } .cuarto.diana:active { filter: brightness(1.2); } .cuarto.aqui { filter: brightness(.72); }
 .patio { position: absolute; left: 890px; width: 340px; height: 214px; } .mapa .patio .rotulo { top: 0; }
 .barra-m { position: absolute; left: 0; right: 0; bottom: 0; height: 104px; padding: 0 20px; display: flex; align-items: center; gap: 16px; background: #000; color: #fff; } .barra-m p { font-size: 34px; line-height: 1.12; text-align: center; width: 100%; text-wrap: balance; }
@@ -496,3 +496,12 @@ button.pareja { width: 100%; text-align: left; color: inherit; } .pareja small {
 .sts .sm { font-size: 32px; line-height: 40px; }
 .mk { position: absolute; left: 6px; top: 12px; display: grid; gap: 4px; } .mk i { display: flex; align-items: center; gap: 4px; font-style: normal; font-size: 28px; line-height: 1; } .mk img { width: 32px; height: 32px; object-fit: contain; } .mk .mal { color: #e0716f; }
 .mutas p { display: grid; grid-template-columns: 170px 1fr; gap: 4px 16px; padding: 8px 0 10px; border-top: 3px dashed #0000002e; font-size: 30px; line-height: 1.2; } .mutas p:first-child { border-top: 0; } .mutas em { font-style: normal; display: inline-flex; align-items: center; gap: 4px; margin-right: 18px; } .mutas em img { width: 32px; height: 32px; object-fit: contain; filter: brightness(0); } .mutas.mal b { color: #8f2726; }
+
+/* logros */
+.dato.copa svg { stroke-width: 2.2; stroke-linejoin: round; }
+.finales { display: flex; justify-content: center; gap: 24px; } .finales .listo { margin: 0; }
+.hoja .regla { display: block; height: 26px; background: #0000001f; margin: 4px 0 18px; clip-path: polygon(0 8%, 100% 0, 99.6% 92%, .4% 100%); } .regla i { display: block; height: 100%; background: #000; min-width: 10px; }
+.logro { display: flex; align-items: center; gap: 20px; width: 100%; min-height: 128px; padding: 12px 6px; text-align: left; color: inherit; border-bottom: 4px dashed #0003; }
+.logro .foto { flex: none; width: 104px; height: 104px; background: #00000026 center / cover; font-size: 60px; line-height: 104px; text-align: center; color: var(--lapiz); } .logro:not(.si) .foto { opacity: .8; }
+.logro .que { flex: 1; min-width: 0; } .logro b { display: block; font-size: 36px; line-height: 1.05; font-weight: inherit; } .logro small { display: block; font-size: 28px; line-height: 1.15; color: var(--lapiz); margin-top: 4px; } .logro:not(.si) b { color: var(--lapiz); }
+.logro em { flex: none; max-width: 210px; font-style: normal; font-size: 26px; text-align: right; color: #000; }

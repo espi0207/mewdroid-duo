@@ -16,4 +16,6 @@ int steam_link_state(int *waiting);
 int steam_link_owns(uint32_t app, uint64_t account, const char *token);
 /** One session, start to end. For the thread, and for the tests. */
 int steam_link_once(uint32_t app, uint64_t account, const char *token);
+/** Where to leave Steam's last answer about the achievements, whole (Badges.java reads it). NULL or "": nowhere. */
+void steam_link_keep(const char *file);
 #endif

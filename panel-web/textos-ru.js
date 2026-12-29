@@ -3,6 +3,17 @@
 // Russian texts of the panel: Spanish text in the code → Russian. {0}, {1}… are filled in by T`…` (panel.js).
 // Same keys as textos-en.js. Game terms follow the game's own text in this language (data/text/combined.csv).
 const TX = {
+  "{0} de {1}": "{0} из {1}",
+  "Logros": "Достижения",
+  "Steam todavía no ha contestado. Aparecerán aquí en cuanto haya conexión.": "Steam пока не ответил. Они появятся здесь, как только будет связь.",
+  "Logro oculto": "Скрытое достижение",
+  "Toca para ver cuál es": "Нажми, чтобы узнать какое",
+  "Por enviar": "Ждёт отправки",
+  "Todos": "Все",
+  "Conseguidos": "Получено",
+  "Pendientes": "Осталось",
+  "Todavía ninguno.": "Пока ни одного.",
+  "No te falta ninguno.": "Получены все.",
   " y ": " и ",
   " · escudo {0}": " · щит {0}",
   "Escudo": "Щит",

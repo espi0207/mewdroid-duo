@@ -36,6 +36,8 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import java.util.List;
+import java.util.ArrayList;
 import java.io.File;
 
 /**
@@ -71,7 +73,7 @@ public class Launcher extends Activity {
     static final int DOOR = 0xFF173F39, PANEL = 0xFF0E2B27, LINE = 0xFF245049, BRASS = 0xFFE5AE4A,
             BRASS_DARK = 0xFFB98A33, SMOKE = 0xFF9CC2B8, PAPER = 0xFFF2EBDD, ALERT = 0xFFF5B08F;
     private static final int PAGE_MAIN = 0, PAGE_LANGUAGE = 1, PAGE_SAVES = 2, PAGE_MODS = 3, PAGE_LIBRARY = 4, PAGE_STEAM = 5, PAGE_COPIES = 6, PAGE_LICENSES = 7, PAGE_OWN = 8,
-            PAGE_PICTURE = 9, PAGE_CONTROLS = 10, PAGE_APP = 11, PAGE_HELP = 12, PAGE_SIZE = 13, PAGE_DETAIL = 14, PAGE_DPAD = 15, PAGES = 16;
+            PAGE_PICTURE = 9, PAGE_CONTROLS = 10, PAGE_APP = 11, PAGE_HELP = 12, PAGE_SIZE = 13, PAGE_DETAIL = 14, PAGE_DPAD = 15, PAGE_BADGES = 16, PAGE_CLOUD = 17, PAGES = 18;
 
     private TextView status, saveStatus, dataInfo, play, importBtn, clearJitBtn, tagline;
     private ProgressBar bar;
@@ -116,6 +118,7 @@ public class Launcher extends Activity {
     @SuppressWarnings("deprecation")
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        SteamTls.tryOut(this);
         publishOptionsShortcut();
         if (b != null) { pendingExportSlot = b.getInt("exportSlot"); pendingExportClean = b.getBoolean("exportClean"); }
         // Relaunched from the home screen while the game runs further up the same task: show the game.
@@ -337,6 +340,8 @@ public class Launcher extends Activity {
             case PAGE_CONTROLS: return controlsPage();
             case PAGE_DPAD: return dpadPage();
             case PAGE_STEAM: return steamPage();
+            case PAGE_BADGES: return badgesPage();
+            case PAGE_CLOUD: return cloudPage();
             case PAGE_APP: return appPage();
             case PAGE_HELP: return helpPage();
             case PAGE_LICENSES: return licensesPage();
@@ -351,6 +356,7 @@ public class Launcher extends Activity {
             case PAGE_COPIES: return PAGE_SAVES;
             case PAGE_SIZE: case PAGE_DETAIL: return PAGE_PICTURE;
             case PAGE_DPAD: return PAGE_CONTROLS;
+            case PAGE_BADGES: case PAGE_CLOUD: return PAGE_STEAM;
             case PAGE_LANGUAGE: return GameImporter.installed(gameDir(this)) ? PAGE_APP : PAGE_MAIN;
             case PAGE_LICENSES: return PAGE_HELP;
             default: return PAGE_MAIN;
@@ -405,7 +411,9 @@ public class Launcher extends Activity {
             first(p, toggleRow(R.string.row_panel, getString(help), prefs.getBoolean(PREF_PANEL, true), true, PREF_PANEL));
         }
         boolean in = SteamAccount.in(this);
-        first(p, row(getString(R.string.row_steam), getString(!in ? R.string.row_steam_help : SteamAccount.last(this) == SteamAccount.SIGN_IN_AGAIN ? R.string.row_steam_again : R.string.row_steam_in),
+        int[] have = in ? SteamAccount.count(this) : null;
+        first(p, row(getString(R.string.row_steam), !in ? getString(R.string.row_steam_help) : SteamAccount.last(this) == SteamAccount.SIGN_IN_AGAIN ? getString(R.string.row_steam_again)
+                : have != null ? getString(R.string.badges_have, have[0], have[1]) : getString(R.string.row_steam_in),
                 arrow(0), v -> show(PAGE_STEAM)));
         first(p, row(getString(R.string.row_app), GameSettings.name(GameSettings.language(userDir(this))) + " · " + getString(R.string.hdr_game_data), arrow(0), v -> show(PAGE_APP)));
         first(p, row(getString(R.string.row_help), getString(R.string.row_help_help), arrow(0), v -> show(PAGE_HELP)));
@@ -730,6 +738,12 @@ public class Launcher extends Activity {
             int last = SteamAccount.last(this), n = SteamAccount.waiting(this);
             p.addView(row(SteamAccount.name(this), getString(last == SteamAccount.SIGN_IN_AGAIN ? R.string.steam_again : last == SteamAccount.NOT_OWNED ? R.string.steam_not_owned : R.string.steam_on), null, null));
             if (n > 0) p.addView(note(getResources().getQuantityString(R.plurals.steam_waiting, n, n)));
+            int[] have = SteamAccount.count(this);
+            p.addView(line());
+            p.addView(row(getString(R.string.badges), have != null ? getString(R.string.badges_have, have[0], have[1]) : getString(R.string.badges_help), arrow(0), v -> show(PAGE_BADGES)));
+            p.addView(line());
+            p.addView(row(getString(R.string.cloud), getString(R.string.cloud_help), arrow(0), v -> show(PAGE_CLOUD)));
+            p.addView(line());
             p.addView(note(getString(R.string.steam_rules)));
             p.addView(buttons(button(R.string.steam_out, v -> modWork(x -> {
                 System.loadLibrary("SDL3");
@@ -744,6 +758,249 @@ public class Launcher extends Activity {
         p.addView(note(getString(R.string.steam_safe)));
         p.addView(buttons(button(R.string.steam_enter, v -> askSteam(p))));
         return p;
+    }
+
+    // ---- the saves in Steam's cloud: CloudSaves.java
+
+    private int cloudTurn;
+    private LinearLayout cloudPage() {
+        LinearLayout p = subPage(R.string.cloud), in = column();
+        p.addView(note(getString(R.string.cloud_note)));
+        TextView how = note(getString(R.string.badges_asking));
+        how.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        p.addView(how);
+        p.addView(in);
+        int me = ++cloudTurn;
+        new Thread(() -> {
+            CloudSaves.Answer a;
+            try { System.loadLibrary("SDL3"); System.loadLibrary("main"); a = CloudSaves.look(getApplicationContext()); }
+            catch (UnsatisfiedLinkError e) { a = new CloudSaves.Answer(); a.how = CloudSaves.FAILED; }
+            SaveManager.Copy[] here = new SaveManager.Copy[3], there = new SaveManager.Copy[3];
+            boolean[] same = new boolean[3];
+            for (int k = 0; k < 3; k++) {
+                File f = SaveManager.slotFile(userDir(this), k);
+                if (f.isFile() && f.length() > 0) SaveManager.look(this, here[k] = new SaveManager.Copy(f, k, f.lastModified(), 0));
+                if (a.slots[k] == null) continue;
+                SaveManager.look(this, there[k] = new SaveManager.Copy(a.slots[k].file, k, a.slots[k].when, 0));
+                try { same[k] = here[k] != null && CloudSaves.sha(SaveWhole.read(f)).equals(a.slots[k].sha); } catch (java.io.IOException e) { /* then they are two */ }
+            }
+            final CloudSaves.Answer got = a;
+            ui.post(() -> {
+                if (isDestroyed() || me != cloudTurn || page != PAGE_CLOUD) return;
+                if (got.how != CloudSaves.OK) { how.setText(cloudWhy(got.how)); return; }
+                boolean any = false;
+                for (int k = 0; k < 3; k++) {
+                    if (here[k] == null && there[k] == null) continue;
+                    any = true;
+                    in.addView(heading(getString(R.string.copies_slot, k + 1)));
+                    in.addView(row(getString(R.string.cloud_there), there[k] == null ? getString(R.string.cloud_empty) : what(there[k]) + "\n" + when(there[k]), null, null));
+                    in.addView(row(getString(R.string.cloud_here), here[k] == null ? getString(R.string.cloud_empty) : what(here[k]) + "\n" + when(here[k]), null, null));
+                    if (same[k]) { in.addView(note(getString(R.string.cloud_same))); continue; }
+                    final int slot = k;
+                    TextView down = button(R.string.cloud_down, v -> cloudDown(slot, got.slots[slot], there[slot])), up = button(R.string.cloud_up, v -> cloudUp(slot, got.slots[slot], here[slot], there[slot]));
+                    for (TextView b : new TextView[] { down, up }) if (b == down ? there[k] == null || !there[k].readable() : here[k] == null || !here[k].readable()) { b.setEnabled(false); b.setFocusable(false); b.setAlpha(0.4f); }
+                    in.addView(buttons(down, up));
+                }
+                if (any) how.setVisibility(View.GONE); else how.setText(R.string.cloud_none);
+            });
+        }, "cloud").start();
+        return p;
+    }
+
+    private String cloudWhy(int how) {
+        return getString(how == CloudSaves.SIGN_IN_AGAIN ? R.string.steam_again : how == CloudSaves.NOT_OWNED ? R.string.steam_not_owned : how == CloudSaves.CHANGED ? R.string.cloud_changed
+                : how == CloudSaves.NO_NET ? R.string.steam_no_net : R.string.cloud_error);
+    }
+
+    private void cloudDown(int slot, CloudSaves.Save s, SaveManager.Copy c) {
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(getString(R.string.cloud_down_ask, slot + 1)).setMessage(what(c) + "\n" + when(c) + "\n\n" + getString(R.string.cloud_down_more))
+                .setNegativeButton(R.string.btn_cancel, null).setPositiveButton(R.string.cloud_down, (d, w) -> withGameClosed(() -> modWork(q -> {
+                    SaveManager.Result r = SaveManager.fromCloud(this, s.file, userDir(this), slot);
+                    return new Mods.Result(r.ok, r.message);
+                }))));
+    }
+
+    /** Only one that the game of the PC can open: nothing of the mods', neither in the save nor on now. */
+    private void cloudUp(int slot, CloudSaves.Save seen, SaveManager.Copy here, SaveManager.Copy there) {
+        boolean mods = false;
+        for (Mods.Mod m : Mods.all(this)) mods |= m.on();
+        java.util.Set<String> rest = new java.util.TreeSet<>();
+        try { mods |= !SaveCheck.needs(this, here.file, rest).isEmpty() || !rest.isEmpty(); } catch (java.io.IOException e) { say(getString(R.string.copy_bad), true); return; }
+        if (mods) {
+            ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(R.string.cloud_mods).setMessage(R.string.cloud_mods_more).setPositiveButton(R.string.cloud_understood, null));
+            return;
+        }
+        ask(new AlertDialog.Builder(this, Dress.PLAIN).setTitle(getString(R.string.cloud_up_ask, slot + 1))
+                .setMessage(getString(R.string.cloud_here) + ": " + what(here) + ", " + when(here) + "\n" + getString(R.string.cloud_there) + ": " + (there == null ? getString(R.string.cloud_empty) : what(there) + ", " + when(there))
+                        + "\n\n" + getString(there == null ? R.string.cloud_up_new : R.string.cloud_up_more))
+                .setNegativeButton(R.string.btn_cancel, null).setPositiveButton(R.string.cloud_up, (d, w) -> withGameClosed(() -> modWork(q -> {
+                    try {
+                        System.loadLibrary("SDL3");
+                        System.loadLibrary("main");
+                        int how = CloudSaves.send(getApplicationContext(), SaveWhole.read(here.file), slot, seen, userDir(this));
+                        return new Mods.Result(how == CloudSaves.OK, how == CloudSaves.OK ? getString(R.string.cloud_up_done, slot + 1) : cloudWhy(how));
+                    } catch (java.io.IOException | UnsatisfiedLinkError e) { return new Mods.Result(false, getString(R.string.cloud_error)); }
+                }))));
+    }
+
+    // ---- the account's achievements
+
+    private int badgesTab, badgesTurn;                          // all, those it has, those left; and which of the lists is the one on the screen
+    private final java.util.Set<String> shown = new java.util.HashSet<>();      // hidden ones that the player has asked to see
+
+    private LinearLayout badgesPage() {
+        LinearLayout p = subPage(R.string.badges);
+        if (!SteamAccount.in(this)) {
+            p.addView(note(getString(R.string.badges_out)));
+            p.addView(buttons(button(R.string.steam_enter, v -> show(PAGE_STEAM))));
+            return p;
+        }
+        TextView how = note(getString(R.string.badges_asking));
+        how.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout list = column();
+        p.addView(how);
+        p.addView(list);
+        String l = getResources().getConfiguration().getLocales().get(0).getLanguage();
+        int me = ++badgesTurn;
+        new Thread(() -> {
+            List<Badges.Badge> old = SteamAccount.badges(this, l);
+            if (old != null) ui.post(() -> { if (me == badgesTurn && page == PAGE_BADGES) badges(list, old); });
+            int s = SteamAccount.NO_NET;
+            try { System.loadLibrary("SDL3"); System.loadLibrary("main"); s = SteamAccount.look(getApplicationContext()); }
+            catch (UnsatisfiedLinkError e) { android.util.Log.w("MewDroid", "steam: " + e.getMessage()); }
+            List<Badges.Badge> now = s == SteamAccount.OK ? SteamAccount.badges(this, l) : null;
+            long day = SteamAccount.badgesDay(this);
+            int was = s;
+            ui.post(() -> {
+                if (isDestroyed() || me != badgesTurn || page != PAGE_BADGES) return;
+                if (now != null) { badges(list, now); how.setVisibility(View.GONE); return; }
+                String why = getString(was == SteamAccount.SIGN_IN_AGAIN ? R.string.steam_again : was == SteamAccount.NOT_OWNED ? R.string.steam_not_owned : R.string.steam_no_net);
+                how.setText(old == null ? why : why + " " + getString(R.string.badges_old, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, lang()).format(new java.util.Date(day))));
+            });
+        }, "badges").start();
+        return p;
+    }
+
+    private void badges(LinearLayout list, List<Badges.Badge> all) {
+        SteamAccount.counted(this, all);
+        list.removeAllViews();
+        int got = Badges.got(all), n = all.size();
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.BOTTOM);
+        top.setPadding(dp(14), dp(2), dp(14), dp(6));
+        top.addView(text(String.valueOf(got), 40, display, BRASS));
+        TextView of = text(getString(R.string.badges_of, n), 17, strong, PAPER);
+        of.setPadding(dp(8), 0, 0, dp(6));
+        top.addView(of, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView part = text((got > 0 ? Math.max(1, got * 100 / n) : 0) + " %", 17, strong, SMOKE);
+        part.setPadding(0, 0, 0, dp(6));
+        top.addView(part);
+        list.addView(top);
+        View line = new View(this);
+        line.setBackground(new Drawable() {
+            private final Paint k = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(Canvas c) {
+                Rect b = getBounds();
+                float r = b.height() / 2f;
+                k.setColor(LINE);
+                c.drawRoundRect(b.left, b.top, b.right, b.bottom, r, r, k);
+                k.setColor(BRASS);
+                if (got > 0) c.drawRoundRect(b.left, b.top, b.left + Math.max(b.height(), b.width() * (float) got / n), b.bottom, r, r, k);
+            }
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(ColorFilter f) { }
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        });
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10));
+        lp.setMargins(dp(14), 0, dp(14), dp(10));
+        list.addView(line, lp);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setPadding(dp(14), 0, dp(14), dp(8));
+        tabs.setBaselineAligned(false);
+        LinearLayout rows = column();
+        String[] names = { getString(R.string.badges_all), getString(R.string.badges_got), getString(R.string.badges_left) };
+        int[] many = { n, got, n - got };
+        TextView[] bs = new TextView[3];
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            bs[i] = text(names[i] + "  " + many[i], 15, strong, PAPER);
+            bs[i].setGravity(Gravity.CENTER);
+            bs[i].setMinHeight(dp(44));
+            bs[i].setFocusable(true);
+            bs[i].setOnClickListener(v -> { badgesTab = k; tabs(bs); rows(rows, all); });
+            LinearLayout.LayoutParams t = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            if (i > 0) t.leftMargin = dp(8);
+            tabs.addView(bs[i], t);
+        }
+        tabs(bs);
+        list.addView(tabs);
+        list.addView(rows);
+        rows(rows, all);
+    }
+
+    private void tabs(TextView[] bs) {
+        for (int i = 0; i < bs.length; i++) {
+            boolean on = i == badgesTab;
+            StateListDrawable d = new StateListDrawable();
+            GradientDrawable f = shape(on ? BRASS : 0, 5), no = shape(on ? BRASS : 0, 5);
+            f.setStroke(dp(2), PAPER);
+            if (!on) no.setStroke(dp(1), SMOKE);
+            d.addState(new int[] { android.R.attr.state_focused }, f);
+            d.addState(new int[0], no);
+            bs[i].setBackground(d);
+            bs[i].setTextColor(on ? PANEL : PAPER);
+            bs[i].setSelected(on);
+        }
+    }
+
+    /** Some now, and the rest between one frame and the next: there are over three hundred. */
+    private void rows(LinearLayout p, List<Badges.Badge> all) {
+        p.removeAllViews();
+        Object me = new Object();
+        p.setTag(me);
+        List<Badges.Badge> l = new ArrayList<>();
+        for (Badges.Badge b : all) if (badgesTab == 0 || (b.got || b.waiting) == (badgesTab == 1)) l.add(b);
+        if (l.isEmpty()) { p.addView(note(getString(badgesTab == 1 ? R.string.badges_none : R.string.badges_every))); return; }
+        java.util.Iterator<Badges.Badge> i = l.iterator();
+        java.text.DateFormat day = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, lang());
+        new Runnable() {
+            @Override public void run() {
+                if (p.getTag() != me || isDestroyed() || page != PAGE_BADGES) return;
+                for (int k = 0; k < 12 && i.hasNext(); k++) p.addView(badge(i.next(), day));
+                if (i.hasNext()) ui.post(this);
+            }
+        }.run();
+    }
+
+    private View badge(Badges.Badge b, java.text.DateFormat day) {
+        boolean have = b.got || b.waiting, secret = b.hidden && !have && !shown.contains(b.id);
+        TextView when = text(b.got && b.when > 0 ? day.format(new java.util.Date(b.when * 1000)) : b.waiting ? getString(R.string.badges_waiting) : "", 13, body, have ? BRASS : SMOKE);
+        when.setGravity(Gravity.END);
+        when.setMaxWidth(dp(130));
+        LinearLayout r = row(secret ? getString(R.string.badges_secret) : b.name, secret ? getString(R.string.badges_secret_tap) : b.words, when, null);
+        if (!have) ((TextView) ((LinearLayout) r.getChildAt(0)).getChildAt(0)).setTextColor(SMOKE);
+        ImageView pic = new ImageView(this);
+        pic.setBackground(shape(DOOR, 5));
+        pic.setClipToOutline(true);
+        pic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        lp.rightMargin = dp(14);
+        r.addView(pic, 0, lp);
+        r.setBackground(rowStates());
+        r.setFocusable(true);
+        if (!secret) BadgePictures.into(pic, have ? b.picture : b.grey);
+        else r.setOnClickListener(v -> {
+            shown.add(b.id);
+            LinearLayout p = (LinearLayout) v.getParent();
+            int at = p.indexOfChild(v);
+            boolean f = v.isFocused();
+            View now = badge(b, day);
+            p.removeViewAt(at);
+            p.addView(now, at);
+            if (f) now.requestFocus();
+        });
+        return r;
     }
 
     private void askSteam(LinearLayout p) {
@@ -884,9 +1141,13 @@ public class Launcher extends Activity {
         });
     }
 
+    private java.util.Locale lang() { return getResources().getConfiguration().getLocales().get(0); }
     private String when(SaveManager.Copy c) {
-        return android.text.format.DateUtils.formatDateTime(this, c.when, android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_TIME
-                | android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY | android.text.format.DateUtils.FORMAT_ABBREV_ALL);
+        java.util.Locale l = lang();                        // the app's: Android would write it in the device's
+        java.util.Calendar then = java.util.Calendar.getInstance(), now = java.util.Calendar.getInstance();
+        then.setTimeInMillis(c.when);
+        String k = then.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR) ? "EEEdMMM" : "EEEdMMMy";
+        return new java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(l, k + (android.text.format.DateFormat.is24HourFormat(this) ? "Hm" : "hma")), l).format(then.getTime());
     }
 
     private String what(SaveManager.Copy c) {
@@ -1246,8 +1507,22 @@ public class Launcher extends Activity {
         return t;
     }
 
+    /** Side by side, all as tall as the tallest one now: a page that was first measured upright kept that height, and their lower edge was cut. */
+    private static final class Even extends LinearLayout {
+        Even(Context c) { super(c); setBaselineAligned(false); }
+        @Override protected void onMeasure(int w, int h) {
+            super.onMeasure(w, h);
+            int tall = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                v.measure(MeasureSpec.makeMeasureSpec(v.getMeasuredWidth(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                tall = Math.max(tall, v.getMeasuredHeight());
+            }
+            super.onMeasure(w, MeasureSpec.makeMeasureSpec(tall + getPaddingTop() + getPaddingBottom(), MeasureSpec.EXACTLY));
+        }
+    }
     private View buttons(TextView... bs) {
-        LinearLayout l = new LinearLayout(this);
+        LinearLayout l = new Even(this);
         l.setPadding(dp(14), dp(6), dp(14), dp(6));
         for (int i = 0; i < bs.length; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);

@@ -81,7 +81,7 @@ final class SaveManager {
     static String slotSummary(Context ctx, File userDir, int slotIndex) {
         File f = slotFile(userDir, slotIndex);
         if (!f.isFile() || f.length() == 0) return ctx.getString(R.string.save_slot_empty, slotIndex + 1);
-        SimpleDateFormat fmt = new SimpleDateFormat("dd.MM. HH:mm", Locale.getDefault());
+        SimpleDateFormat fmt = new SimpleDateFormat("dd.MM. HH:mm", ctx.getResources().getConfiguration().getLocales().get(0));
         return ctx.getString(R.string.save_slot_info, slotIndex + 1,
                 Math.max(1.0, f.length() / 1024.0), fmt.format(new Date(f.lastModified())));
     }
@@ -104,6 +104,26 @@ final class SaveManager {
         Result r = put(ctx, () -> new FileInputStream(c.file), userDir, c.slot, ".before_return_", R.string.copy_done, R.string.copy_failed);
         if (r.ok) keepLast(new File(savesDir(userDir), "backups"), SLOT_FILES[c.slot] + ".before_return_", 5);
         return r;
+    }
+
+    /** One from Steam's cloud, in its slot. What the slot had is kept first, like in the rest. */
+    static Result fromCloud(Context ctx, File from, File userDir, int slot) {
+        Result r = put(ctx, () -> new FileInputStream(from), userDir, slot, ".before_cloud_", R.string.cloud_down_done, R.string.cloud_failed);
+        if (r.ok) keepLast(new File(savesDir(userDir), "backups"), SLOT_FILES[slot] + ".before_cloud_", 5);
+        return r;
+    }
+    /** What Steam had, before something from here takes its place there. On the disk when it returns, or it fails. */
+    static void keepCloud(File from, File userDir, int slot) throws IOException {
+        File dir = new File(savesDir(userDir), "backups");
+        dir.mkdirs();
+        File to = new File(dir, SLOT_FILES[slot] + ".in_cloud_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date()) + ".sav");
+        try (InputStream in = new FileInputStream(from); FileOutputStream out = new FileOutputStream(to)) {
+            byte[] b = new byte[65536];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            out.getFD().sync();
+        }
+        if (to.length() != from.length()) throw new IOException("copy");
+        keepLast(dir, SLOT_FILES[slot] + ".in_cloud_", 5);
     }
 
     /** Before the game opens them. See SaveWhole.aside. */
@@ -221,7 +241,7 @@ final class SaveManager {
     }
 
     private static final java.util.regex.Pattern OF_GAME = java.util.regex.Pattern.compile("steamcampaign0([1-3])_(\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d)\\.savbackup"),
-            OF_APP = java.util.regex.Pattern.compile("steamcampaign0([1-3])\\.sav\\.(pre_import|before_mods|before_return|before_class_off)_(\\d{8})[-_](\\d{6})\\.sav");
+            OF_APP = java.util.regex.Pattern.compile("steamcampaign0([1-3])\\.sav\\.(pre_import|before_mods|before_return|before_class_off|before_cloud|in_cloud)_(\\d{8})[-_](\\d{6})\\.sav");
 
     /** Every copy there is, the newest first, without opening them. The date is the one in the name: the file's own is lost
      *  when somebody moves the folder to another device. The game writes it in UTC, the clock this port gives it. */
@@ -237,7 +257,7 @@ final class SaveManager {
             try {
                 if (g.matches()) l.add(new Copy(f, g.group(1).charAt(0) - '1', game.parse(g.group(2)).getTime(), 0));
                 else if (a.matches()) l.add(new Copy(f, a.group(1).charAt(0) - '1', app.parse(a.group(3) + a.group(4)).getTime(),
-                        a.group(2).equals("pre_import") ? R.string.copy_import : a.group(2).equals("before_mods") ? R.string.copy_mods : a.group(2).equals("before_class_off") ? R.string.copy_class : R.string.copy_return));
+                        a.group(2).equals("pre_import") ? R.string.copy_import : a.group(2).equals("before_mods") ? R.string.copy_mods : a.group(2).equals("before_class_off") ? R.string.copy_class : a.group(2).equals("before_cloud") ? R.string.copy_cloud : a.group(2).equals("in_cloud") ? R.string.copy_in_cloud : R.string.copy_return));
             } catch (java.text.ParseException e) { /* not a name of ours */ }
         }
         l.sort((x, y) -> Long.compare(y.when, x.when));
