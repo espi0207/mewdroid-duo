@@ -55,11 +55,14 @@ Belege: [`port/RECOMP_STATUS.md`](port/RECOMP_STATUS.md).
 | Gerät | GPU | Ergebnis |
 |---|---|---|
 | AYN Thor (Android 13, zwei Bildschirme) | Adreno 740 | 30 fps (Limit), auch mit dem niedrigsten CPU-Profil |
+| Galaxy S24 Ultra (Android 17) | Adreno 750 | 60 fps (Limit) im Kampf, mit wenigen kurzen Einbrüchen (mindestens 54); Größe *Standard* und *Glatte Kanten*; getestet mit MewDroid Duo 0.8.0 |
+| POCO M3 Pro 5G (Android 13, 6 GB Arbeitsspeicher) | Mali-G57 | etwa 31 fps (Median), langsamer in großen Kämpfen; von einem Spieler mit MewDroid Duo 0.4.0 gemeldet |
 | Galaxy Tab S8 Ultra (Android 16) | Adreno 730 | 60–120 fps, laut Original-Port |
 | Galaxy Z Fold8 (Android 17) | Adreno 840 | 120 fps, laut Original-Port |
 
-Voraussetzungen: arm64, Android 10+, OpenGL ES 3.1, etwa 8 GB RAM oder mehr (das Spiel braucht
-mit dem eingebauten Sparprofil rund 3,5 GB), etwa 6 GB freier Speicher für die Spieldaten.
+Voraussetzungen: arm64, Android 10+, OpenGL ES 3.1, etwa 6 GB freier Speicher für die Spieldaten.
+8 GB Arbeitsspeicher empfohlen: Das Spiel braucht mit dem eingebauten Sparprofil rund 3,5 GB. Mit 6 GB läuft es auf
+manchen Handys, auf anderen beendet Android es womöglich beim Laden.
 
 ## Bauen
 

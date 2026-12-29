@@ -39,7 +39,7 @@
   - The other way round too: if you put a good save by hand where one had been cut short, the game would mix the two. Before starting, the app sees that the journal belongs to another save and sets it aside.
 - **Fixed: an exported or copied log could have your network address, or the names of your folders.** Android writes them by itself when a connection or a file fails. Before the log goes out they are now taken away, and also the device's name and the Steam account's (`LogClean.java`).
 - **Fixed: when Android closed the game for lack of memory, the menu came back without saying anything.** Android had closed the menu too, so it did not know. It now asks Android how the game ended (Android 11 or later) and says it.
-  - The game takes about 3 GB while it loads, with or without mods and at any picture size. A phone with 6 GB cannot hold it (tried on a Galaxy A52s): the menu says so before the files are copied. You can still go on.
+  - The game takes about 3 GB while it loads, with or without mods and at any picture size. 8 GB of memory are recommended. With 6 GB it runs on some phones, and on others Android closes it while it loads: the menu says so before the files are copied, and you can go on.
 - **Fixed: without the game's files, the button to import them did not fit on a phone.** It now takes Play's place. With large letters, *Português (Brasil)* was cut too.
 - **Fixed: after using a gamepad, the first tap on the screen did nothing.** The game was moving the pointer back to where the gamepad was aiming, in the middle of the tap.
 - **Fixed: the README said that on a battle tile the first tap previews and the second confirms.** With a finger, the first one acts.

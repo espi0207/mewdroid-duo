@@ -1935,7 +1935,7 @@ public class Launcher extends Activity {
     private String closed;
     private boolean askedAgain;
 
-    /** The game alone takes some 3 GB while it loads: a phone sold with 6 GB closes it every time (seen on a Galaxy A52s). */
+    /** The game alone takes some 3 GB while it loads: of the phones sold with 6 GB, some hold it and on others Android closes it. */
     private boolean tightMemory() { return ramMb(this) < 6500; }
 
     /** The memory on the phone's box: Android counts a little less. */

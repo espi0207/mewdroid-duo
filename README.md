@@ -101,11 +101,14 @@ collars and equipment, suspend/resume, "Save and Quit". Details and evidence: [`
 | Device | GPU | Result |
 |---|---|---|
 | AYN Thor (Android 13, two screens) | Adreno 740 | 30 fps cap, also with the lowest CPU profile; tested with MewDroid Duo |
+| Galaxy S24 Ultra (Android 17) | Adreno 750 | 60 fps cap held in a fight, with a few short dips (54 at the lowest); *Standard* size and *Smooth edges*; tested with MewDroid Duo 0.8.0 |
+| POCO M3 Pro 5G (Android 13, 6 GB of memory) | Mali-G57 | about 31 fps (median), slower in heavy fights; reported by a player with MewDroid Duo 0.4.0 |
 | Galaxy Tab S8 Ultra (Android 16) | Adreno 730 | 60–120 fps, reported by the original port |
 | Galaxy Z Fold8 (Android 17) | Adreno 840 | 120 fps, reported by the original port |
 
-Requirements: arm64 Android 10+, OpenGL ES 3.1, ~8 GB RAM or more (the game uses ~3.5 GB with the
-built-in low-memory profile), ~6 GB free storage for the game data.
+Requirements: arm64 Android 10+, OpenGL ES 3.1, ~6 GB free storage for the game data.
+8 GB of memory recommended: the game uses ~3.5 GB with the built-in low-memory profile. With 6 GB it runs on some
+phones, and on others Android may close it while it loads.
 
 ## Build
 

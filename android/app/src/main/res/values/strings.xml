@@ -85,8 +85,8 @@
 
     <string name="crash_hint_fatal">Last launch exited: %1$s (log: user/runtime.log)</string>
     <string name="crash_hint_unexpected">Last launch exited unexpectedly (possibly RAM limit or crash – log: user/runtime.log).</string>
-    <string name="memory_short">This phone has %1$d GB of memory and the game needs 8 GB: Android will most likely close it while it loads.</string>
-    <string name="closed_memory_short">Android closed the game: this phone has %1$d GB of memory and the game needs 8 GB. Closing other apps rarely helps.</string>
+    <string name="memory_short">This phone has %1$d GB of memory and 8 are recommended: with less, the game runs on some phones, and on others Android closes it while it loads.</string>
+    <string name="closed_memory_short">Android closed the game because the phone ran out of memory. It has %1$d GB, and 8 are recommended. Close other apps, choose the lightest picture and try again.</string>
     <string name="closed_memory">Android closed the game because the phone ran out of memory. Close other apps and try again.</string>
 
     <string name="dlg_export_title">Which save slot do you want to export?</string>

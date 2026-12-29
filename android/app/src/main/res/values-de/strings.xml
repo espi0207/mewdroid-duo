@@ -85,8 +85,8 @@
 
     <string name="crash_hint_fatal">Letzter Start beendet: %1$s (Log: user/runtime.log)</string>
     <string name="crash_hint_unexpected">Letzter Start wurde unerwartet beendet (evtl. RAM-Limit/Crash – Log: user/runtime.log).</string>
-    <string name="memory_short">Dieses Gerät hat %1$d GB Speicher (RAM), das Spiel braucht 8 GB: Android wird es beim Laden höchstwahrscheinlich beenden.</string>
-    <string name="closed_memory_short">Android hat das Spiel beendet: Dieses Gerät hat %1$d GB RAM, das Spiel braucht 8 GB. Andere Apps zu schließen hilft selten.</string>
+    <string name="memory_short">Dieses Gerät hat %1$d GB Arbeitsspeicher, empfohlen sind 8: Mit weniger läuft das Spiel auf manchen Handys, auf anderen beendet Android es beim Laden.</string>
+    <string name="closed_memory_short">Android hat das Spiel beendet, weil der Arbeitsspeicher voll war. Dieses Gerät hat %1$d GB, empfohlen sind 8. Schließe andere Apps, wähle das leichteste Bild und versuche es noch einmal.</string>
     <string name="closed_memory">Android hat das Spiel beendet, weil der Arbeitsspeicher voll war. Schließe andere Apps und versuche es noch einmal.</string>
 
     <string name="dlg_export_title">Welchen Spielstand exportieren?</string>
