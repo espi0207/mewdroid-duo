@@ -8,6 +8,8 @@
 - **Fixed: the pinch in the house did nothing** (issue #15, thanks to a03z) unless both fingers landed at almost the same moment and still. Now the second finger may come later, the first may be moving already, and it can stay on the screen from one pinch to the next. If you are carrying a cat or a piece of furniture with one finger, a second one zooms and you keep it.
 - **The exported log says why a game closed**: what Android knows of the last ones (out of memory, a crash and its address…), the log of the game before if it did not close by itself, and every two minutes what the game is using (`[health]`). When the system refuses it memory, addresses or a thread, that is written down too.
 - A thread that could not be started left the game waiting for ever; its work is now done on the spot.
+- With more than 31 mods, the rest were ignored without a word. All of them reach the game now.
+- Dragging while the game stuttered could lose the moment you lift the finger, and the button stayed down.
 
 ## MewDroid Duo 0.8.0
 - **Move cats between rooms from the second screen.** In the house, *Map* shows your rooms as they are, with who is in each one. Touch a cat and then its new room, or drag it. Before you let go, each room says what would change: its comfort, a good pair, or family.

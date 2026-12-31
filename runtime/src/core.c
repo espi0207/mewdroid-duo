@@ -429,7 +429,15 @@ uint64_t w64_handle_new(int type, void *obj)
             return (uint64_t)i * 4;
         }
     pthread_mutex_unlock(&g_h_mu);
+    w64_short_of("a handle", 0);
     return 0;
+}
+
+int w64_handles(void)           /* in use, of HMAX */
+{
+    int n = 0;
+    for (int i = 16; i < HMAX; i++) n += g_handles[i].type != H_FREE;
+    return n;
 }
 
 static int h_index(uint64_t h) { return (h & 3) || h / 4 >= HMAX ? -1 : (int)(h / 4); }

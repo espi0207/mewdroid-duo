@@ -1211,7 +1211,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
     /* mods: cada carpeta de <juego>/mods (sin espacios en el nombre; las que empiezan por «_» se saltan) se le pasa
        al juego con -modpaths, como el lanzador de PC (el exe lee las carpetas que siguen a «-modpaths») */
     {
-        char md[1100], arg[4096] = "";
+        char md[1100], arg[32768] = "";
         snprintf(md, sizeof md, "%s/mods", w64_gamedir);
         /* por orden de nombre: si dos mods tocan lo mismo, que gane siempre el mismo (readdir los da como caigan) */
         struct dirent **v; int cuantos = scandir(md, &v, NULL, alphasort), n = 0;

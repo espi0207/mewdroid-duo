@@ -49,15 +49,16 @@ static int address_bits(void)
     return at ? 64 - __builtin_clzl(at) : 0;
 }
 
+int w64_handles(void);          /* core.c */
 static void say(const char *before)
 {
     const char *st = "/proc/self/status", *mi = "/proc/meminfo";
     struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
     static time_t t0; if (!t0) t0 = t.tv_sec;
     int bits = address_bits();
-    w64_log("[health] %s%ld min: addresses %ld of %llu GB, memory %ld MB and %ld in swap, %ld threads, %ld mappings, %d files; free %ld of %ld MB",
+    w64_log("[health] %s%ld min: addresses %ld of %llu GB, memory %ld MB and %ld in swap, %ld threads, %ld mappings, %d files, %d handles; free %ld of %ld MB",
             before, (long)(t.tv_sec - t0) / 60, field(st, "VmSize") >> 20, bits ? 1ull << (bits - 30) : 0ull, field(st, "VmRSS") >> 10,
-            field(st, "VmSwap") >> 10, field(st, "Threads"), lines("/proc/self/maps"), files(), field(mi, "MemAvailable") >> 10, field(mi, "MemTotal") >> 10);
+            field(st, "VmSwap") >> 10, field(st, "Threads"), lines("/proc/self/maps"), files(), w64_handles(), field(mi, "MemAvailable") >> 10, field(mi, "MemTotal") >> 10);
 }
 
 static void *watch(void *a)

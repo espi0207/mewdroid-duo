@@ -59,7 +59,7 @@ static void SDL_RunApp_(CPU *c)
 {
     int argc = AI(0);
     uint64_t argv = A(1), mainf = A(2);
-    static char *args[34];
+    static char *args[514];
     if (!argv) {
         /* argumentos del juego: el exe y lo que haya en W64_ARGS separado por espacios (p. ej. «-modpaths C:\\Game\\mods\\x») */
         args[0] = strdup("C:\\Game\\Mewgenics.exe");
@@ -67,7 +67,7 @@ static void SDL_RunApp_(CPU *c)
         const char *env = getenv("W64_ARGS");
         if (env && *env) {
             char *dup = strdup(env), *save = NULL;
-            for (char *t = strtok_r(dup, " ", &save); t && argc < 33; t = strtok_r(NULL, " ", &save)) args[argc++] = t;
+            for (char *t = strtok_r(dup, " ", &save); t && argc < 512; t = strtok_r(NULL, " ", &save)) args[argc++] = t;
         }
         args[argc] = NULL;
         argv = (uint64_t)(uintptr_t)args;
@@ -330,8 +330,9 @@ static int g_touch = -1;
  * press, so the game sees hover -> press -> release in separate frames as with a mouse. */
 #define HOVER_NS   0ull         /* no hover delay: a tap on a tile acts at once, unless "tap twice to confirm" is on */
 #define PRESS_NS   (60ull * 1000000ull)
-static SDL_Event g_q[16];
-static uint64_t g_q_at[16];
+#define Q_MAX 64
+static SDL_Event g_q[Q_MAX];
+static uint64_t g_q_at[Q_MAX];
 static int g_qn;
 static SDL_Event g_pending;
 static int g_has_pending, g_right, g_fingers, g_swallow_left_up;
@@ -361,7 +362,15 @@ static void as_mouse(SDL_Event *e)      /* the game may skip mouse events tagged
 }
 static void q_push_at(const SDL_Event *e, uint64_t at)
 {
-    if (g_qn >= 16) return;
+    /* Moves in a row are one, the last: a frame that takes long brings hundreds, and with the queue full it was a lift that
+     * got lost, with the button down from then on. */
+    if (g_qn && e->type == SDL_EVENT_MOUSE_MOTION && g_q[g_qn - 1].type == SDL_EVENT_MOUSE_MOTION) {
+        SDL_Event *l = &g_q[g_qn - 1];
+        float dx = l->motion.xrel, dy = l->motion.yrel;
+        *l = *e; l->motion.xrel += dx; l->motion.yrel += dy;
+        return;
+    }
+    if (g_qn >= Q_MAX) return;
     if (at < g_q_last_at) at = g_q_last_at;          /* keep order */
     g_q[g_qn] = *e; g_q_at[g_qn] = at; g_qn++; g_q_last_at = at;
 }
