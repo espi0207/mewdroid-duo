@@ -549,6 +549,7 @@ static int touch_filter_inner(SDL_Event *e)
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (e->button.windowID) g_last_win_id = e->button.windowID;
         if (e->button.which == SDL_TOUCH_MOUSEID && e->button.button == SDL_BUTTON_LEFT) {
+            g_swallow_left_up = g_left_out = 0;     /* a new press: whatever was left of a gesture that Android cancelled is over */
             if (g_right) return 0;
             int mm = w64_get_mouse_mode();
             if (mm == 1 || mm == 2) {
