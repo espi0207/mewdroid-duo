@@ -312,6 +312,13 @@ static int32_t jit_entry_hook(SeCpu *sc, uint64_t va)
         if (!mew_collars_asked(rd64(sc->r[4]))) break;
         classes_serve(sc, va);
         return 1;
+    case MEW_EFFECT:                                    /* rcx = its name (the function called frees it), rdx = the hit */
+        if (!mew_effect_nobody(rcx, sc->r[2])) break;
+        mew_nulo(va, sc->r[4]);
+        sc->r[0] = 0;
+        sc->rip = rd64(sc->r[4]);
+        sc->r[4] += 8;
+        return 1;
     }
     return 0;
 }

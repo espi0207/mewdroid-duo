@@ -5,7 +5,7 @@ const MewBuild *mew_build, *mew_fast;
 
 const MewBuild mew_stable = {
     .hooks = { 0x140952760, 0x14010a9b0, 0x1401facc0, 0x1400ae7c0, 0x140913a90,
-               0x1401b8a90, 0x140289d90, 0x14029f2c0, 0x14004eec0, 0x14095b770, 0x1402322b0 },
+               0x1401b8a90, 0x140289d90, 0x14029f2c0, 0x14004eec0, 0x14095b770, 0x1402322b0, 0x140493690 },
     .place_cat = 0x1402e88d0, .stats = 0x1400c1820, .max_hp = 0x1400c2360, .kitten = 0x1400d3130,
     .effects = 0x1402eabe0, .comfort = 0x1402ea8c0,
     .character_vt = 0x140f12b58, .corpse_vt = 0x140f787a0,
@@ -27,7 +27,7 @@ const MewBuild mew_stable = {
 /* Butch Jobs, Steam build 27561992. Component IDs come from DeriveComponentWithBoilerplate RTTI. */
 static const MewBuild butch_jobs = {
     .hooks = { 0x1409710a0, 0x14010fd30, 0x140205b20, 0x1400b3400, 0x140931d00,
-               0x1401bf130, 0x140296ae0, 0x1402abec0, 0x14004f8d0, 0x14097ac50, 0x14023d9d0 },
+               0x1401bf130, 0x140296ae0, 0x1402abec0, 0x14004f8d0, 0x14097ac50, 0x14023d9d0, 0x1404ab860 },
     .place_cat = 0x1402f5b00, .stats = 0x1400c6480, .max_hp = 0x1400c6fc0, .kitten = 0x1400d7f60,
     .effects = 0x1402f7dd0, .comfort = 0x1402f7af0,
     .character_vt = 0x140f44e40, .corpse_vt = 0x140fa98a0,

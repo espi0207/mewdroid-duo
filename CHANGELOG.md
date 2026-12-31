@@ -1,7 +1,9 @@
 # Changelog
 
 ## MewDroid Duo 0.8.1
-- **Fixed: the game could close by itself in the middle of a long run**, after a small stutter, with memory to spare (looked for because of issue #18, thanks to ibnuka).
+- The first start after updating translates the game again, once.
+- **Fixed: the game could close by itself in the middle of a fight.** A hit can come from nobody, and some effects ("only if it is an enemy", "only if it is an ally"…) asked who it came from without looking first, and the game closed. Mods use those effects a lot, mine too, but the game has them as well. Now the effect is skipped and the fight goes on (`runtime/src/mew_nobody.c`). In the normal version and in the beta 1.2.
+- **Fixed: a very long run could run out of addresses**, with memory to spare, and close.
   - The game has some 2,250 kinds of things (statuses, effects, passives, abilities…), and the first time that each one appears it reserves 1 GB of addresses for it, for good. It is not memory in use, but there is a limit: 128 TB on Windows, 512 GB on many Android devices. The more different things in a run, the closer to it, and the game does not check whether there was room.
   - Each kind now gets 64 MB, and one that fills them goes on in another block, which the game already knew how to do. In the same fight, from 175 GB reserved to 11 (`runtime/src/mew_room.c`). In the normal version and in the beta 1.2.
 - **The menu gives back the memory it used to translate the game**, or to make the second screen's drawings, before the game starts. It kept some hundreds of MB, just when the game needs the most, on the first start after an update.

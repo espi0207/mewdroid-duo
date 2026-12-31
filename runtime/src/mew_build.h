@@ -5,7 +5,7 @@
 
 enum mew_hook {
     MEW_LOG, MEW_TURN, MEW_HOUSECAT, MEW_BOX, MEW_EVENT, MEW_TITLE, MEW_PAUSE, MEW_QUIT,
-    MEW_MAKE_SOUND, MEW_PLAY_SOUND, MEW_CLASSES, MEW_HOOK_COUNT
+    MEW_MAKE_SOUND, MEW_PLAY_SOUND, MEW_CLASSES, MEW_EFFECT, MEW_HOOK_COUNT
 };
 
 typedef struct {
@@ -27,6 +27,10 @@ typedef struct {
 /* mew_collars.c: more classes than the pause menu can draw */
 int mew_collars_asked(uint64_t ret);
 void mew_collars_fit(uint64_t list);
+
+/* mew_nobody.c: effects of a hit that comes from nobody */
+int mew_effect_needs_source(const char *name, size_t len);
+int mew_effect_nobody(uint64_t name, uint64_t hit);
 
 extern const MewBuild mew_stable, *mew_build;
 /* where the functions that run on the host are: mew_build, or what mew_find_natives found in any other build */
