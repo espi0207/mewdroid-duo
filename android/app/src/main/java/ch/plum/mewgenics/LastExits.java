@@ -23,7 +23,10 @@ final class LastExits {
         try {
             ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-            for (ApplicationExitInfo e : am.getHistoricalProcessExitReasons(null, 0, 8)) {   // newest first
+            int left = 8;
+            for (ApplicationExitInfo e : am.getHistoricalProcessExitReasons(null, 0, 0)) {   // all that it keeps, newest first
+                if (!e.getProcessName().startsWith(c.getPackageName())) continue;            // WebView's helper, stopped with every menu
+                if (left-- == 0) break;
                 sb.append("  ").append(f.format(new Date(e.getTimestamp()))).append(e.getProcessName().endsWith(":game") ? " game: " : " menu: ")
                   .append(reason(e.getReason())).append(", status ").append(e.getStatus()).append(", importance ").append(e.getImportance())
                   .append(", ").append(e.getRss() >> 10).append(" MB");
