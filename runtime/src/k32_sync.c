@@ -4,6 +4,7 @@
  * TLS/FLS, SLists, thread pool work, time.
  */
 #define _GNU_SOURCE
+#include "mew_room.h"
 #include "w64_pool.h"
 #include "w64.h"
 #include <errno.h>
@@ -489,6 +490,7 @@ static void VirtualAlloc_(CPU *c)
         pthread_mutex_unlock(&g_vmu);
     }
     if (!(type & 0x3000)) RET(0);
+    if (!addr && (type & 0x3000) == 0x2000) size = mew_room(c->rsp, c->rbx, size, w64_image_base, w64_image_base + w64_image_size);
     alloclog(c, "VirtualAlloc", (size_t)size);
     void *p = mmap(addr ? (void *)(uintptr_t)addr : NULL, size, PROT_READ | PROT_WRITE,
                    MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | (addr ? MAP_FIXED_NOREPLACE : 0), -1, 0);

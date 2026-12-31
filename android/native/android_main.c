@@ -12,6 +12,7 @@
 #include <android/log.h>
 #include <dirent.h>
 #include <jni.h>
+#include <malloc.h>
 #include <math.h>
 #include <pthread.h>
 #include <sys/stat.h>
@@ -1275,6 +1276,9 @@ static int32_t tr_progress(void *ctx, int32_t done, int32_t total)
     if (done > g_tr_done) g_tr_done = done;
     return !g_tr_stop;
 }
+/* Translating takes some 1 GB for a moment, and the allocator keeps hundreds of MB of it for later. The menu will not need them, and the
+ * game is about to ask for 3 GB: back to the system. -104 is M_PURGE_ALL (Android 14), -101 M_PURGE (9); 0 = not known here. */
+static void give_back(void) { if (!mallopt(-104, 0)) mallopt(-101, 0); }
 /* functions translated, or < 0 (see w64_jit_pretranslate; -3: the file cannot be read) */
 JNIEXPORT jint JNICALL Java_ch_plum_mewgenics_Prepare_nativeTranslate(JNIEnv *e, jclass c, jstring exe, jstring dir, jint threads)
 {
@@ -1290,6 +1294,7 @@ JNIEXPORT jint JNICALL Java_ch_plum_mewgenics_Prepare_nativeTranslate(JNIEnv *e,
             munmap(m, (size_t)len);
         }
     }
+    give_back();
     if (fd >= 0) close(fd);
     (*e)->ReleaseStringUTFChars(e, exe, path);
     (*e)->ReleaseStringUTFChars(e, dir, cd);
@@ -1305,6 +1310,7 @@ JNIEXPORT jstring JNICALL Java_ch_plum_mewgenics_Prepare_nativePanel(JNIEnv *e, 
     const char *g = (*e)->GetStringUTFChars(e, gpak, NULL), *m = (*e)->GetStringUTFChars(e, mods, NULL), *o = (*e)->GetStringUTFChars(e, out, NULL);
     g_tr_done = g_tr_total = g_tr_stop = 0;
     int r = w64_panel_make(g, m, o, threads, tr_progress, NULL, why, sizeof why);
+    give_back();
     (*e)->ReleaseStringUTFChars(e, gpak, g);
     (*e)->ReleaseStringUTFChars(e, mods, m);
     (*e)->ReleaseStringUTFChars(e, out, o);
