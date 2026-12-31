@@ -68,6 +68,14 @@ final class LogExporter {
             sb.append("(no runtime log yet)\n");
         }
 
+        // Whoever opens the game again after it closed by itself sends the log of the wrong game: the one before goes too
+        File before = new File(userDir, "runtime-1.log");
+        if (before.isFile() && before.length() > 0) {
+            String tail = readTailBytes(before, EXPORT_AUX_MAX_BYTES);
+            if (!tail.contains("[android] exit 0") && !tail.contains("[proc] ExitProcess(0)"))
+                sb.append("\n=== The game before, which did not close by itself (runtime-1.log) ===\n").append(collapseTeardownSpam(tail));
+        }
+
         File stderr = new File(userDir, "stderr.log");
         if (stderr.isFile() && stderr.length() > 0) {
             sb.append("\n=== Stderr Log (stderr.log) ===\n");

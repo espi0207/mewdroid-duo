@@ -2055,6 +2055,7 @@ public class Launcher extends Activity {
                 + "Chip: " + chip() + " | RAM: " + ramMb(this) + " MB | Pictures: " + new String[] { "light", "smooth edges", "as on PC" }[pictures(this)] + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_EFFECTS, false) ? ", light effects" : "")
                 + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_WEATHER, false) ? ", light weather" : "") + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_TAP_TWICE, false) ? ", tap twice" : "") + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_SHOW_FPS, false) ? ", fps shown" : "") + " | Frame cap: " + frameCap()
                 + " | Performance report: " + (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_PERF, false) ? "on" : "off") + "\n"
+                + LastExits.text(this)
                 + "=============================\n";
     }
 

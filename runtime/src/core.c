@@ -3,6 +3,7 @@
  */
 #define _GNU_SOURCE
 #include "w64.h"
+#include "w64_health.h"
 #include "mew_build.h"
 #include <dlfcn.h>
 #include <errno.h>
@@ -937,6 +938,7 @@ static void *profiler(void *arg)
 int w64_run_entry(void)
 {
     if (getenv("W64_PROF")) { pthread_t th; pthread_create(&th, NULL, profiler, NULL); }
+    w64_health_start();
     if (getenv("W64_WATCH")) { pthread_t th; pthread_create(&th, NULL, watchdog, (void *)(intptr_t)atoi(getenv("W64_WATCH"))); }
     CPU *c = calloc(1, CPU_BYTES);
     w64_thread_attach(c);

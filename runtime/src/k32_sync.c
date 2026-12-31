@@ -5,6 +5,7 @@
  */
 #define _GNU_SOURCE
 #include "mew_room.h"
+#include "w64_health.h"
 #include "w64_pool.h"
 #include "w64.h"
 #include <errno.h>
@@ -187,7 +188,7 @@ static void *heap_alloc(size_t n, int zero)
     if (n <= QUAR_MAX_BLOCK) {
         int fresh = 0;
         uint8_t *t = tcache_get(HCLS(n));
-        if (!t && IN_POOL(n) && !(t = pool_alloc(HCLS(n), &fresh))) return NULL;
+        if (!t && IN_POOL(n) && !(t = pool_alloc(HCLS(n), &fresh))) { w64_short_of("memory", n); return NULL; }
         if (t) {
             memcpy(t, &n, sizeof n);
             memset(t + 8, 0, 8);
@@ -200,7 +201,7 @@ static void *heap_alloc(size_t n, int zero)
         if (a) { memcpy(a, &n, sizeof n); memset(a + 8, 0, 8); return a + HHDR; }
     }
     uint8_t *p = zero ? calloc(1, HBLK(n)) : malloc(HBLK(n));
-    if (!p) return NULL;
+    if (!p) { w64_short_of("memory", n); return NULL; }
     memcpy(p, &n, sizeof n);
     memset(p + 8, 0, 8);
     return p + HHDR;
@@ -494,7 +495,7 @@ static void VirtualAlloc_(CPU *c)
     alloclog(c, "VirtualAlloc", (size_t)size);
     void *p = mmap(addr ? (void *)(uintptr_t)addr : NULL, size, PROT_READ | PROT_WRITE,
                    MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | (addr ? MAP_FIXED_NOREPLACE : 0), -1, 0);
-    if (p == MAP_FAILED) { w64_set_last_error(ERROR_NOT_ENOUGH_MEMORY); RET(0); }
+    if (p == MAP_FAILED) { w64_short_of("addresses", size); w64_set_last_error(ERROR_NOT_ENOUGH_MEMORY); RET(0); }
     vreg_t *r = malloc(sizeof *r);
     r->base = (uint64_t)(uintptr_t)p; r->size = size;
     w64_vmem_live += size;
@@ -925,7 +926,11 @@ static void CreateThread_(CPU *c)
     pthread_attr_init(&at);
     pthread_attr_setstacksize(&at, 64u << 20);      /* lifted frames live on the host stack */
     pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
-    if (pthread_create(&t->obj->th, &at, thread_main, t)) { w64_handle_close(h); RET(0); }
+    if (pthread_create(&t->obj->th, &at, thread_main, t)) {
+        w64_short_of("a thread", 64u << 20);
+        w64_handle_close(h); free(t->obj); free(t);
+        w64_set_last_error(ERROR_NOT_ENOUGH_MEMORY); RET(0);
+    }
     if (A(5)) wr32(A(5), (uint32_t)t->tid);
     if (w64_trace) w64_log("[thread] start %#llx param %#llx", (unsigned long long)t->start, (unsigned long long)t->param);
     RET(h);
@@ -1036,7 +1041,11 @@ static void SubmitThreadpoolWork_(CPU *c)
     pthread_attr_init(&at);
     pthread_attr_setstacksize(&at, 64u << 20);
     pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
-    pthread_create(&th, &at, tp_main, w);
+    if (pthread_create(&th, &at, tp_main, w)) {         /* done here then: whoever waits for it would wait for ever */
+        w64_short_of("a thread", 64u << 20);
+        w64_call(c, w->cb, 3, 0ull, w->ctx, (uint64_t)(uintptr_t)w);
+        pthread_mutex_lock(&w->m); w->pending--; pthread_cond_broadcast(&w->cv); pthread_mutex_unlock(&w->m);
+    }
     RETV();
 }
 static void WaitForThreadpoolWorkCallbacks_(CPU *c)
