@@ -26,9 +26,14 @@ extern const gl_thunk_t gl_thunks[];
 extern const unsigned gl_thunk_count;
 
 const char *w64_current_hostfn(void);
+/* The game's last objects delete their textures after it has closed the graphics. A function not used before is not found then,
+ * and a good exit ended as an error. */
+static uint64_t gl_over(void) { return 0; }
 void *gl_host_proc(const char *name)
 {
+    extern int w64_main_over;
     void *p = (void *)SDL_GL_GetProcAddress(name);
+    if (!p && w64_main_over) return (void *)gl_over;
     return p;
 }
 

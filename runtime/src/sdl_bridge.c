@@ -54,6 +54,7 @@ static void miss_generic(CPU *c)
 }
 
 /* ------------------------------------------------------------------ app entry */
+int w64_main_over;              /* the game has left its main: SDL and the graphics are closed, and only its last objects go away */
 static void SDL_RunApp_(CPU *c)
 {
     int argc = AI(0);
@@ -74,6 +75,7 @@ static void SDL_RunApp_(CPU *c)
     w64_log("[sdl] SDL_RunApp -> main %#llx (argc %d)", (unsigned long long)mainf, argc);
     uint64_t r = w64_call(c, mainf, 2, (uint64_t)argc, argv);
     w64_log("[sdl] main returned %d", (int)r);
+    w64_main_over = 1;
     RET((uint32_t)r);
 }
 
@@ -320,6 +322,8 @@ static void SDL_GetDesktopDisplayMode_(CPU *c) { RET((uintptr_t)fix_mode(SDL_Get
  * In the house, two fingers may also be a pinch (below), so the right click waits until they are lifted.
  * The Android back key becomes Escape (the game's pause menu). */
 #define TAP_MS 180
+#define PINCH_MS 350            /* in the house: the second finger of a pinch may take its time */
+#define SLIP_MS 400             /* a press this recent when the second finger lands was the start of a pinch, and nothing is being carried */
 static int g_touch = -1;
 /* Queue of synthesized events, each with a not-before time: a tap's press is held until the
  * pointer has hovered its target for a while, and its release comes a few frames after the
@@ -381,6 +385,17 @@ static struct { SDL_FingerID id; float x, y; } g_tip[2];
 static int g_pair;              /* two fingers in the house: 1 = not known yet, 2 = it is a pinch */
 static float g_pair_d;
 static SDL_Event g_pair_right;  /* the right click, if it is not */
+static int g_pair_tap;          /* it may still be a right click */
+static int g_pair_carry;        /* the first finger is carrying a cat or a piece of furniture: the pointer stays with it */
+static int g_left_out;          /* the game has the left button down, since g_left_ns, and the pointer at g_left_x, y */
+static uint64_t g_left_ns;
+static float g_left_x, g_left_y;
+static int in_house(void) { return mew_in_house && mew_in_house(); }
+static void left_out(const SDL_Event *press) { g_left_out = 1; g_left_ns = SDL_GetTicksNS(); g_left_x = press->button.x; g_left_y = press->button.y; }
+/* The fingers on the screen, by their number: one whose lift never came (the app went away, say) would count for ever. */
+static SDL_FingerID g_on[10];
+static int finger_on(SDL_FingerID id) { for (int i = 0; i < g_fingers; i++) if (g_on[i] == id) return i; return -1; }
+static void finger_off(int i) { g_fingers--; memmove(g_on + i, g_on + i + 1, sizeof g_on[0] * (size_t)(g_fingers - i)); }
 static float pair_size(float *mx, float *my)
 {
     int ww = 1280, wh = 720;
@@ -402,7 +417,8 @@ static void pair_moved(const SDL_TouchFingerEvent *t)
     m.type = SDL_EVENT_MOUSE_MOTION; m.motion.timestamp = SDL_GetTicksNS();
     m.motion.windowID = g_pair_right.button.windowID; m.motion.which = 1;
     m.motion.x = mx; m.motion.y = my;
-    q_push(&m);
+    if (g_pair_carry) { mx = g_left_x; my = g_left_y; }
+    else q_push(&m);
     memset(&m, 0, sizeof m);
     m.type = SDL_EVENT_MOUSE_WHEEL; m.wheel.timestamp = SDL_GetTicksNS();
     m.wheel.windowID = g_pair_right.button.windowID; m.wheel.which = 1;
@@ -411,6 +427,29 @@ static void pair_moved(const SDL_TouchFingerEvent *t)
     q_push(&m);
     if (g_pair == 1) w64_log("[touch] pinch in the house, wheel %+d at %.0f,%.0f", (int)m.wheel.integer_y, mx, my);
     g_pair = 2; g_pair_d = d;
+}
+/* Two fingers in the house, whatever the first one was doing: waiting for its tap, already dragging, or left from the pinch before. */
+static void pair_start(const SDL_Event *second)
+{
+    float mx, my;
+    uint64_t now = SDL_GetTicksNS();
+    g_pair_tap = g_has_pending; g_pair_carry = 0;
+    if (g_has_pending) {
+        g_pair_right = g_pending; g_pair_right.button.button = SDL_BUTTON_RIGHT;
+        g_has_pending = 0; g_swallow_left_up = 1;
+    } else {
+        memset(&g_pair_right, 0, sizeof g_pair_right);
+        g_pair_right.button.windowID = second->tfinger.windowID ? second->tfinger.windowID : g_last_win_id;
+        if (g_left_out && now - g_left_ns < SLIP_MS * 1000000ull) {     /* whatever it caught stays where it was */
+            SDL_Event u;
+            memset(&u, 0, sizeof u);
+            u.type = SDL_EVENT_MOUSE_BUTTON_UP; u.button.timestamp = now; u.button.windowID = g_pair_right.button.windowID;
+            u.button.which = 1; u.button.button = SDL_BUTTON_LEFT; u.button.clicks = 1; u.button.x = g_left_x; u.button.y = g_left_y;
+            q_push_at(&u, now + PRESS_NS);
+            g_left_out = 0; g_swallow_left_up = 1;
+        } else g_pair_carry = g_left_out;
+    }
+    g_pair = 1; g_pair_d = pair_size(&mx, &my);
 }
 static int touch_filter_inner(SDL_Event *e);
 static int touch_filter(SDL_Event *e)      /* 1 = deliver e, 0 = swallow */
@@ -422,9 +461,16 @@ static int touch_filter(SDL_Event *e)      /* 1 = deliver e, 0 = swallow */
 static int touch_filter_inner(SDL_Event *e)
 {
     switch (e->type) {
-    case SDL_EVENT_FINGER_DOWN:
-        g_fingers++;
+    case SDL_EVENT_DID_ENTER_BACKGROUND:
+        g_fingers = 0; g_pair = 0; g_has_pending = 0;
+        return 1;
+    case SDL_EVENT_FINGER_DOWN: {
+        int again = finger_on(e->tfinger.fingerID);
+        if (again >= 0) finger_off(again);
+        if (g_fingers >= (int)SDL_arraysize(g_on)) return 1;
+        g_on[g_fingers++] = e->tfinger.fingerID;
         if (e->tfinger.windowID) g_last_win_id = e->tfinger.windowID;
+        if (g_fingers == 2 && g_tip[0].id != g_on[0]) g_tip[0] = g_tip[1];      /* the first of the two lifted, the other stayed */
         if (g_fingers <= 2) { g_tip[g_fingers - 1].id = e->tfinger.fingerID; g_tip[g_fingers - 1].x = e->tfinger.x; g_tip[g_fingers - 1].y = e->tfinger.y; }
         if (g_fingers == 3) {
             /* Three-finger tap toggles middle mouse button (tactical view) */
@@ -440,26 +486,26 @@ static int touch_filter_inner(SDL_Event *e)
             int next = !w64_get_middle_hold();
             w64_set_middle_hold(next);
             w64_log("[touch] three-finger tap -> middle button %s", next ? "on" : "off");
+        } else if (g_fingers == 2 && in_house()) {
+            pair_start(e);
         } else if (g_fingers == 2 && g_has_pending) {
             SDL_Event r = g_pending;
             r.button.button = SDL_BUTTON_RIGHT;
             g_has_pending = 0; g_swallow_left_up = 1;
-            if (mew_in_house && mew_in_house()) {
-                float mx, my;
-                g_pair = 1; g_pair_right = r; g_pair_d = pair_size(&mx, &my);
-                return 1;
-            }
             g_right = 1;
             g_right_x = r.button.x; g_right_y = r.button.y;
             w64_log("[touch] two-finger tap -> right button at %.0f,%.0f", r.button.x, r.button.y);
             q_push_at(&r, SDL_GetTicksNS());
         }
         return 1;
+    }
     case SDL_EVENT_FINGER_UP:
-    case SDL_EVENT_FINGER_CANCELED:
-        if (g_fingers > 0) g_fingers--;
+    case SDL_EVENT_FINGER_CANCELED: {
+        int was = finger_on(e->tfinger.fingerID);
+        if (was < 0) return 1;                      /* counted out already */
+        finger_off(was);
         if (g_pair) {
-            if (g_pair == 1 && e->type == SDL_EVENT_FINGER_UP) {
+            if (g_pair == 1 && g_pair_tap && e->type == SDL_EVENT_FINGER_UP) {
                 uint64_t now = SDL_GetTicksNS();
                 w64_log("[touch] two-finger tap in the house -> right click at %.0f,%.0f", g_pair_right.button.x, g_pair_right.button.y);
                 q_push_at(&g_pair_right, now);
@@ -467,7 +513,7 @@ static int touch_filter_inner(SDL_Event *e)
                 q_push_at(&g_pair_right, now + PRESS_NS);
             }
             g_pair = 0;
-            return 1;
+            if (!g_right) return 1;
         }
         if (g_right && g_fingers == 0) {
             SDL_Event r;
@@ -486,7 +532,9 @@ static int touch_filter_inner(SDL_Event *e)
             q_push_at(&r, (g_q_last_at > now ? g_q_last_at : now) + PRESS_NS);
         }
         return 1;
+    }
     case SDL_EVENT_FINGER_MOTION:
+        if (g_fingers == 1 && g_on[0] == e->tfinger.fingerID) { g_tip[0].id = g_on[0]; g_tip[0].x = e->tfinger.x; g_tip[0].y = e->tfinger.y; }    /* where a later second finger finds it */
         if (g_pair) pair_moved(&e->tfinger);
         return 1;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -512,6 +560,7 @@ static int touch_filter_inner(SDL_Event *e)
         return 1;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (e->button.which == SDL_TOUCH_MOUSEID && e->button.button == SDL_BUTTON_LEFT) {
+            g_left_out = 0;
             if (g_swallow_left_up) { g_swallow_left_up = 0; return 0; }
             uint64_t now = SDL_GetTicksNS();
             if (g_has_pending) {
@@ -527,6 +576,7 @@ static int touch_filter_inner(SDL_Event *e)
         if (e->motion.which == SDL_TOUCH_MOUSEID) {
             if (g_pair) return 0;                   /* the pointer stays where it is, or goes between the fingers */
             g_last_motion_ns = SDL_GetTicksNS();
+            if (!g_has_pending) { g_left_x = e->motion.x; g_left_y = e->motion.y; }
             if (g_has_pending) {
                 /* finger moving while its press is still held back: a drag. Release the press
                  * first (at the touch-down point) once it moved clearly away, so the game sees
@@ -541,6 +591,7 @@ static int touch_filter_inner(SDL_Event *e)
                      * picks up what is under the pointer in the frame of the press */
                     uint64_t now = SDL_GetTicksNS();
                     q_push_at(&g_pending, now); g_has_pending = 0;
+                    left_out(&g_pending); g_left_x = e->motion.x; g_left_y = e->motion.y;
                     q_push_at(e, now + 4000000ull);
                     return 0;
                 }
@@ -626,8 +677,10 @@ static void SDL_PollEvent_(CPU *c)
         }
     }
     if (q_pop(e)) r = true;
-    else if (g_has_pending && SDL_GetTicksNS() - g_pending_ns > (uint64_t)TAP_MS * 1000000ull) {
+    else if (g_has_pending && SDL_GetTicksNS() - g_pending_ns > (uint64_t)TAP_MS * 1000000ull
+             && (SDL_GetTicksNS() - g_pending_ns > (uint64_t)PINCH_MS * 1000000ull || !in_house())) {
         *e = g_pending; g_has_pending = 0; r = true;      /* finger held: a press (drag) after TAP_MS */
+        left_out(e);
         as_mouse(e);
     } else {
         while (SDL_PollEvent(e)) {
